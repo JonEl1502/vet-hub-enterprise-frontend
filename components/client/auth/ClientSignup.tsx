@@ -1,3 +1,4 @@
+import GoogleSignInButton from '../../shared/auth/GoogleSignInButton';
 import React, { useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { Loader2, Eye, EyeOff, ArrowRight } from 'lucide-react';
@@ -141,6 +142,24 @@ const ClientSignup: React.FC = () => {
           {busy ? <Loader2 className="w-4 h-4 animate-spin" /> : <>Continue <ArrowRight className="w-4 h-4" /></>}
         </button>
       </form>
+      <GoogleSignInButton
+        text="signup_with"
+        storeSession={signup as any}
+        onDone={async ({ user, created }) => {
+          // An existing staff account signed in with Google: send it to its own app.
+          if (!created && String(user?.role || '') !== 'CLIENT') { window.location.href = '/app'; return; }
+          if (!created) { navigate('/client', { replace: true }); return; }
+          if (fromClinicId) {
+            try {
+              await clientPortalAPI.joinClinic(fromClinicId);
+              toast.success(fromClinicName ? `You're connected to ${fromClinicName}` : "You're connected to your clinic");
+              navigate('/client', { replace: true });
+              return;
+            } catch { toast('Pick your clinic to finish setting up.'); }
+          }
+          setStep(2);
+        }}
+      />
     </ClientAuthShell>
   );
 };

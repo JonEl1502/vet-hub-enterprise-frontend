@@ -623,6 +623,14 @@ export const clientPortalAPI = {
   ): Promise<ApiResponse<{ user: any; tokens: { accessToken: string; refreshToken: string } }>> =>
     post(ENDPOINTS.PORTAL.SIGNUP, data, { showError: true, ...options }),
 
+  /** Google sign-in (2026-12-01): the button's client id, or null when Google is not set up. */
+  googleConfig: (options?: RequestOptions): Promise<ApiResponse<{ clientId: string | null }>> =>
+    get('/portal/google/config', { showError: false, ...options }),
+  googleSignIn: (credential: string, options?: RequestOptions): Promise<ApiResponse<{ user: any; tokens: any; needsPhone: boolean; created: boolean }>> =>
+    post('/portal/google', { credential }, { showError: false, ...options }),
+  setMyPhone: (phone: string, options?: RequestOptions): Promise<ApiResponse<{ phone: string }>> =>
+    put('/portal/me/phone', { phone }, { showError: false, ...options }),
+
   acceptInvite: (
     data: { token: string; password?: string; firstName?: string; surname?: string; phone?: string },
     options?: RequestOptions,

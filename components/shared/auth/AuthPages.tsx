@@ -1,3 +1,4 @@
+import GoogleSignInButton from './GoogleSignInButton';
 import React, { useState } from 'react';
 import { Mail, Lock, ArrowRight, ArrowLeft, Eye, EyeOff } from 'lucide-react';
 import { useAuth } from '../../../contexts/AuthContext';
@@ -13,7 +14,7 @@ interface AuthProps {
 }
 
 const AuthPages: React.FC<AuthProps> = ({ onLogin, onForgotPassword, onSignup, onSupplierSignup, onBackToLanding }) => {
-  const { login } = useAuth();
+  const { login, signup } = useAuth();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
@@ -117,6 +118,14 @@ const AuthPages: React.FC<AuthProps> = ({ onLogin, onForgotPassword, onSignup, o
           <>Sign In <ArrowRight size={16} className="group-hover:translate-x-1 transition-transform" /></>
         </button>
       </form>
+
+      {/* Second way in: Google (user, 2026-12-01). The email form above stays the main one. */}
+      <GoogleSignInButton
+        text="signin_with"
+        storeSession={signup as any}
+        onDone={() => { try { sessionStorage.setItem('vethub_just_logged_in', '1'); } catch {} window.location.reload(); }}
+        className="text-[#144E35]"
+      />
 
       <div className="mt-5 pt-5 border-t border-[#CFE6D8] space-y-2 text-center">
         <p className="text-sm text-[#144E35]/60">
