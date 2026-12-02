@@ -59,6 +59,12 @@ journey), `data-shape` (a change in the API response the UI consumes), `config`
 
 ## [Unreleased]
 
+### page: plain landing hero for clinics and agrovets — 2026-12-02
+- **What changed:** the hero reads "Run your clinic or agrovet from one app." with a clinic on a laptop, an agrovet's till on a tablet and a visit on a phone (real staging demo screens, `public/landing/hero-*.webp`). It replaces the rotating photos and the slot-reel headline of 2026-11-12. Pet shop till: an emoji clinic logo shows as the emoji, not a broken image.
+- **Record impact:** 🟢 None.
+- **Data dependency:** None.
+- **Rollback:** revert the commit and rebuild.
+
 ### fix: supplier dashboard counts till sales; Products shows live stock — 2026-11-12
 - Dashboard revenue (total, this month, sparkline) now includes completed till sales from every branch, cut by the date range. Shops with a till get a "Today" card; "Completed sales" counts till sales.
 - Products page re-reads stock every time it opens (it showed a 30-minute saved copy), and a till sale clears saved product/stock lists.
