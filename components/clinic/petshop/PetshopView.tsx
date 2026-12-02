@@ -93,7 +93,10 @@ const PetshopView: React.FC<Props> = ({ activeClinic }) => {
   const header = (
     <header className="shrink-0 flex items-center gap-3 px-4 lg:px-5 border-b" style={{ borderColor: 'var(--sp-border)', background: 'var(--sp-surface)', height: '3.75rem' }}>
       <div className="sp-logo shrink-0" title={shop.name}>
-        {shop.logoUrl ? <img src={shop.logoUrl} alt="" /> : initialsOf(shop.name)}
+        {/* A clinic logo is an image URL OR a single emoji; an emoji as <img src> was a broken image. */}
+        {!shop.logoUrl ? initialsOf(shop.name)
+          : /^(https?:|data:|blob:|\/)/.test(shop.logoUrl) ? <img src={shop.logoUrl} alt="" />
+          : <span aria-hidden="true">{shop.logoUrl}</span>}
       </div>
       <div className="min-w-0">
         <p className="text-[15px] font-black leading-tight truncate">Pet shop</p>
