@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { partnerTypeAPI, type FeaturedClinic } from '../../../services/modules/partnerType.api';
+import { usePublicConfig } from '../../../contexts/PublicConfigContext';
 import FeatureScenes, { MoreFeatures, Mac, Tablet as TabletFrame, Phone } from './FeatureScenes';
 import { motion, AnimatePresence, useScroll, useTransform, useInView, useReducedMotion } from 'framer-motion';
 import desktopImg from '../../../assets/device-desktop.png';
@@ -257,7 +258,10 @@ const Nav: React.FC<{ onLogin: () => void; onRegister: () => void; onPricing: ()
 // 2026-12-02): clinics and agrovets first, and a headline that just says what
 // it is. Replaced the rotating photos and the slot-reel headline.
 // No M-Pesa or country here: VetHubCore sells beyond Kenya.
-const Hero: React.FC<{ onDemo: () => void }> = ({ onDemo }) => (
+const Hero: React.FC<{ onDemo: () => void }> = ({ onDemo }) => {
+  // Signups off (admin switch) → this button opens the demo request form, so it must say so.
+  const { signupsEnabled } = usePublicConfig();
+  return (
   <section className="relative overflow-hidden bg-[#0f3d2a] rounded-b-[1.75rem] md:rounded-b-[2.5rem]">
     <div aria-hidden="true" className="absolute inset-0 pointer-events-none bg-[radial-gradient(55%_60%_at_75%_55%,#1C7A5B_0%,transparent_70%),linear-gradient(135deg,#144E35_0%,#0d2a27_100%)]" />
 
@@ -276,7 +280,7 @@ const Hero: React.FC<{ onDemo: () => void }> = ({ onDemo }) => (
         <div className="mt-8 flex flex-col sm:flex-row sm:items-center gap-3">
           <button type="button" onClick={onDemo}
             className="inline-flex items-center justify-center gap-2 rounded-full bg-[#F2A41C] hover:bg-[#ffb62f] text-[#2A1A11] font-bold text-[15px] px-8 py-4 transition active:scale-[0.98]">
-            Start free for 1 month <ArrowRight size={17} />
+            {signupsEnabled ? 'Start free for 1 month' : 'Book a free demo'} <ArrowRight size={17} />
           </button>
           <a href="#modules" onClick={onSectionLink('modules')}
             className="inline-flex items-center justify-center rounded-full border border-white/30 hover:bg-white/10 text-white font-bold text-[15px] px-8 py-4 transition active:scale-[0.98]">
@@ -314,7 +318,8 @@ const Hero: React.FC<{ onDemo: () => void }> = ({ onDemo }) => (
         </div>
       </div>
   </section>
-);
+  );
+};
 
 // ── DRUM-ROLL NUMBER ── each digit spins from 0 to its target value as the stat enters view.
 const RollingDigit: React.FC<{ digit: number; delay?: number; duration?: number }> = ({
