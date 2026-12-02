@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { X, Check, ArrowRight } from 'lucide-react';
+import GoogleSignInButton from '../auth/GoogleSignInButton';
 import { publicAPI } from '../../../services/modules/public.api';
 
 interface DemoRequestModalProps {
@@ -113,6 +114,7 @@ const DemoRequestModal: React.FC<DemoRequestModalProps> = ({ onClose, audience =
   const [submitting, setSubmitting] = useState(false);
   const [done, setDone] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [fromGoogle, setFromGoogle] = useState(false);
 
   const set = (k: keyof typeof form) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) =>
     setForm({ ...form, [k]: e.target.value });
@@ -225,6 +227,20 @@ const DemoRequestModal: React.FC<DemoRequestModalProps> = ({ onClose, audience =
             >
               {submitting ? 'Sending…' : <>Request a demo <ArrowRight size={16} /></>}
             </button>
+
+            {/* Second way in (user, 2026-12-01: "demo can have the same too but current as
+                main"): Google only fills the name and email. It makes no account, and the
+                request still goes through the form above. */}
+            <GoogleSignInButton
+              text="continue_with"
+              className="text-[#144E35]"
+              onProfile={p => { setForm(f => ({ ...f, name: p.name || f.name, email: p.email || f.email })); setFromGoogle(true); }}
+            />
+            {fromGoogle && (
+              <p className="mt-2 text-center text-[13px] font-semibold text-[#1C7A5B]" role="status">
+                Name and email filled in. Add your phone number, then press Request a demo.
+              </p>
+            )}
           </form>
         )}
       </div>

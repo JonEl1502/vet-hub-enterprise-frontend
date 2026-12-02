@@ -32,28 +32,47 @@ const loadGis = () => {
   return gisLoading;
 };
 
+interface SignInResult { user: any; tokens: any; created: boolean }
+
+/** Name and email out of the ID token, for filling a form only. Never proof of who someone is: the server verifies the token for that. */
+const readProfile = (credential: string): { name: string; email: string } => {
+  const b64 = credential.split('.')[1].replace(/-/g, '+').replace(/_/g, '/');
+  const p = JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(b64), c => c.charCodeAt(0))));
+  return { name: p.name || '', email: p.email || '' };
+};
+
 interface Props {
   /** Called once the session is stored and (for a new client) the phone saved. */
-  onDone: (result: { user: any; tokens: any; created: boolean }) => void;
+  onDone?: (result: SignInResult) => void;
   /** Stores the session (AuthContext.signup). */
-  storeSession: (data: { user: any; tokens: any }) => Promise<void> | void;
+  storeSession?: (data: { user: any; tokens: any }) => Promise<void> | void;
+  /** Fill a form instead of signing in: gets the name and email, no account is made. */
+  onProfile?: (p: { name: string; email: string }) => void;
   text?: 'signup_with' | 'continue_with' | 'signin_with';
   className?: string;
 }
 
-const GoogleSignInButton: React.FC<Props> = ({ onDone, storeSession, text = 'continue_with', className = '' }) => {
+const GoogleSignInButton: React.FC<Props> = ({ onDone, storeSession, onProfile, text = 'continue_with', className = '' }) => {
   const [clientId, setClientId] = React.useState<string | null>(null);
   const [error, setError] = React.useState('');
-  const [pending, setPending] = React.useState<{ user: any; tokens: any; created: boolean } | null>(null);
+  const [pending, setPending] = React.useState<SignInResult | null>(null);
   const [phone, setPhone] = React.useState('');
   const [saving, setSaving] = React.useState(false);
   const holder = React.useRef<HTMLDivElement>(null);
+  // Latest callbacks in a ref, so a keystroke in the form above never redraws Google's button.
+  const cb = React.useRef({ onDone, storeSession, onProfile });
+  cb.current = { onDone, storeSession, onProfile };
 
   React.useEffect(() => {
     let live = true;
     clientPortalAPI.googleConfig().then(r => { if (live) setClientId(r.data?.clientId || null); }).catch(() => {});
     return () => { live = false; };
   }, []);
+
+  const finish = async (r: SignInResult) => {
+    await cb.current.storeSession?.({ user: r.user, tokens: r.tokens });
+    cb.current.onDone?.(r);
+  };
 
   React.useEffect(() => {
     if (!clientId || pending) return;
@@ -65,11 +84,12 @@ const GoogleSignInButton: React.FC<Props> = ({ onDone, storeSession, text = 'con
         callback: async (resp: { credential: string }) => {
           setError('');
           try {
-            const r = await clientPortalAPI.googleSignIn(resp.credential);
-            const data = r.data as any;
-            await storeSession({ user: data.user, tokens: data.tokens });
-            if (data.needsPhone) setPending({ user: data.user, tokens: data.tokens, created: !!data.created });
-            else onDone({ user: data.user, tokens: data.tokens, created: !!data.created });
+            if (cb.current.onProfile) { cb.current.onProfile(readProfile(resp.credential)); return; }
+            const d = (await clientPortalAPI.googleSignIn(resp.credential)).data as any;
+            const result = { user: d.user, tokens: d.tokens, created: !!d.created };
+            // ⚠️ The session is stored only AFTER the phone step: storing it signs the
+            // app in, which takes this page (and the phone form) off the screen.
+            if (d.needsPhone) setPending(result); else await finish(result);
           } catch (e: any) {
             setError(e?.response?.data?.message || e?.message || 'Google sign-in did not work. Try again.');
           }
@@ -80,9 +100,9 @@ const GoogleSignInButton: React.FC<Props> = ({ onDone, storeSession, text = 'con
         type: 'standard', theme: 'outline', size: 'large', shape: 'pill', text,
         width: Math.min(400, holder.current.clientWidth || 320),
       });
-    }).catch(e => setError(e.message));
+    }).catch(e => { if (live) setError(e.message); });
     return () => { live = false; };
-  }, [clientId, pending, text, onDone, storeSession]);
+  }, [clientId, pending, text]);
 
   if (!clientId) return null;
 
@@ -91,7 +111,10 @@ const GoogleSignInButton: React.FC<Props> = ({ onDone, storeSession, text = 'con
       e.preventDefault();
       if (phone.replace(/\D/g, '').length < 9) { setError('Enter a valid phone number.'); return; }
       setSaving(true); setError('');
-      try { await clientPortalAPI.setMyPhone(phone.trim()); onDone(pending); }
+      try {
+        await clientPortalAPI.setMyPhone(phone.trim(), { headers: { Authorization: `Bearer ${pending.tokens.accessToken}` } });
+        await finish(pending);
+      }
       catch (err: any) { setError(err?.response?.data?.message || 'Could not save your phone. Try again.'); }
       finally { setSaving(false); }
     };
