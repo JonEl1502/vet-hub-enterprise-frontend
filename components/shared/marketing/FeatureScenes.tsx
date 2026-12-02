@@ -76,15 +76,16 @@ const SCENES: Scene[] = [
   },
 ];
 
-const Shot: React.FC<{ src: string; alt: string }> = ({ src, alt }) => (
-  <img src={src} alt={alt} loading="lazy" decoding="async" className="w-full h-full object-cover object-left-top" />
+interface FrameProps { src: string; alt: string; eager?: boolean }
+const Shot: React.FC<FrameProps> = ({ src, alt, eager }) => (
+  <img src={src} alt={alt} loading={eager ? 'eager' : 'lazy'} decoding="async" className="w-full h-full object-cover object-left-top" />
 );
 
-const Mac: React.FC<{ src: string; alt: string }> = ({ src, alt }) => (
+export const Mac: React.FC<FrameProps> = ({ src, alt, eager }) => (
   <div>
     <div className="relative rounded-t-[3.2%_5%] bg-[#0b0d12] p-[1.6%] pb-[2.4%] shadow-[0_30px_60px_-20px_rgba(15,23,42,0.45)]">
       <span className="absolute left-1/2 top-0 -translate-x-1/2 w-[11%] h-[2.6%] min-h-[5px] rounded-b-md bg-[#0b0d12] z-10" />
-      <div className="aspect-[16/10] overflow-hidden rounded-[0.6%] bg-[#F7F5F0]"><Shot src={src} alt={alt} /></div>
+      <div className="aspect-[16/10] overflow-hidden rounded-[0.6%] bg-[#F7F5F0]"><Shot src={src} alt={alt} eager={eager} /></div>
     </div>
     <div className="relative -mx-[7%] h-[3.4%] min-h-[8px] rounded-b-[40%_100%] bg-gradient-to-b from-[#e4e6ea] via-[#c9ccd2] to-[#9ea2aa] shadow-[0_14px_24px_-10px_rgba(15,23,42,0.5)]">
       <span className="absolute left-1/2 top-0 -translate-x-1/2 w-[14%] h-[45%] rounded-b-lg bg-[#b5b9c0]" />
@@ -92,15 +93,15 @@ const Mac: React.FC<{ src: string; alt: string }> = ({ src, alt }) => (
   </div>
 );
 
-const Tablet: React.FC<{ src: string; alt: string }> = ({ src, alt }) => (
+export const Tablet: React.FC<FrameProps> = ({ src, alt, eager }) => (
   <div className="rounded-[7%/5%] bg-[#0b0d12] p-[3.4%] shadow-[0_26px_55px_rgba(15,23,42,0.36)]">
-    <div className="aspect-[820/1180] overflow-hidden rounded-[3.5%/2.5%] bg-[#F7F5F0]"><Shot src={src} alt={alt} /></div>
+    <div className="aspect-[820/1180] overflow-hidden rounded-[3.5%/2.5%] bg-[#F7F5F0]"><Shot src={src} alt={alt} eager={eager} /></div>
   </div>
 );
 
-const Phone: React.FC<{ src: string; alt: string }> = ({ src, alt }) => (
+export const Phone: React.FC<FrameProps> = ({ src, alt, eager }) => (
   <div className="rounded-[18%/8.5%] bg-[#0b0d12] p-[3.2%] shadow-[0_24px_50px_rgba(15,23,42,0.38)]">
-    <div className="aspect-[390/844] overflow-hidden rounded-[15%/7%] bg-[#F7F5F0]"><Shot src={src} alt={alt} /></div>
+    <div className="aspect-[390/844] overflow-hidden rounded-[15%/7%] bg-[#F7F5F0]"><Shot src={src} alt={alt} eager={eager} /></div>
   </div>
 );
 

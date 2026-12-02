@@ -12,3 +12,6 @@ used under the Pexels licence (free to use, attribution not required):
 Screens (desk-*, tab-*, phone-*.webp) are captures of the staging demo
 practice, Riverside Veterinary Clinic (Demo): invented clients, phone numbers
 masked. Captured 2026-11-28.
+
+hero-clinic.webp (Riverside demo) and hero-agrovet.webp (Kitengela Agrovet demo)
+were captured from staging on 2026-12-02.

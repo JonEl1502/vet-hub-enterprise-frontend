@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { partnerTypeAPI, type FeaturedClinic } from '../../../services/modules/partnerType.api';
-import FeatureScenes, { MoreFeatures } from './FeatureScenes';
+import FeatureScenes, { MoreFeatures, Mac, Tablet as TabletFrame, Phone } from './FeatureScenes';
 import { motion, AnimatePresence, useScroll, useTransform, useInView, useReducedMotion } from 'framer-motion';
 import desktopImg from '../../../assets/device-desktop.png';
 import tabletImg from '../../../assets/device-tablet.png';
@@ -14,29 +14,8 @@ import {
 import { CLIENT_SCHEMA } from '../../../utils/import/schemas';
 import { downloadTemplate } from '../../../utils/import/template';
 
-// Swap this URL for a licensed hero photograph (person-with-phone / clinic scene).
-// Leave as empty string to fall back to the rotating photo slideshow below.
-const HERO_BG_URL = '';
-
-// Rotating full-bleed hero photos — the same crossfade + Ken-Burns zoom-out the
-// auth pages use (see AuthShell.tsx), so the marketing hero and login feel like
-// one product. Swap any URL for a licensed asset.
-const HERO_IMAGES = [
-  'https://images.unsplash.com/photo-1450778869180-41d0601e046e?auto=format&fit=crop&w=1920&q=80', // dog
-  'https://images.unsplash.com/photo-1583337130417-3346a1be7dee?auto=format&fit=crop&w=1920&q=80', // cat
-  'https://images.unsplash.com/photo-1553284965-83fd3e82fa5a?auto=format&fit=crop&w=1920&q=80', // horse (white, galloping)
-  'https://images.unsplash.com/photo-1517849845537-4d257902454a?auto=format&fit=crop&w=1920&q=80', // dog
-  'https://images.unsplash.com/photo-1500595046743-cd271d694d30?auto=format&fit=crop&w=1920&q=80', // cows with calves
-  'https://images.unsplash.com/photo-1518791841217-8f162f1e1131?auto=format&fit=crop&w=1920&q=80', // cat
-  'https://images.unsplash.com/photo-1570042225831-d98fa7577f1e?auto=format&fit=crop&w=1920&q=80', // dairy cow
-  'https://images.unsplash.com/photo-1543466835-00a7907e9de1?auto=format&fit=crop&w=1920&q=80', // dog
-  'https://images.unsplash.com/photo-1574158622682-e40e69881006?auto=format&fit=crop&w=1920&q=80', // cat
-];
-const HERO_SLIDE_MS = 6000;
-
 // Warm, welcoming pet photos used as parallax section backdrops — chosen to feel
 // inviting (golden light, happy animals) so a visiting clinic wants to sign up.
-const WARM_MODULES_BG   = 'https://images.unsplash.com/photo-1587300003388-59208cc962cb?auto=format&fit=crop&w=1920&q=80'; // happy dog, bright & airy
 const WARM_PLATFORMS_BG = 'https://images.unsplash.com/photo-1560743641-3914f2c45636?auto=format&fit=crop&w=1920&q=80';    // two joyful dogs bounding through grass
 const WARM_WELCOME_BG   = 'https://images.unsplash.com/photo-1576201836106-db1758fd1c97?auto=format&fit=crop&w=1920&q=80'; // golden-hour puppy heading home
 
@@ -273,256 +252,56 @@ const Nav: React.FC<{ onLogin: () => void; onRegister: () => void; onPricing: ()
   );
 };
 
-// ── HERO ── Full-bleed dark hero with parallax bg + stacked headline + QR card + review strip.
-// Slot-machine word in the hero (John, 2026-11-12: "drop like casino slot,
-// 3sec"). Each new business type drops in from above every 3 seconds, with a
-// little bounce, and the window's width follows the word so "runs on." never
-// sits after a gap. Reduced-motion users get the swap with no movement.
-const SLOT_WORDS = ['Vet Clinic', 'Agrovet', 'Pet Boarding'];
-const SLOT_H = 1.08; // em, one reel row
-const SlotWord: React.FC = () => {
-  const reduce = useReducedMotion();
-  const n = SLOT_WORDS.length;
-  const seq = [...SLOT_WORDS, SLOT_WORDS[0]]; // last row repeats the first, for a seamless loop
-  const [i, setI] = useState(0);
-  const [animate, setAnimate] = useState(true);
-  const sizers = useRef<(HTMLSpanElement | null)[]>([]);
-  const [widths, setWidths] = useState<number[]>([]);
+// ── HERO ─────────────────────────────────────────────────────────────────────
+// Plain words on the left, the real app on three screens on the right (user,
+// 2026-12-02): clinics and agrovets first, and a headline that just says what
+// it is. Replaced the rotating photos and the slot-reel headline.
+// No M-Pesa or country here: VetHubCore sells beyond Kenya.
+const Hero: React.FC<{ onDemo: () => void }> = ({ onDemo }) => (
+  <section className="relative overflow-hidden bg-[#0f3d2a] rounded-b-[1.75rem] md:rounded-b-[2.5rem]">
+    <div aria-hidden="true" className="absolute inset-0 pointer-events-none bg-[radial-gradient(55%_60%_at_75%_55%,#1C7A5B_0%,transparent_70%),linear-gradient(135deg,#144E35_0%,#0d2a27_100%)]" />
 
-  useEffect(() => {
-    const measure = () => setWidths(sizers.current.map(el => (el ? el.getBoundingClientRect().width : 0)));
-    measure();
-    (document as any).fonts?.ready?.then(measure);
-    window.addEventListener('resize', measure);
-    return () => window.removeEventListener('resize', measure);
-  }, []);
+    <div className="relative z-10 max-w-[1320px] mx-auto px-5 md:px-8 pt-32 pb-14 md:pt-40 md:pb-20 lg:min-h-[min(860px,calc(100vh-50px))] grid lg:grid-cols-[1fr_1.15fr] gap-14 lg:gap-10 items-center">
+      <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6, ease: EASE }}>
+        <p className="inline-flex items-center rounded-full border border-white/20 bg-white/10 px-4 py-2 text-[13px] font-semibold text-[#CFE6D8]">
+          For vet clinics and agrovets
+        </p>
+        <h1 className="mt-6 font-black tracking-tight text-white text-[42px] sm:text-[56px] lg:text-[60px] xl:text-[68px] leading-[1.04]">
+          <span className="block [text-wrap:balance]">Run your clinic or agrovet</span> <span className="block text-[#F2A41C]">from one app.</span>
+        </h1>
+        <p className="mt-6 max-w-xl text-white/80 text-[17px] md:text-lg leading-relaxed">
+          Book patients, keep their records, sell over the counter, track stock and get paid. Everything in one place.
+        </p>
 
-  useEffect(() => {
-    const t = setInterval(() => { setAnimate(true); setI(x => x + 1); }, 3000);
-    return () => clearInterval(t);
-  }, []);
-
-  // After landing on the repeated first word, jump back to row 0 unseen.
-  useEffect(() => {
-    if (i !== n) return;
-    const t = setTimeout(() => { setAnimate(false); setI(0); }, 750);
-    return () => clearTimeout(t);
-  }, [i, n]);
-
-  const rows = [...seq].reverse(); // bottom row is the first word, so new words come from above
-  const offset = -(rows.length - 1 - i) * SLOT_H;
-  const w = widths[i % n];
-  const moving = animate && !reduce;
-
-  return (
-    <span className="relative inline-block align-bottom whitespace-nowrap">
-      <span className="sr-only">{SLOT_WORDS.join(', ')}</span>
-      {/* Hidden copies, only to measure each word's width */}
-      <span aria-hidden className="absolute invisible pointer-events-none left-0 top-0">
-        {SLOT_WORDS.map((word, k) => (
-          <span key={word} ref={el => { sizers.current[k] = el; }} className="absolute whitespace-nowrap">{word}</span>
-        ))}
-      </span>
-      <span
-        aria-hidden
-        className="inline-block overflow-hidden rounded-[0.18em] bg-white/10 ring-1 ring-white/25 px-[0.16em] align-bottom"
-        style={{ height: `${SLOT_H}em` }}
-      >
-        <span
-          className="block"
-          style={{
-            width: w ? `${w}px` : undefined,
-            transform: `translateY(${offset}em)`,
-            transition: moving
-              ? 'transform 700ms cubic-bezier(0.34, 1.45, 0.64, 1), width 450ms ease'
-              : 'none',
-          }}
-        >
-          {rows.map((word, k) => (
-            <span key={k} className="block text-[#F2A41C]" style={{ height: `${SLOT_H}em`, lineHeight: `${SLOT_H}em` }}>{word}</span>
-          ))}
-        </span>
-      </span>
-    </span>
-  );
-};
-
-const Hero: React.FC<{ onRegister: () => void; onDemo: () => void }> = ({ onRegister, onDemo }) => {
-  const { scrollY } = useScroll();
-  // Parallax layers — each transforms at a different rate to create depth.
-  const bgY      = useTransform(scrollY, [0, 900], [0, 220]);   // photo/gradient drifts down slower
-  const overlayY = useTransform(scrollY, [0, 900], [0, 80]);    // dark overlay drifts with bg
-  const contentY = useTransform(scrollY, [0, 900], [0, -90]);   // copy floats up faster
-  // Kept though both its consumers are commented out (the hero tablet and the
-  // floating vet card) — uncommenting either needs it back, and a hook is
-  // cheap. Delete it only when those blocks are deleted rather than parked.
-  const deviceY  = useTransform(scrollY, [0, 900], [0, -140]);  // device image rises fastest
-  const fadeOut  = useTransform(scrollY, [300, 700], [1, 0]);   // hero content fades as you scroll
-
-  // Rotating background photos — same crossfade + zoom-out cadence as the auth shell.
-  const [heroImgIndex, setHeroImgIndex] = useState(0);
-  useEffect(() => {
-    HERO_IMAGES.forEach((src) => { const img = new Image(); img.src = src; });
-  }, []);
-  useEffect(() => {
-    const id = setInterval(
-      () => setHeroImgIndex((i) => (i + 1) % HERO_IMAGES.length),
-      HERO_SLIDE_MS,
-    );
-    return () => clearInterval(id);
-  }, []);
-
-  return (
-    <section className="relative h-[min(980px,100vh)] md:min-h-[820px] bg-[#2a6560] overflow-hidden rounded-b-[1.75rem] md:rounded-b-[2.5rem]">
-
-      {/* Background layer — rotating photos (crossfade + Ken-Burns zoom-out), parallax.
-          Green gradient sits underneath as the load-in fallback. */}
-      <motion.div style={{ y: bgY }} className="absolute -inset-y-16 inset-x-0 overflow-hidden pointer-events-none">
-        <div className="absolute inset-0 bg-[radial-gradient(120%_85%_at_70%_15%,#4da89d_0%,#3a8a81_35%,#2a6560_70%,#1d4a46_100%)]" />
-        {HERO_BG_URL ? (
-          <img src={HERO_BG_URL} alt="" className="w-full h-full object-cover select-none" draggable={false} />
-        ) : (
-          <AnimatePresence>
-            <motion.div
-              key={heroImgIndex}
-              initial={{ opacity: 0, scale: 1.08 }}
-              animate={{ opacity: 1, scale: 1 }}
-              exit={{ opacity: 0 }}
-              transition={{ opacity: { duration: 1.6, ease: 'easeInOut' }, scale: { duration: 8, ease: 'linear' } }}
-              className="absolute inset-0"
-              style={{
-                backgroundImage: `url("${HERO_IMAGES[heroImgIndex]}")`,
-                backgroundSize: 'cover',
-                backgroundPosition: 'center',
-              }}
-            />
-          </AnimatePresence>
-        )}
-      </motion.div>
-
-      {/* Green brand tint — turns the photos into the VetHubCore green wash at the same
-          strength the auth shell uses, so hero + login read as one surface. */}
-      <motion.div
-        style={{ y: bgY }}
-        className="absolute -inset-y-16 inset-x-0 bg-gradient-to-br from-[#0d2a27]/80 via-[#144E35]/60 to-[#1d4a46]/80 pointer-events-none"
-      />
-      <div className="absolute inset-0 bg-black/15 pointer-events-none" />
-
-      {/* Extra legibility on the left where the headline sits */}
-      <motion.div
-        style={{ y: overlayY }}
-        className="absolute inset-0 bg-gradient-to-r from-[#144E35]/60 via-[#144E35]/15 to-transparent pointer-events-none"
-      />
-
-      {/* Decorative parallax device on the right (acts as the "lifestyle" subject).
-          Portrait tablet — narrower container than the old landscape laptop.
-          COMMENTED OUT (user, 2026-08-12). The hero now runs on the photo +
-          headline alone. `tabletImg` is still used by the devices section
-          further down, so the import stays. */}
-      {/* <motion.div
-        style={{ y: deviceY }}
-        className="hidden md:block absolute right-[3%] lg:right-[6%] top-[12%] w-[34%] lg:w-[29%] pointer-events-none opacity-95 drop-shadow-[0_2rem_3rem_rgba(0,0,0,0.5)]"
-      >
-        <img src={tabletImg} alt="" className="w-full select-none" draggable={false} />
-      </motion.div> */}
-
-      {/* Floating vet profile card — highest z-index, hovers above device + overlay */}
-      {/* <motion.div
-        style={{ y: deviceY, opacity: fadeOut }}
-        className="hidden md:block absolute right-[6%] lg:right-[10%] top-[32%] z-30"
-      >
-        <motion.div
-          animate={{ y: [0, -10, 0] }}
-          transition={{ duration: 5, repeat: Infinity, ease: 'easeInOut' }}
-          className="flex items-center gap-3 bg-white/95 backdrop-blur-md rounded-[1.25rem] pl-2 pr-5 py-2 shadow-[0_1.25rem_2rem_rgba(0,0,0,0.35)] border border-white/60"
-        >
-          <div className="w-12 h-12 rounded-full bg-gradient-to-br from-[#1C7A5B] to-[#144E35] text-white grid place-items-center font-black text-base leading-none">
-            O
-          </div>
-          <div className="leading-tight">
-            <p className="text-[14px] font-black text-[#144E35]">Dr. Otieno</p>
-            <p className="text-[12px] font-semibold text-[#5c616d]">Small animals</p>
-          </div>
-        </motion.div>
-      </motion.div> */}
-
-      {/* Content */}
-      <motion.div style={{ y: contentY, opacity: fadeOut }} className="relative z-10 h-full">
-        <div className="max-w-[1280px] mx-auto px-5 md:px-8 h-full flex flex-col justify-center pt-36 pb-32">
-          {/* Headline picked by John (2026-11-12): "Everything your [Vet Clinic /
-              Agrovet / Pet Boarding] runs on. All in one place.", the
-              business type on a slot reel (SlotWord). It replaced "All in one. Where vets, owners
-              and suppliers meet." the same day; the three lines below keep the
-              who-meets-here idea.
-              The "Welcome to" line and logo lockup were removed so the pitch
-              is the first thing read; the navbar carries the logo. No M-Pesa
-              here: VetHubCore sells beyond Kenya. */}
-          <motion.h1
-            initial={{ opacity: 0, y: 24 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.8, ease: EASE, delay: 0.05 }}
-            className="font-black tracking-tight text-white leading-[1.02] max-w-full md:max-w-4xl lg:max-w-6xl"
-          >
-            {/* Fixed lines so the reel's width change never re-wraps the
-                headline: "Everything your" / [reel] runs on. On phones
-                "runs on." gets its own line, because "Pet Boarding runs on."
-                is too wide for one. */}
-            <span className="block text-[40px] sm:text-[54px] md:text-[68px] lg:text-[80px] leading-[1.12]">
-              Everything your<br />
-              <SlotWord /><br className="sm:hidden" /><span className="hidden sm:inline"> </span>runs on.
-            </span>
-            <span className="block mt-2 md:mt-3 text-[40px] sm:text-[54px] md:text-[68px] lg:text-[80px] leading-[0.95] text-[#F2A41C]">All in one place.</span>
-          </motion.h1>
-
-          <motion.div
-            initial={{ opacity: 0, y: 16 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.6, ease: EASE, delay: 0.2 }}
-            className="mt-7 max-w-xl lg:max-w-2xl"
-          >
-            {/* What each side gets, in one line each. */}
-            <ul className="text-white/85 text-base md:text-lg leading-relaxed space-y-1.5">
-              <li><span className="font-bold text-white">Vets</span> run the whole clinic: bookings, records, lab, pharmacy, stock and billing.</li>
-              <li><span className="font-bold text-white">Pet and farm owners</span> get a free app with records, reminders and online payment.</li>
-              <li><span className="font-bold text-white">Suppliers</span> list drugs and equipment for clinics to order.</li>
-            </ul>
-          </motion.div>
-
-          <motion.div
-            initial={{ opacity: 0, y: 16 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.6, ease: EASE, delay: 0.3 }}
-            className="mt-8 flex flex-col items-start gap-2.5"
-          >
-            <Pill onClick={onDemo} variant="primary" className="!px-9 !py-4 !text-[14px]">
-              Start your 1-month free demo
-            </Pill>
-            <p className="text-white/60 text-[12px] font-semibold">
-              Full access · No card required
-            </p>
-          </motion.div>
-
-          {/* QR / app download card — hidden until the mobile app ships (no app yet).
-          <motion.div
-            initial={{ opacity: 0, y: 16 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.6, ease: EASE, delay: 0.4 }}
-            className="mt-7 inline-flex items-center gap-3 bg-white/95 backdrop-blur-md rounded-[1.25rem] pl-2 pr-5 py-2 shadow-[0_1rem_2rem_rgba(0,0,0,0.25)] w-fit"
-          >
-            <div className="w-14 h-14 rounded-lg bg-white grid place-items-center border border-[#ebecef]">
-              <QrCode size={40} strokeWidth={1.25} className="text-[#144E35]" />
-            </div>
-            <div className="leading-tight">
-              <p className="text-[13px] font-black text-[#144E35]">Download now</p>
-              <p className="text-[13px] font-bold text-[#1C7A5B]">VetHubCore app</p>
-            </div>
-          </motion.div>
-          */}
+        <div className="mt-8 flex flex-col sm:flex-row sm:items-center gap-3">
+          <button type="button" onClick={onDemo}
+            className="inline-flex items-center justify-center gap-2 rounded-full bg-[#F2A41C] hover:bg-[#ffb62f] text-[#2A1A11] font-bold text-[15px] px-8 py-4 transition active:scale-[0.98]">
+            Start free for 1 month <ArrowRight size={17} />
+          </button>
+          <a href="#modules" onClick={onSectionLink('modules')}
+            className="inline-flex items-center justify-center rounded-full border border-white/30 hover:bg-white/10 text-white font-bold text-[15px] px-8 py-4 transition active:scale-[0.98]">
+            See how it works
+          </a>
         </div>
+
+        <ul className="mt-8 flex flex-wrap gap-x-6 gap-y-2 text-[14px] text-white/75">
+          {['No card required', 'One branch or many', 'Computer, tablet and phone'].map(t => (
+            <li key={t} className="flex items-center gap-2"><span className="w-2 h-2 rounded-full bg-[#F2A41C]" />{t}</li>
+          ))}
+        </ul>
       </motion.div>
 
-      {/* Review strip pinned to the bottom of the hero (like a TrustBox band) */}
-      <div className="absolute bottom-0 inset-x-0 bg-[#0d2a27]/95 backdrop-blur-md border-t border-white/10 py-3">
+      {/* A clinic on the laptop, an agrovet's till on the tablet, a visit on the phone. */}
+      <motion.div initial={{ opacity: 0, y: 28 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.8, ease: EASE, delay: 0.1 }}
+        className="relative w-full px-[5%] lg:px-0 pb-[3%]">
+        <div className="w-[82%]"><Mac eager src="/landing/hero-clinic.webp" alt="A vet clinic's day in VetHubCore on a laptop" /></div>
+        <div className="absolute bottom-0 right-[14%] lg:right-[11%] w-[24%]"><TabletFrame eager src="/landing/hero-agrovet.webp" alt="An agrovet's counter till in VetHubCore on a tablet" /></div>
+        <div className="absolute bottom-0 right-[2%] lg:right-0 w-[13%]"><Phone eager src="/landing/phone-visits.webp" alt="A patient visit in VetHubCore on a phone" /></div>
+      </motion.div>
+    </div>
+
+      {/* Review strip at the foot of the hero (like a TrustBox band) */}
+      <div className="relative z-10 bg-[#0d2a27] border-t border-white/10 py-3">
         <div className="max-w-[1280px] mx-auto px-6 flex flex-col sm:flex-row items-center justify-center gap-3 text-white">
           <div className="flex items-center gap-1">
             {[1,2,3,4,5].map(s => (
@@ -534,9 +313,8 @@ const Hero: React.FC<{ onRegister: () => void; onDemo: () => void }> = ({ onRegi
           <span className="text-[13px] font-semibold">Loved by veterinary teams &mdash; rated five stars by clinics on VetHubCore</span>
         </div>
       </div>
-    </section>
-  );
-};
+  </section>
+);
 
 // ── DRUM-ROLL NUMBER ── each digit spins from 0 to its target value as the stat enters view.
 const RollingDigit: React.FC<{ digit: number; delay?: number; duration?: number }> = ({
@@ -1366,7 +1144,7 @@ export default function LandingPage({ onLogin, onRegister, onDemo, onPricing, on
   return (
     <div className="min-h-screen bg-white text-[#144E35] antialiased">
       <Nav onLogin={onLogin} onRegister={onRegister} onPricing={onPricing} />
-      <Hero onRegister={onRegister} onDemo={onDemo} />
+      <Hero onDemo={onDemo} />
       {/* "Run with confidence" (24/7, always-on) hidden on John's ask, 2026-11-12. */}
       {/* <TrustConfidence /> */}
       <Modules />
