@@ -265,13 +265,10 @@ const Hero: React.FC<{ onDemo: () => void }> = ({ onDemo }) => {
   <section className="relative overflow-hidden bg-[#0f3d2a] rounded-b-[1.75rem] md:rounded-b-[2.5rem]">
     <div aria-hidden="true" className="absolute inset-0 pointer-events-none bg-[radial-gradient(55%_60%_at_75%_55%,#1C7A5B_0%,transparent_70%),linear-gradient(135deg,#144E35_0%,#0d2a27_100%)]" />
 
-    <div className="relative z-10 max-w-[1320px] mx-auto px-5 md:px-8 pt-32 pb-14 md:pt-40 md:pb-20 lg:min-h-[min(860px,calc(100vh-50px))] grid lg:grid-cols-[1fr_1.15fr] gap-14 lg:gap-10 items-center">
+    <div className="relative z-10 max-w-[1320px] mx-auto px-5 md:px-8 pt-32 pb-14 md:pt-40 md:pb-20 lg:min-h-[min(860px,100vh)] grid lg:grid-cols-[1fr_1.15fr] gap-14 lg:gap-10 items-center">
       <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6, ease: EASE }}>
-        <p className="inline-flex items-center rounded-full border border-white/20 bg-white/10 px-4 py-2 text-[13px] font-semibold text-[#CFE6D8]">
-          For vet clinics and agrovets
-        </p>
-        <h1 className="mt-6 font-black tracking-tight text-white text-[42px] sm:text-[56px] lg:text-[60px] xl:text-[68px] leading-[1.04]">
-          <span className="block [text-wrap:balance]">Run your clinic or agrovet</span> <span className="block text-[#F2A41C]">from one app.</span>
+        <h1 className="font-black tracking-tight text-white text-[42px] sm:text-[56px] lg:text-[50px] xl:text-[68px] leading-[1.04]">
+          <span className="block [text-wrap:balance]">Run your clinic(s) or agrovet(s)</span> <span className="block text-[#F2A41C]">from one app.</span>
         </h1>
         <p className="mt-6 max-w-xl text-white/80 text-[17px] md:text-lg leading-relaxed">
           Book patients, keep their records, sell over the counter, track stock and get paid. Everything in one place.
@@ -304,19 +301,6 @@ const Hero: React.FC<{ onDemo: () => void }> = ({ onDemo }) => {
       </motion.div>
     </div>
 
-      {/* Review strip at the foot of the hero (like a TrustBox band) */}
-      <div className="relative z-10 bg-[#0d2a27] border-t border-white/10 py-3">
-        <div className="max-w-[1280px] mx-auto px-6 flex flex-col sm:flex-row items-center justify-center gap-3 text-white">
-          <div className="flex items-center gap-1">
-            {[1,2,3,4,5].map(s => (
-              <div key={s} className="w-6 h-6 bg-[#00b67a] grid place-items-center rounded-[3px]">
-                <Star size={14} className="text-white" fill="currentColor" />
-              </div>
-            ))}
-          </div>
-          <span className="text-[13px] font-semibold">Loved by veterinary teams &mdash; rated five stars by clinics on VetHubCore</span>
-        </div>
-      </div>
   </section>
   );
 };
