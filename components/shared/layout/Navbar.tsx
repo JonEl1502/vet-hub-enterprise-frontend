@@ -73,7 +73,10 @@ const TourLauncherButton: React.FC<{ className?: string }> = ({ className }) => 
   // try/catch is a rules-of-hooks violation: a hook that throws mid-render
   // leaves React's hook cursor inconsistent, so the guard only appeared to work.
   const tour = useOptionalTour();
-  if (!tour) return null;
+  const { user: tourUser } = useAuth();
+  // The tours are written for clinics; off for suppliers until they have their own
+  // (user, 2026-12-12: "tour is not for supplier, comment for now").
+  if (!tour || tourUser?.role === 'SUPPLIER') return null;
   // With a className the caller wants a MENU ROW — icon plus label — rather
   // than the bare top-bar icon. Same button, same handler, two shapes.
   if (className) {
