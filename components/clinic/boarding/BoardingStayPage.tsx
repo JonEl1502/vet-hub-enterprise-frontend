@@ -209,7 +209,7 @@ const BoardingStayPage: React.FC<Props> = ({ stayId, onBack, onChanged, onOpenAp
     const fp: any = (stay as any)?.foodProgram || {};
     setPriceDraft({
       dailyRate: stay?.dailyRate ?? (clinicDayRate ?? ''), mealsPerDay: fp.mealsPerDay ?? '',
-      ratePerMeal: fp.ratePerMeal ?? '', providedByClient: fp.providedByClient === true,
+      ratePerMeal: fp.ratePerMeal ?? '', providedByClient: fp.providedByClient !== false, // no plan = the owner feeds; only an explicit false is clinic food
       feedingTimes: fp.feedingTimes ?? '',
       // Which past days take the new rate, plus "from now on".
       applyDays: [] as string[],
@@ -224,14 +224,26 @@ const BoardingStayPage: React.FC<Props> = ({ stayId, onBack, onChanged, onOpenAp
     if (!priceDraft) return;
     setPriceSaving(true);
     try {
-      const fp: any = { ...((stay as any)?.foodProgram || {}) };
+      const before: any = (stay as any)?.foodProgram || {};
+      const fp: any = { ...before };
       fp.mealsPerDay = priceDraft.mealsPerDay === '' ? 0 : Number(priceDraft.mealsPerDay);
       fp.ratePerMeal = priceDraft.ratePerMeal === '' ? 0 : Number(priceDraft.ratePerMeal);
       fp.providedByClient = !!priceDraft.providedByClient;
       if (priceDraft.feedingTimes !== '') fp.feedingTimes = priceDraft.feedingTimes;
+      /**
+       * Send the food program ONLY when a food field was actually changed
+       * (2026-12-11). Sending it on every save turned blanks into 0 and, on a
+       * stay with no plan, quietly set "clinic provides"; and on a paid stay a
+       * rate-only save was refused with a food message.
+       */
+      const same = (a: any, b: any) => String(a ?? '') === String(b ?? '');
+      const foodTouched = !same(Number(before.mealsPerDay) || 0, fp.mealsPerDay)
+        || !same(Number(before.ratePerMeal) || 0, fp.ratePerMeal)
+        || (before.providedByClient === false) !== (fp.providedByClient === false)
+        || (priceDraft.feedingTimes !== '' && !same(before.feedingTimes, fp.feedingTimes));
       const res = await boardingAPI.update(stayId, {
         dailyRate: priceDraft.dailyRate === '' ? undefined : Number(priceDraft.dailyRate),
-        foodProgram: fp,
+        ...(foodTouched ? { foodProgram: fp } : {}),
         // The server freezes untouched days before moving the base rate, so
         // these two decide exactly which days move. Sent only when a rate is
         // actually being set.
