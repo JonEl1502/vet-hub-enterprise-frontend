@@ -20,6 +20,7 @@ import { useClinic } from '../../../contexts/ClinicContext';
 import UpgradeGate from '../../shared/common/UpgradeGate';
 import LoadingSpinner from '../../shared/common/LoadingSpinner';
 import FoodPlanCard from '../shared/FoodPlanCard';
+import FoodEatenField from '../shared/FoodEatenField';
 
 // Full-page inpatient chart — converted from the old right-side drawer so the
 // chart is a real navigable page (deep-linkable via nav param hospId).
@@ -253,6 +254,18 @@ const InpatientChartPage: React.FC<Props> = ({ hospId, onBack, onChanged, onOpen
     catch (e) { console.error(e); } finally { setLoading(false); }
   }, [hospId]);
   useEffect(() => { setH(null); load(); }, [hospId, load]);
+  // One-off meals typed in by hand are their own bill lines; sum them so the
+  // header and Stay charge card match the bill.
+  const [mealsExtra, setMealsExtra] = useState(0);
+  useEffect(() => {
+    const apptId = h?.billing?.appointmentId;
+    if (!apptId) { setMealsExtra(0); return; }
+    let alive = true;
+    visitsAPI.getById(Number(apptId), { cache: false } as any)
+      .then((r: any) => { if (alive) setMealsExtra(((r.data as any)?.appointment?.tasks || []).filter((t: any) => String(t.category || '') === 'Meals & food').reduce((a: number, t: any) => a + (Number(t.price) || 0), 0)); })
+      .catch(() => {});
+    return () => { alive = false; };
+  }, [h?.billing?.appointmentId, consRefresh]);
   useEffect(() => {
     const apptId = h?.billing?.appointmentId;
     if (!apptId) { setConsumables([]); return; }
@@ -572,7 +585,19 @@ const InpatientChartPage: React.FC<Props> = ({ hospId, onBack, onChanged, onOpen
       case 'MEDICATION': return medicationFields();
       case 'FLUID_INTAKE': return <div className="grid grid-cols-2 gap-2">{F('type', 'Type (LRS, NaCl…)')}{F('amount', 'Amount (ml)')}</div>;
       case 'FLUID_OUTPUT': return <div className="grid grid-cols-2 gap-2">{F('type', 'Urine / Vomit / Diarrhea')}{F('amount', 'Amount (ml)')}</div>;
-      case 'FEEDING': return <div className="grid grid-cols-3 gap-2">{F('food', 'Food')}{F('offered', 'Offered')}{F('eaten', 'Eaten')}</div>;
+      case 'FEEDING': return (
+        <div className="space-y-2">
+          {/* Search stock; if the food is not in it, type it and say who supplied it. */}
+          <FoodEatenField
+            appointmentId={h?.billing?.appointmentId}
+            recordedAt={backfillAt ? new Date(backfillAt).toISOString() : null}
+            value={logData.food || ''}
+            onChange={v => setLogData(s => ({ ...s, food: v }))}
+            onLogged={() => { setConsRefresh(n => n + 1); load(); onChanged?.(); }}
+          />
+          <div className="grid grid-cols-2 gap-2">{F('offered', 'How much was offered')}{F('eaten', 'How much was eaten')}</div>
+        </div>
+      );
       case 'ELIMINATION': return <div className="grid grid-cols-2 gap-2">{F('urination', 'Urination')}{F('defecation', 'Defecation')}</div>;
       default: return <textarea className={fieldCls} rows={2} placeholder="Note" value={logData.note || ''} onChange={e => setLogData(s => ({ ...s, note: e.target.value }))} />;
     }
@@ -889,7 +914,7 @@ const InpatientChartPage: React.FC<Props> = ({ hospId, onBack, onChanged, onOpen
             const stayTotal = nights * rate;
             const itemsTotal = (consumables || []).reduce((sum: number, c: any) => sum + (c.billable
               ? Number(c.lineTotal ?? (Number(c.unitPrice) || 0) * (Number(c.quantity) || 0))
-              : 0), 0);
+              : 0), 0) + mealsExtra;
             const money = (n: number) => `KES ${n.toLocaleString(undefined, { maximumFractionDigits: 2 })}`;
             return (
               <span className="px-3 py-1.5 rounded-xl bg-white/15 border border-white/20 text-white text-right leading-tight">
@@ -1675,7 +1700,7 @@ const InpatientChartPage: React.FC<Props> = ({ hospId, onBack, onChanged, onOpen
                   const fallback = Number(clinicDayRate ?? 0) || 0;
                   const rate = ownRate || fallback;
                   const extras = (consumables || []).reduce((sum: number, c: any) => sum + (c.billable
-                    ? Number(c.lineTotal ?? (Number(c.unitPrice) || 0) * (Number(c.quantity) || 0)) : 0), 0);
+                    ? Number(c.lineTotal ?? (Number(c.unitPrice) || 0) * (Number(c.quantity) || 0)) : 0), 0) + mealsExtra;
                   return (
                     <StayChargeCard
                       days={days}
