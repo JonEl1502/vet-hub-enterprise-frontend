@@ -175,7 +175,7 @@ export const demoRequestsAPI = {
    */
   convert: (
     id: string,
-    data: { accountType: 'CLINIC' | 'FARM'; orgName: string; ownerEmail?: string },
+    data: { accountType: 'CLINIC' | 'FARM' | 'BOARDING' | 'COUNTER' | 'SUPPLIER'; orgName: string; ownerEmail?: string },
     options?: RequestOptions,
   ): Promise<ApiResponse<{
     accountType: string; orgName: string; ownerEmail: string;

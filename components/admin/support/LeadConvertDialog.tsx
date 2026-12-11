@@ -13,6 +13,38 @@ import demoRequestsAPI, { DemoRequest } from '../../../services/modules/demoRequ
  * time it was used.
  */
 
+type AccountType = 'CLINIC' | 'FARM' | 'BOARDING' | 'COUNTER' | 'SUPPLIER';
+
+/** What each choice creates, in the words the team uses. */
+const TYPES: { id: AccountType; label: string; hint: string }[] = [
+  { id: 'CLINIC', label: 'Vet clinic', hint: 'Consulting rooms, records, lab, pharmacy and billing' },
+  { id: 'COUNTER', label: 'Agrovet / counter', hint: 'A till, stock with batches and expiry, no patients' },
+  { id: 'SUPPLIER', label: 'Supplier', hint: 'Sells drugs and equipment to clinics; has no animals' },
+  { id: 'FARM', label: 'Farm / livestock vet', hint: 'Herds and flocks first; a mobile practice or a farm' },
+  { id: 'BOARDING', label: 'Boarding / grooming', hint: 'Stays, runs and daily care logs' },
+];
+
+/**
+ * Which type a lead most likely is. The public form saves the visitor's own
+ * answer as `segment` (CLINIC, PRACTITIONER, BOARDING, COUNTER, SUPPLIER) and a
+ * supplier registration arrives with source SUPPLIER_SIGNUP; researched leads
+ * carry free text, so match words in it too.
+ */
+export const guessAccountType = (lead: { segment?: string | null; source?: string | null; message?: string | null }): AccountType => {
+  const seg = String(lead.segment || '').trim().toUpperCase();
+  if (seg === 'SUPPLIER' || lead.source === 'SUPPLIER_SIGNUP') return 'SUPPLIER';
+  if (seg === 'COUNTER') return 'COUNTER';
+  if (seg === 'BOARDING') return 'BOARDING';
+  if (seg === 'PRACTITIONER') return 'FARM';
+  if (seg === 'CLINIC') return 'CLINIC';
+  const t = `${lead.segment || ''} ${lead.message || ''}`.toLowerCase();
+  if (/supplier|distribut|wholesal|manufactur|importer/.test(t)) return 'SUPPLIER';
+  if (/agrovet|agro-vet|agro vet|counter|veterinary shop|vet shop|pharmacy/.test(t)) return 'COUNTER';
+  if (/boarding|kennel|groom|day-?care|retreat/.test(t)) return 'BOARDING';
+  if (/farm|livestock|mobile|ambulatory/.test(t)) return 'FARM';
+  return 'CLINIC';
+};
+
 interface Props {
   lead: DemoRequest;
   onClose: () => void;
@@ -21,7 +53,7 @@ interface Props {
 }
 
 const LeadConvertDialog: React.FC<Props> = ({ lead, onClose, onConverted }) => {
-  const [type, setType] = React.useState<'CLINIC' | 'FARM'>('CLINIC');
+  const [type, setType] = React.useState<AccountType>('CLINIC');
   const [orgName, setOrgName] = React.useState('');
   const [email, setEmail] = React.useState('');
   const [busy, setBusy] = React.useState(false);
@@ -30,10 +62,8 @@ const LeadConvertDialog: React.FC<Props> = ({ lead, onClose, onConverted }) => {
   React.useEffect(() => {
     setOrgName(lead.clinicName || lead.name || '');
     setEmail(lead.email || '');
-    // A mobile/farm practice is a FARM account, and the research usually says
-    // which — guessing from it saves the commonest correction.
-    const seg = `${lead.segment || ''} ${lead.message || ''}`.toLowerCase();
-    setType(/farm|livestock|mobile|ambulatory/.test(seg) ? 'FARM' : 'CLINIC');
+    // The lead usually says what it is; preselect that and let the team change it.
+    setType(guessAccountType(lead as any));
   }, [lead]);
 
   const submit = async () => {
@@ -102,7 +132,7 @@ const LeadConvertDialog: React.FC<Props> = ({ lead, onClose, onConverted }) => {
         </p>
         <div>
           <label className="field-label">Organisation name</label>
-          <input className="field-input" value={orgName} onChange={e => setOrgName(e.target.value)} placeholder="e.g. Mombasani Vets Clinic" />
+          <input className="field-input" value={orgName} onChange={e => setOrgName(e.target.value)} placeholder="e.g. Mombasani Vets Clinic or Kitengela Agrovet" />
         </div>
         <div>
           <label className="field-label">Owner email{lead.email ? '' : ' — not on this lead yet'}</label>
@@ -114,20 +144,23 @@ const LeadConvertDialog: React.FC<Props> = ({ lead, onClose, onConverted }) => {
           )}
         </div>
         <div>
-          <label className="field-label">Account type</label>
-          <div className="flex gap-2">
-            {(['CLINIC', 'FARM'] as const).map(t => (
+          <label className="field-label">Account type — what are they?</label>
+          <div className="grid grid-cols-2 gap-2">
+            {TYPES.map(t => (
               <button
-                key={t}
-                onClick={() => setType(t)}
-                className={`flex-1 py-2 rounded-lg text-[10px] font-black uppercase tracking-widest border transition-all ${
-                  type === t ? 'bg-seafoam text-white border-seafoam' : 'bg-slate-50 dark:bg-zinc-950 text-slate-500 border-slate-200 dark:border-zinc-800'
-                }`}
+                key={t.id}
+                type="button"
+                onClick={() => setType(t.id)}
+                className={`text-left px-3 py-2 rounded-lg border transition-all ${
+                  type === t.id ? 'bg-seafoam text-white border-seafoam' : 'bg-slate-50 dark:bg-zinc-950 text-slate-600 dark:text-zinc-300 border-slate-200 dark:border-zinc-800 hover:border-seafoam/50'
+                } ${t.id === 'CLINIC' ? 'col-span-2' : ''}`}
               >
-                {t === 'CLINIC' ? 'Vet clinic' : 'Farm / livestock'}
+                <span className="block text-[11px] font-black uppercase tracking-widest">{t.label}</span>
+                <span className={`block text-[10px] mt-0.5 ${type === t.id ? 'text-white/80' : 'text-slate-400'}`}>{t.hint}</span>
               </button>
             ))}
           </div>
+          {lead.segment && <p className="mt-1.5 text-[10px] text-slate-400">The request said: {lead.segment}</p>}
         </div>
         <div className="flex gap-2 pt-1">
           <button onClick={onClose} className="flex-1 py-2 bg-slate-100 dark:bg-zinc-800 rounded-lg text-[10px] font-black uppercase tracking-widest text-slate-500">Cancel</button>
