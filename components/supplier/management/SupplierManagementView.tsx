@@ -815,50 +815,9 @@ const SupplierManagementView: React.FC<Props> = ({ setView, initialTab = 'identi
             </div>
           </div>
 
-          {/* ── FLOATING SAVE — the clinic's treatment ──────────────────────
-              A live brand preview plus Save, parked bottom-right and faded
-              until you approach it (user, 2026-09-12: *"add same floating save
-              button as clinic"*).
-
-              Why it matters more here than a button at the end of the form:
-              this tab is long — 24 colour presets, ~40 icons, logo URL, slogan,
-              website — so picking a colour at the top meant scrolling past
-              everything to commit it, with no sight of what you had chosen.
-
-              ⚠️ `z-50`, UNDER the navbar's z-60, so the profile dropdown still
-              paints on top. Copied from ClinicManagementView, where it sat
-              top-right until it started eating clicks on the tab strip; the
-              page carries `pb-20`, so nothing lives underneath it down here. */}
-          <div className="hidden lg:block fixed bottom-6 right-6 z-50 w-60 bg-white/70 dark:bg-zinc-900/70 backdrop-blur-md border border-slate-200/70 dark:border-zinc-800/70 rounded-xl p-3 shadow-xl space-y-3 opacity-55 hover:opacity-100 hover:bg-white/95 dark:hover:bg-zinc-900/95 transition-all">
-            <div className="p-3 rounded-xl border shadow relative overflow-hidden" style={{ backgroundColor: primaryColor }}>
-              <div className="absolute inset-0 bg-gradient-to-br from-white/10 to-transparent" />
-              <div className="relative z-10 flex items-center gap-2.5">
-                <div className="w-9 h-9 rounded-full bg-white/20 backdrop-blur-xl flex items-center justify-center text-xl shadow border border-white/20 overflow-hidden shrink-0">
-                  {isImageSrc(logoUrl)
-                    ? <img src={logoUrl} alt="" className="w-full h-full object-cover" />
-                    : <span>{logoUrl || '🏭'}</span>}
-                </div>
-                <div className="min-w-0">
-                  <h4 className="text-white text-[11px] font-black uppercase tracking-tight leading-tight truncate">
-                    {supplier?.name || 'Your business'}
-                  </h4>
-                  <p className="text-white/60 text-[7px] font-bold uppercase tracking-widest truncate">{slogan}</p>
-                </div>
-              </div>
-            </div>
-            <button
-              type="submit"
-              disabled={appearanceSaving}
-              className="w-full bg-pine dark:bg-zinc-100 text-white dark:text-pine py-2.5 rounded-xl font-black text-[9px] uppercase tracking-[0.2em] shadow-lg active:scale-95 transition-all flex items-center justify-center gap-2 disabled:opacity-60"
-            >
-              {appearanceSaving ? <RefreshCw size={14} className="animate-spin" /> : <Save size={14} />}
-              {appearanceSaving ? 'SAVING…' : 'SAVE APPEARANCE'}
-            </button>
-          </div>
-
           {/* Preview Card */}
           <div className="lg:col-span-4">
-            <div className="bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800 rounded-xl p-6 shadow-sm sticky top-4">
+            <div className="bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800 rounded-xl p-6 shadow-sm">
               <h3 className="text-[9px] font-black text-slate-400 dark:text-zinc-500 uppercase tracking-widest mb-4">Profile Preview</h3>
               <div className="flex flex-col items-center text-center gap-3">
                 {logoUrl && isImageSrc(logoUrl) ? (
@@ -908,6 +867,16 @@ const SupplierManagementView: React.FC<Props> = ({ setView, initialTab = 'identi
                   </div>
                   <span className="text-[8px] font-black uppercase tracking-widest text-slate-400">Brand colors</span>
                 </div>
+
+                {/* Save lives in this top card and stays put on scroll (user, 2026-12-12). */}
+                <button
+                  type="submit"
+                  disabled={appearanceSaving}
+                  className="mt-3 w-full bg-pine dark:bg-zinc-100 text-white dark:text-pine py-2.5 rounded-xl font-black text-[10px] uppercase tracking-[0.2em] shadow active:scale-95 transition-all flex items-center justify-center gap-2 disabled:opacity-60"
+                >
+                  {appearanceSaving ? <RefreshCw size={14} className="animate-spin" /> : <Save size={14} />}
+                  {appearanceSaving ? 'SAVING…' : 'SAVE APPEARANCE'}
+                </button>
               </div>
             </div>
           </div>
