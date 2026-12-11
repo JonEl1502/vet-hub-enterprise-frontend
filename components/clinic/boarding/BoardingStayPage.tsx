@@ -144,11 +144,15 @@ const BoardingStayPage: React.FC<Props> = ({ stayId, onBack, onChanged, onOpenAp
   // Grooming services already on the linked visit — shown below the actions
   // so staff see what was added and can jump to the Grooming page to detail it.
   const [groomTasks, setGroomTasks] = useState<{ id: number; name: string; status: string; price?: number }[]>([]);
+  // One-off meals typed in by hand (not stocked): their own bill lines, summed here so
+  // the header and the stay charge card agree with the bill.
+  const [mealsExtra, setMealsExtra] = useState(0);
   const linkedApptId = stay?.billing?.appointmentId || stay?.appointmentId;
   const loadGroomTasks = useCallback(async (apptId: string | number) => {
     try {
       const res = await visitsAPI.getById(Number(apptId), { cache: false } as any);
       const tasks = (res.data as any)?.appointment?.tasks || [];
+      setMealsExtra(tasks.filter((t: any) => String(t.category || '') === 'Meals & food').reduce((a: number, t: any) => a + (Number(t.price) || 0), 0));
       setGroomTasks(tasks
         .filter((t: any) => String(t.category || '').toLowerCase().includes('groom'))
         .map((t: any) => ({ id: Number(t.id), name: t.name, status: String(t.status || ''), price: t.price != null ? Number(t.price) : undefined })));
@@ -471,10 +475,10 @@ const BoardingStayPage: React.FC<Props> = ({ stayId, onBack, onChanged, onOpenAp
       ? (Number(fp.ratePerMeal) || 0) * (Number(fp.mealsPerDay) || 0) : 0;
     const items = (consumables || []).reduce((sum: number, c: any) => sum + (c.billable
       ? Number(c.lineTotal ?? (Number(c.unitPrice) || 0) * (Number(c.quantity) || 0))
-      : 0), 0);
+      : 0), 0) + mealsExtra;
     const stayTotal = days * (rate + foodPerDay);
     return { days, rate, foodPerDay, stayTotal, items, total: stayTotal + items };
-  }, [stay, clinicDayRate, consumables]);
+  }, [stay, clinicDayRate, consumables, mealsExtra]);
 
   // ------------------------------------------------------------- back-date
   const [showBackdate, setShowBackdate] = useState(false);
@@ -752,7 +756,7 @@ const BoardingStayPage: React.FC<Props> = ({ stayId, onBack, onChanged, onOpenAp
                       recordedAt={dayDraft.at ? new Date(dayDraft.at).toISOString() : null}
                       value={dayDraft.foodNotes || ''}
                       onChange={v => setDayDraft((d: any) => ({ ...d, foodNotes: v }))}
-                      onLogged={() => { load(); setConsRefresh(n => n + 1); onChanged?.(); }}
+                      onLogged={() => { load(); if (linkedApptId) loadGroomTasks(linkedApptId); setConsRefresh(n => n + 1); onChanged?.(); }}
                     />
                     <label className="block">
                       <span className="block text-[12px] font-semibold text-slate-600 dark:text-zinc-300 mb-1">Notes</span>
@@ -1182,7 +1186,7 @@ const BoardingStayPage: React.FC<Props> = ({ stayId, onBack, onChanged, onOpenAp
                 const foodPerDay = fp.providedByClient === false
                   ? (Number(fp.ratePerMeal) || 0) * (Number(fp.mealsPerDay) || 0) : 0;
                 const itemsTotal = (consumables || []).reduce((sum: number, c: any) => sum + (c.billable
-                  ? Number(c.lineTotal ?? (Number(c.unitPrice) || 0) * (Number(c.quantity) || 0)) : 0), 0);
+                  ? Number(c.lineTotal ?? (Number(c.unitPrice) || 0) * (Number(c.quantity) || 0)) : 0), 0) + mealsExtra;
                 const total = days * (r + foodPerDay) + itemsTotal;
                 return total > 0
                   ? <span className="text-[11px] font-black text-emerald-600 dark:text-emerald-400">KES {total.toLocaleString()}</span>
@@ -1308,7 +1312,7 @@ const BoardingStayPage: React.FC<Props> = ({ stayId, onBack, onChanged, onOpenAp
                       const fallback = Number(clinicDayRate ?? 0) || 0;
                       const rate = ownRate || fallback;
                       const itemsTotal = (consumables || []).reduce((sum: number, c: any) => sum + (c.billable
-                        ? Number(c.lineTotal ?? (Number(c.unitPrice) || 0) * (Number(c.quantity) || 0)) : 0), 0);
+                        ? Number(c.lineTotal ?? (Number(c.unitPrice) || 0) * (Number(c.quantity) || 0)) : 0), 0) + mealsExtra;
                       return (
                         <StayChargeCard
                           days={days}
