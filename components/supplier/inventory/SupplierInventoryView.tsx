@@ -69,7 +69,7 @@ interface Props {
 }
 
 const SupplierInventoryView: React.FC<Props> = ({ setView, canManage = true }) => {
-  const { branches } = useSupplierBranch();
+  const { branches, loading: branchesLoading } = useSupplierBranch();
   const { user } = useAuth();
   // The supplier's own currency — `money()` below defaults to KES, which is
   // right for most of these accounts and wrong for the rest.
@@ -163,6 +163,14 @@ const SupplierInventoryView: React.FC<Props> = ({ setView, canManage = true }) =
     value: stock.reduce((sum, s) => sum + s.quantity * s.costPrice, 0),
   }), [stock]);
 
+  if (!branchId && !branchesLoading && (branches?.length ?? 0) === 0) {
+    return (
+      <div className="p-10 text-center text-sm text-slate-500 dark:text-zinc-400">
+        <p className="font-bold text-slate-700 dark:text-zinc-200">No branch set up yet</p>
+        <p className="mt-1">Stock is kept per branch. Add your first branch under Branches, then come back here.</p>
+      </div>
+    );
+  }
   if (loading && stock.length === 0) return <LoadingSpinner />;
 
   // Migration 261 gave every supplier a Main Branch, so this is a data problem
