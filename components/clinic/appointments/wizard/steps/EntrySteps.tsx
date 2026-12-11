@@ -231,7 +231,7 @@ const FORMS: Record<string, EntryFormDef> = {
 // (Register Visit renders it above Date & Time for grooming/boarding/admission).
 // When petId is given, "Vaccines verified" auto-ticks from the patient's
 // ADMINISTERED vaccination records, each showing its date administered.
-export const GateCheckForm: React.FC<{ formKey: string; data: any; setData: (patch: any) => void; petId?: number | string | null; pet?: any; addService?: () => void; flat?: boolean; locked?: boolean; gateSeed?: any }> = ({ formKey, data, setData, petId, pet, addService, flat, locked, gateSeed }) => {
+export const GateCheckForm: React.FC<{ formKey: string; data: any; setData: (patch: any) => void; petId?: number | string | null; pet?: any; addService?: () => void; flat?: boolean; locked?: boolean; gateSeed?: any; vitalsSeed?: { temperature?: string; weight?: string } }> = ({ formKey, data, setData, petId, pet, addService, flat, locked, gateSeed, vitalsSeed }) => {
   const form = FORMS[formKey];
   const d = data || {};
 
@@ -268,6 +268,23 @@ export const GateCheckForm: React.FC<{ formKey: string; data: any; setData: (pat
     setData({ intake: { ...(d.intake || {}), gate: { ...(mine || {}), ...gateSeed.gate } } });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [gateSeed, locked]);
+
+  /**
+   * Weight and temperature already taken on this visit fill this form's blank
+   * Weight / Temperature boxes, once (user, 2026-12-11: the 17.3 kg intake
+   * weight from Boarding Assessment was not in Vet Check). Never over a typed value.
+   */
+  const vitalsSeeded = React.useRef(false);
+  React.useEffect(() => {
+    if (vitalsSeeded.current || locked || !vitalsSeed) return;
+    const keys = new Set((FORMS[formKey]?.fields || []).filter(f => f.kind === 'input').map(f => f.key));
+    const patch: any = {};
+    if (keys.has('weight') && vitalsSeed.weight && String(d.weight ?? '').trim() === '') patch.weight = vitalsSeed.weight;
+    if (keys.has('temperature') && vitalsSeed.temperature && String(d.temperature ?? '').trim() === '') patch.temperature = vitalsSeed.temperature;
+    vitalsSeeded.current = true;
+    if (Object.keys(patch).length) setData(patch);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [vitalsSeed?.weight, vitalsSeed?.temperature, locked]);
 
   if (!form) return null;
 
@@ -408,8 +425,8 @@ export const GateCheckForm: React.FC<{ formKey: string; data: any; setData: (pat
   );
 };
 
-export const GenericEntryStep: React.FC<StepProps & { formKey: string }> = ({ formKey, data, setData, pet, addService, gateSeed }) => (
-  <GateCheckForm formKey={formKey} data={data} setData={setData} petId={pet?.id} pet={pet} addService={addService} gateSeed={gateSeed} />
+export const GenericEntryStep: React.FC<StepProps & { formKey: string }> = ({ formKey, data, setData, pet, addService, gateSeed, vitalsSeed }) => (
+  <GateCheckForm formKey={formKey} data={data} setData={setData} petId={pet?.id} pet={pet} addService={addService} gateSeed={gateSeed} vitalsSeed={vitalsSeed} />
 );
 
 // Grooming attending step — embeds the REAL grooming report card (same

@@ -317,6 +317,8 @@ const VisitWizardInner: React.FC<Props> = ({ visit, pet, client, staff, activeCl
       };
       const vac = D.vaccinationAssessment || {}, vc = D.vetCheck || {};
       const gates = ['admission', 'boardingAssessment', 'groomingAssessment'].map(k => D?.[k]?.intake?.gate?.intakeWeight);
+      // The admission form keeps its gate flat (data.admission.intakeWeight).
+      gates.push(D?.admission?.intakeWeight);
       return {
         temperature: pick(vac.temperature, vc.temperature),
         weight: pick(vac.intakeWeight, vac.weight, vc.weight, ...gates),
