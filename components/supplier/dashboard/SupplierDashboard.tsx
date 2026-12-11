@@ -858,7 +858,9 @@ const SupplierDashboard: React.FC<SupplierDashboardProps> = ({ setView }) => {
           end and only the supplier's OWNER sees it. The plan lock still shows
           on the locked sidebar items. */}
       {!isAdmin && (
-        <div className="flex flex-wrap items-center justify-between gap-3">
+        // Sticks under the top bar while the page scrolls (user, 2026-12-12), so the
+        // date range and the Wallet button stay in reach.
+        <div className="sticky top-0 z-30 -mx-2 px-2 py-2 bg-[#f4f6f8]/90 dark:bg-zinc-950/90 backdrop-blur flex flex-wrap items-center justify-between gap-3">
           {activeTab === 'wallet' ? (
             <button
               onClick={() => setActiveTab('overview')}
@@ -867,7 +869,7 @@ const SupplierDashboard: React.FC<SupplierDashboardProps> = ({ setView }) => {
               <ArrowLeft size={14} /> Dashboard
             </button>
           ) : (
-            <DateRangePicker value={dateRange} onChange={setDateRange} />
+            <DateRangePicker value={dateRange} onChange={setDateRange} className="w-full sm:w-auto" buttonClassName="w-full sm:min-w-[340px] justify-between" />
           )}
           {isSupplierOwner && activeTab !== 'wallet' && (
             <button
