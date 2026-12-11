@@ -1,6 +1,6 @@
 import React from 'react';
 import AdmissionGate, { AdmissionGateValue } from './AdmissionGate';
-import FoodProgramFields, { FoodProgram } from './FoodProgramFields';
+import type { FoodProgram } from './FoodProgramFields';
 
 /**
  * THE boarding intake form — one component, both doors.
@@ -107,7 +107,12 @@ const BoardingIntakeFields: React.FC<Props> = ({
       </div>
     </section>
 
-    <FoodProgramFields value={value.food} onChange={f => onChange({ food: f })} />
+    {/* The food program moved to the boarding stay page (user, 2026-12-11:
+        "move the Food program to boarding daily log page"). `food` stays in
+        the value so the stay is created with an empty plan. */}
+    <p className="text-[12px] text-slate-500 dark:text-zinc-400 px-1">
+      <span className="font-semibold text-pine dark:text-zinc-200">Food:</span> set the feeding plan on the boarding stay page once the patient is in. It sits next to the daily feeding record there.
+    </p>
 
     <section className="bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800 rounded-2xl p-4 shadow-sm space-y-3">
       <p className="text-[11px] font-black uppercase tracking-widest text-seafoam">Care instructions</p>

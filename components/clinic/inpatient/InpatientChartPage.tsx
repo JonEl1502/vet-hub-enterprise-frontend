@@ -19,6 +19,7 @@ import { useData } from '../../../contexts/DataContext';
 import { useClinic } from '../../../contexts/ClinicContext';
 import UpgradeGate from '../../shared/common/UpgradeGate';
 import LoadingSpinner from '../../shared/common/LoadingSpinner';
+import FoodPlanCard from '../shared/FoodPlanCard';
 
 // Full-page inpatient chart — converted from the old right-side drawer so the
 // chart is a real navigable page (deep-linkable via nav param hospId).
@@ -993,6 +994,30 @@ const InpatientChartPage: React.FC<Props> = ({ hospId, onBack, onChanged, onOpen
             {/* Daily sheet timeline — the medication/fluids/feeding/nursing
                 charting is the Pro-and-up "clinical detail" half of inpatient
                 (308); admit/discharge/vitals stay open on every plan. */}
+            {/* The food program lives here now, beside the daily sheet (user,
+                2026-12-11: "move the Food program to … inpatient"). Outside the
+                Pro-only sheet: every plan could set food at admission. */}
+            {(() => {
+              const k = (d: string | Date) => { const x = new Date(d); return `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, '0')}-${String(x.getDate()).padStart(2, '0')}`; };
+              const today = k(new Date());
+              // A FEEDING row still marked "due" is planned, not given.
+              const mealsGiven = (h.logs || []).filter((l: any) => l.kind === 'FEEDING' && l.status !== 'due' && k(l.loggedAt) === today).length;
+              return (
+                <FoodPlanCard
+                  value={(h as any).foodProgram}
+                  mealsGiven={h.dischargedAt ? undefined : mealsGiven}
+                  dayLabel="today"
+                  locked={!!h.billing?.isPaid}
+                  lockedReason="The bill is paid, so the feeding plan is locked."
+                  onSave={async next => {
+                    const res = await inpatientAPI.update(hospId, { foodProgram: next }, { showError: false } as any);
+                    if (!res.success) throw new Error(res.message || 'Could not save the feeding plan');
+                    await load();
+                  }}
+                />
+              );
+            })()}
+
             <UpgradeGate feature="capability:inpatient-clinical">
             <section className="bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800 rounded-2xl p-4 sm:p-5 shadow-sm">
               <p className="text-[10px] font-black uppercase tracking-widest text-slate-400 mb-2">Daily sheet — admission to {h.dischargedAt ? 'discharge' : 'today'}</p>

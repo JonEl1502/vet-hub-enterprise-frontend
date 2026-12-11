@@ -3,7 +3,7 @@ import { Stethoscope, Loader2, Search, Dog, ArrowLeft, CalendarClock, Calculator
 import { Pet } from '../../../types';
 import { inpatientAPI, visitsAPI, clientsAPI, toast } from '../../../services';
 import { getMedicationsByAppointment } from '../../../services/modules/appointmentMedications.api';
-import FoodProgramFields, { FoodProgram } from '../shared/FoodProgramFields';
+import type { FoodProgram } from '../shared/FoodProgramFields';
 import { VACCINES, hasVaccineRecorded } from '../../../constants/vaccines';
 import AdmissionGate from '../shared/AdmissionGate';
 import { useData } from '../../../contexts/DataContext';
@@ -47,7 +47,7 @@ const AdmitInpatientModal: React.FC<Props> = ({ isOpen, onClose, pets, onAdmitte
   const [dailyRate, setDailyRate] = useState('');
   const [expectedDischargeAt, setExpectedDischargeAt] = useState('');
   const [intakeWeight, setIntakeWeight] = useState('');
-  const [foodProgram, setFoodProgram] = useState<FoodProgram>({ providedByClient: true });
+  const [foodProgram] = useState<FoodProgram>({ providedByClient: true });
   const [admissionNotes, setAdmissionNotes] = useState('');
   const [vaccines, setVaccines] = useState<Record<string, boolean>>({});
   // Gate escape when nothing is on record — rendered by AdmissionGate.
@@ -319,8 +319,10 @@ const AdmitInpatientModal: React.FC<Props> = ({ isOpen, onClose, pets, onAdmitte
           }}
         />
 
-        {/* Food program card */}
-        <FoodProgramFields value={foodProgram} onChange={setFoodProgram} />
+        {/* Food program: moved to the inpatient chart (user, 2026-12-11). */}
+        <p className="text-[12px] text-slate-500 dark:text-zinc-400 px-1">
+          <span className="font-semibold text-pine dark:text-zinc-200">Food:</span> set the feeding plan on the inpatient chart once the patient is in. It sits next to the daily feeding record there.
+        </p>
 
         {/* Care instructions */}
         <section className="bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800 rounded-2xl p-4 shadow-sm space-y-3">

@@ -30,6 +30,14 @@ interface Props {
   value: FoodProgram;
   onChange: (v: FoodProgram) => void;
   disabled?: boolean;
+  /**
+   * Hide "Create a feeding program for this patient". Nothing on the server
+   * reads `autoFeedingProgram` yet, so the promise it makes ("the next stay
+   * starts pre-filled") is not kept (found 2026-12-11).
+   */
+  hideAutoProgram?: boolean;
+  /** Drop the card chrome and title when the host card already has them. */
+  bare?: boolean;
 }
 
 const fieldCls = 'w-full px-3 py-2.5 bg-slate-50 dark:bg-zinc-950 border border-slate-200 dark:border-zinc-800 rounded-xl text-sm text-pine dark:text-zinc-100 focus:outline-none focus:ring-2 focus:ring-seafoam';
@@ -76,7 +84,7 @@ const packGrams = (name?: string | null): number | null => {
  * already multiplies it out (rate × meals/day × days) keeps working untouched —
  * this improves its inputs rather than duplicating the calculation.
  */
-const FoodProgramFields: React.FC<Props> = ({ value, onChange, disabled }) => {
+const FoodProgramFields: React.FC<Props> = ({ value, onChange, disabled, hideAutoProgram, bare }) => {
   const { inventory, ensureInventory } = useData() as any;
   // Standing per-patient feeding programs are a paid capability; everything
   // else in this card stays available on every plan.
@@ -119,8 +127,8 @@ const FoodProgramFields: React.FC<Props> = ({ value, onChange, disabled }) => {
   const grams = pg != null && Number(value.portion) > 0 ? Math.round(pg * Number(value.portion)) : null;
 
   return (
-    <section className="bg-slate-50/60 dark:bg-zinc-950/30 border border-slate-200 dark:border-zinc-800 rounded-2xl p-4 space-y-3">
-      <p className="text-[11px] font-black uppercase tracking-widest text-seafoam flex items-center gap-1.5"><Utensils size={13} /> Food program</p>
+    <section className={bare ? 'space-y-3' : 'bg-slate-50/60 dark:bg-zinc-950/30 border border-slate-200 dark:border-zinc-800 rounded-2xl p-4 space-y-3'}>
+      {!bare && <p className="text-[11px] font-black uppercase tracking-widest text-seafoam flex items-center gap-1.5"><Utensils size={13} /> Food program</p>}
 
       <div>
         <label className={labelCls}>Provided by</label>
@@ -261,6 +269,7 @@ const FoodProgramFields: React.FC<Props> = ({ value, onChange, disabled }) => {
         </p>
       )}
 
+      {!hideAutoProgram && (
       <label className={`flex items-start gap-2.5 px-3 py-2.5 rounded-xl border transition-all ${
         canAutoProgram
           ? 'border-violet-200 dark:border-violet-900/50 bg-violet-50/50 dark:bg-violet-950/20 cursor-pointer'
@@ -284,6 +293,7 @@ const FoodProgramFields: React.FC<Props> = ({ value, onChange, disabled }) => {
           </span>
         </span>
       </label>
+      )}
     </section>
   );
 };

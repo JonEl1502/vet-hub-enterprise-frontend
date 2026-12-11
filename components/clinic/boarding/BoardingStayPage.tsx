@@ -17,6 +17,7 @@ import UpgradeGate from '../../shared/common/UpgradeGate';
 import { useClinic } from '../../../contexts/ClinicContext';
 import AddCategoryService from '../shared/AddCategoryService';
 import LoadingSpinner from '../../shared/common/LoadingSpinner';
+import FoodPlanCard from '../shared/FoodPlanCard';
 
 // Full-page boarding stay — converted from the old right-side drawer so the
 // stay is a real navigable page (deep-linkable via nav param stayId).
@@ -293,6 +294,8 @@ const BoardingStayPage: React.FC<Props> = ({ stayId, onBack, onChanged, onOpenAp
         const k = `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, '0')}-${String(x.getDate()).padStart(2, '0')}`;
         return k === todayKey;
       });
+      // The new-record editor shows under the header for the CHOSEN day, so choose today.
+      setCareDay(todayKey);
       openDayEditor(todayKey, existing);
       const d = detail.draft;
       setDayDraft((prev: any) => ({
@@ -697,7 +700,6 @@ const BoardingStayPage: React.FC<Props> = ({ stayId, onBack, onChanged, onOpenAp
 
             {/* Daily log history — same card, divided from the form above. */}
             <div>
-              <p className="text-[10px] font-black uppercase tracking-widest text-slate-400 mb-2">Care log — check-in to {stay.actualPickupAt ? 'checkout' : 'today'}</p>
               {/* Per-day reconciliation (user, 2026-08-02): every calendar day of the
                   stay renders; a day with no log shows its blank fields so gaps are
                   visible and the stay reconciles by hand against the bill. */}
@@ -717,27 +719,36 @@ const BoardingStayPage: React.FC<Props> = ({ stayId, onBack, onChanged, onOpenAp
                 const rate = (Number(stay.dailyRate ?? 0) || 0) || (Number(clinicDayRate ?? 0) || 0);
                 const fmtK = (n: number) => `KES ${n.toLocaleString(undefined, { maximumFractionDigits: 2 })}`;
                 const dayEditor = (dateKey: string) => editDay === dateKey && (
-                  <div className="mt-2 pt-2 border-t border-slate-100 dark:border-zinc-800 space-y-2">
-                    <div className="flex flex-wrap gap-2">
-                      <Toggle on={!!dayDraft.fedAm} onClick={() => setDayDraft((d: any) => ({ ...d, fedAm: !d.fedAm }))} icon={Utensils} label="Fed AM" />
-                      <Toggle on={!!dayDraft.fedPm} onClick={() => setDayDraft((d: any) => ({ ...d, fedPm: !d.fedPm }))} icon={Utensils} label="Fed PM" />
-                      <Toggle on={!!dayDraft.walked} onClick={() => setDayDraft((d: any) => ({ ...d, walked: !d.walked }))} icon={Footprints} label="Walked" />
-                      <Toggle on={!!dayDraft.medicationGiven} onClick={() => setDayDraft((d: any) => ({ ...d, medicationGiven: !d.medicationGiven }))} icon={Pill} label="Meds" />
+                  <div className="mt-2 pt-3 border-t border-slate-100 dark:border-zinc-800 space-y-3">
+                    <div>
+                      <p className="text-[12px] font-semibold text-slate-600 dark:text-zinc-300 mb-1.5">What was done? <span className="font-normal text-slate-400">Tap each one that happened.</span></p>
+                      <div className="flex flex-wrap gap-2">
+                        <Toggle on={!!dayDraft.fedAm} onClick={() => setDayDraft((d: any) => ({ ...d, fedAm: !d.fedAm }))} icon={Utensils} label="Fed: morning meal" />
+                        <Toggle on={!!dayDraft.fedPm} onClick={() => setDayDraft((d: any) => ({ ...d, fedPm: !d.fedPm }))} icon={Utensils} label="Fed: evening meal" />
+                        <Toggle on={!!dayDraft.walked} onClick={() => setDayDraft((d: any) => ({ ...d, walked: !d.walked }))} icon={Footprints} label="Walked" />
+                        <Toggle on={!!dayDraft.medicationGiven} onClick={() => setDayDraft((d: any) => ({ ...d, medicationGiven: !d.medicationGiven }))} icon={Pill} label="Medicine given" />
+                      </div>
                     </div>
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                       <ChipPick label="Stool" options={STOOL} value={dayDraft.stool} onChange={v => setDayDraft((d: any) => ({ ...d, stool: v }))} />
                       <ChipPick label="Appetite" options={APPETITE} value={dayDraft.appetite} onChange={v => setDayDraft((d: any) => ({ ...d, appetite: v }))} />
                     </div>
-                    <input className="w-full px-3 py-2 bg-slate-50 dark:bg-zinc-950 border border-slate-200 dark:border-zinc-800 rounded-lg text-xs text-pine dark:text-zinc-100" placeholder="What did they eat?" value={dayDraft.foodNotes} onChange={e => setDayDraft((d: any) => ({ ...d, foodNotes: e.target.value }))} />
-                    <textarea className="w-full px-3 py-2 bg-slate-50 dark:bg-zinc-950 border border-slate-200 dark:border-zinc-800 rounded-lg text-xs text-pine dark:text-zinc-100" rows={2} placeholder="Notes for this day (back-filled from the paper sheet?)" value={dayDraft.notes} onChange={e => setDayDraft((d: any) => ({ ...d, notes: e.target.value }))} />
+                    <label className="block">
+                      <span className="block text-[12px] font-semibold text-slate-600 dark:text-zinc-300 mb-1">What did they eat?</span>
+                      <input className="w-full px-3 py-2 bg-slate-50 dark:bg-zinc-950 border border-slate-200 dark:border-zinc-800 rounded-lg text-sm text-pine dark:text-zinc-100" placeholder="e.g. Half a cup of kibble, finished it" value={dayDraft.foodNotes} onChange={e => setDayDraft((d: any) => ({ ...d, foodNotes: e.target.value }))} />
+                    </label>
+                    <label className="block">
+                      <span className="block text-[12px] font-semibold text-slate-600 dark:text-zinc-300 mb-1">Notes</span>
+                      <textarea className="w-full px-3 py-2 bg-slate-50 dark:bg-zinc-950 border border-slate-200 dark:border-zinc-800 rounded-lg text-sm text-pine dark:text-zinc-100" rows={2} placeholder="Anything the next shift or the owner should know" value={dayDraft.notes} onChange={e => setDayDraft((d: any) => ({ ...d, notes: e.target.value }))} />
+                    </label>
                     {/* Recorded-as time: defaults noon of the day; Now = this moment. */}
                     <div className="flex flex-wrap items-center gap-2">
-                      <label className="text-[9px] font-black uppercase tracking-widest text-slate-400">Time</label>
+                      <label className="text-[12px] font-semibold text-slate-600 dark:text-zinc-300">Time of this record</label>
                       <input type="datetime-local" className="px-2 py-1.5 bg-slate-50 dark:bg-zinc-950 border border-slate-200 dark:border-zinc-800 rounded-lg text-xs text-pine dark:text-zinc-100 [color-scheme:light] dark:[color-scheme:dark]" value={dayDraft.at || ''} onChange={e => setDayDraft((d: any) => ({ ...d, at: e.target.value }))} />
                       <button type="button" onClick={() => { const n = new Date(); setDayDraft((d: any) => ({ ...d, at: new Date(n.getTime() - n.getTimezoneOffset() * 60000).toISOString().slice(0, 16) })); }}
                         className="px-2.5 py-1.5 rounded-lg bg-slate-100 dark:bg-zinc-800 text-pine dark:text-zinc-200 text-[9px] font-black uppercase tracking-widest border border-slate-200 dark:border-zinc-700">Now</button>
                       <label className="flex items-center gap-1.5 px-2.5 py-1.5 bg-slate-50 dark:bg-zinc-950 border border-slate-200 dark:border-zinc-800 rounded-lg text-[9px] font-black uppercase tracking-widest text-slate-500 cursor-pointer hover:border-seafoam">
-                        <Camera size={12} /> {dayDraft.mealPhoto ? 'Change photo' : 'Photo'}
+                        <Camera size={12} /> {dayDraft.mealPhoto ? 'Change meal photo' : 'Add meal photo'}
                         <input type="file" accept="image/*" className="hidden" onChange={e => {
                           const file = e.target.files?.[0]; if (!file) return;
                           const reader = new FileReader();
@@ -773,7 +784,7 @@ const BoardingStayPage: React.FC<Props> = ({ stayId, onBack, onChanged, onOpenAp
                         <ConsumablePicker flat compact hideLoggedList appointmentId={stay.billing.appointmentId}
                           dayKey={dateKey.split('#')[0]}
                           recordedAt={dayDraft.at ? new Date(dayDraft.at).toISOString() : null}
-                          onChanged={() => { load(); setConsRefresh(n => n + 1); onChanged?.(); }} title="Items used this day" />
+                          onChanged={() => { load(); setConsRefresh(n => n + 1); onChanged?.(); }} title="Items used (charged to the stay)" />
                         {/**
                           * SERVICES AND FEES, not just stock — the same shared
                           * picker the visit wizard uses, so procedure recipes
@@ -787,7 +798,7 @@ const BoardingStayPage: React.FC<Props> = ({ stayId, onBack, onChanged, onOpenAp
                           * deducts no stock — a fee is not an item.
                           */}
                         <div className="mt-2 pt-2 border-t border-slate-100 dark:border-zinc-800">
-                          <p className="text-[9px] font-black uppercase tracking-widest text-slate-400 mb-1.5">Service or fee</p>
+                          <p className="text-[12px] font-semibold text-slate-600 dark:text-zinc-300 mb-1.5">Services or fees (charged to the stay)</p>
                           <InlineServiceSearch
                             placeholder="Bath, nail clip, medication admin fee…"
                             onAdd={async (svc, categoryName) => {
@@ -805,10 +816,10 @@ const BoardingStayPage: React.FC<Props> = ({ stayId, onBack, onChanged, onOpenAp
                       </div>
                     )}
                     <div className="flex gap-2">
-                      <button onClick={() => saveDayDraft(dateKey)} disabled={daySaving} className="flex-1 py-1.5 bg-seafoam text-white rounded-lg font-black text-[10px] uppercase tracking-widest flex items-center justify-center gap-1.5 disabled:opacity-50">
-                        {daySaving ? <Loader2 size={12} className="animate-spin" /> : <Plus size={12} />} {dayDraft.id ? 'Save changes' : 'Save day'}
+                      <button onClick={() => saveDayDraft(dateKey)} disabled={daySaving} className="flex-1 h-11 bg-seafoam hover:bg-pine text-white rounded-xl font-semibold text-[14px] flex items-center justify-center gap-1.5 disabled:opacity-50 active:scale-[0.98] transition">
+                        {daySaving ? <Loader2 size={14} className="animate-spin" /> : <Plus size={14} />} {dayDraft.id ? 'Save changes' : 'Save care record'}
                       </button>
-                      <button onClick={() => setEditDay(null)} className="px-3 py-1.5 text-[10px] font-black uppercase tracking-widest text-slate-400">Cancel</button>
+                      <button onClick={() => setEditDay(null)} className="px-4 h-11 rounded-xl text-[13px] font-semibold text-slate-500 hover:bg-slate-100 dark:hover:bg-zinc-800">Cancel</button>
                     </div>
                   </div>
                 );
@@ -819,8 +830,62 @@ const BoardingStayPage: React.FC<Props> = ({ stayId, onBack, onChanged, onOpenAp
                   ? careDay
                   : (days.some(d => dayKey(d) === todayK) ? todayK : dayKey(days[days.length - 1]));
 
+                // The selected day at a glance, in words (user, 2026-12-11: "messy and
+                // cluttered … be well descriptive and clear with labelling").
+                const selIndex = days.findIndex(d => dayKey(d) === selKey);
+                const selLogs = byDay.get(selKey) || [];
+                const lastOf = (f: string) => [...selLogs].reverse().find((l: any) => l[f])?.[f] as string | undefined;
+                const did = (f: string) => selLogs.some((l: any) => l[f]);
+                const isToday = selKey === todayK;
+                const dayName = isToday ? 'today' : `on Day ${selIndex + 1}`;
+                const mealsGiven = (did('fedAm') ? 1 : 0) + (did('fedPm') ? 1 : 0);
+                const newOpen = editDay === selKey;
+                const statusTiles: { label: string; value: string; done: boolean | null }[] = [
+                  { label: 'Morning meal', value: did('fedAm') ? 'Given' : 'Not yet', done: did('fedAm') },
+                  { label: 'Evening meal', value: did('fedPm') ? 'Given' : 'Not yet', done: did('fedPm') },
+                  { label: 'Walk', value: did('walked') ? 'Done' : 'Not yet', done: did('walked') },
+                  { label: 'Medicine', value: did('medicationGiven') ? 'Given' : 'Not given', done: did('medicationGiven') },
+                  { label: 'Appetite', value: lastOf('appetite') ? String(lastOf('appetite')) : 'Not noted', done: null },
+                  { label: 'Stool', value: lastOf('stool') ? String(lastOf('stool')) : 'Not noted', done: null },
+                ];
+
                 return (
-                  <div className="space-y-2">
+                  <div className="space-y-4">
+                    <div className="flex flex-wrap items-start justify-between gap-3">
+                      <div className="min-w-0">
+                        <h2 className="text-[17px] font-bold text-pine dark:text-zinc-100">Daily care</h2>
+                        <p className="text-[13px] text-slate-500 dark:text-zinc-400">Feeding, walks, medicine and notes for each day of the stay.</p>
+                      </div>
+                      <button type="button" onClick={() => openDayEditor(selKey)}
+                        className={`inline-flex items-center justify-center gap-2 h-11 px-5 rounded-xl font-semibold text-[14px] transition active:scale-[0.98] w-full sm:w-auto ${newOpen
+                          ? 'bg-slate-100 dark:bg-zinc-800 text-slate-600 dark:text-zinc-300'
+                          : 'bg-seafoam hover:bg-pine text-white shadow-sm'}`}>
+                        {newOpen ? 'Close the new record' : <><Plus size={16} /> Add care record{isToday ? '' : ` for Day ${selIndex + 1}`}</>}
+                      </button>
+                    </div>
+
+                    <FoodPlanCard
+                      value={(stay as any).foodProgram}
+                      mealsGiven={mealsGiven}
+                      dayLabel={dayName}
+                      locked={!!stay.billing?.isPaid}
+                      lockedReason="The bill is paid, so the feeding plan is locked."
+                      onSave={async next => {
+                        const res = await boardingAPI.update(stayId, { foodProgram: next } as any, { showError: false } as any);
+                        if (!res.success) throw new Error(res.message || 'Could not save the feeding plan');
+                        await load(); onChanged?.();
+                      }}
+                    />
+
+                    {newOpen && (
+                      <div className="rounded-2xl border-2 border-seafoam/40 bg-seafoam/[0.04] p-4">
+                        <p className="text-[15px] font-bold text-pine dark:text-zinc-100">New care record · Day {selIndex + 1}, {formatDate(days[selIndex])}</p>
+                        {dayEditor(selKey)}
+                      </div>
+                    )}
+
+                    <div>
+                      <p className="text-[12px] font-semibold text-slate-600 dark:text-zinc-300 mb-2">Choose a day</p>
                     {/* Horizontal, scrollable — one tab per day of the stay, with a
                         dot for "something recorded" so gaps stay visible without
                         having to open each day. */}
@@ -846,6 +911,22 @@ const BoardingStayPage: React.FC<Props> = ({ stayId, onBack, onChanged, onOpenAp
                           </button>
                         );
                       })}
+                    </div>
+                    </div>
+
+                    {/* The chosen day in words: what is done and what is still to do. */}
+                    <div>
+                      <p className="text-[12px] font-semibold text-slate-600 dark:text-zinc-300 mb-2">{isToday ? 'Today so far' : `Day ${selIndex + 1} · ${formatDate(days[selIndex])}`}</p>
+                      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2">
+                        {statusTiles.map(t => (
+                          <div key={t.label} className={`rounded-xl border px-3 py-2 ${t.done === true
+                            ? 'border-emerald-200 bg-emerald-50 dark:border-emerald-900/50 dark:bg-emerald-950/20'
+                            : 'border-slate-200 bg-white dark:border-zinc-800 dark:bg-zinc-900'}`}>
+                            <p className="text-[11px] text-slate-500 dark:text-zinc-400">{t.label}</p>
+                            <p className={`text-[13px] font-semibold capitalize ${t.done === true ? 'text-emerald-700 dark:text-emerald-400' : t.done === false ? 'text-slate-500 dark:text-zinc-400' : 'text-pine dark:text-zinc-100'}`}>{t.value}</p>
+                          </div>
+                        ))}
+                      </div>
                     </div>
 
                     {days.slice().reverse().map((d, ri) => {
@@ -943,22 +1024,14 @@ const BoardingStayPage: React.FC<Props> = ({ stayId, onBack, onChanged, onOpenAp
                         <span className="text-[9px] font-black text-emerald-600 dark:text-emerald-400">{fmtK(dayTotal)}<span className="text-slate-400 font-bold"> · stay {fmtK(dayRate)} + items {fmtK(itemsCost)}</span></span>
                       );
                       if (logs.length === 0) return (
-                        <div key={k} className={editDay === k
-                          ? 'py-2'
-                          : 'rounded-xl p-3 border border-dashed border-slate-200 dark:border-zinc-800'}>
+                        <div key={k} className="rounded-xl p-3 border border-dashed border-slate-200 dark:border-zinc-800">
                           <div className="flex flex-wrap items-center justify-between gap-2 mb-1">
                             <span className="text-[10px] font-black text-pine dark:text-zinc-200">Day {dayNo} · {formatDate(d)}</span>
                             <span className="flex items-center gap-2">{dayCons.length === 0 && <span className="text-[8px] font-black uppercase tracking-widest text-amber-500 bg-amber-50 dark:bg-amber-950/40 px-1.5 py-0.5 rounded-full">Nothing recorded</span>}{chargeLine}</span>
                           </div>
-                          <p className="text-[10px] text-slate-400">
-                            <span className="font-bold">Fed AM:</span> — · <span className="font-bold">Fed PM:</span> — · <span className="font-bold">Walked:</span> — · <span className="font-bold">Meds:</span> — · <span className="font-bold">Stool:</span> — · <span className="font-bold">Appetite:</span> — · <span className="font-bold">Notes:</span> —
-                          </p>
+                          <p className="text-[13px] text-slate-500 dark:text-zinc-400">No care recorded for this day yet. Use <span className="font-semibold text-pine dark:text-zinc-200">Add care record</span> above.</p>
                           {/* No rounds logged this day, so every item is loose. */}
                           {consRowsFor(dayCons)}
-                          <button onClick={() => openDayEditor(k)} className="mt-1.5 px-2.5 py-1 rounded-lg bg-seafoam/10 text-seafoam text-[9px] font-black uppercase tracking-widest hover:bg-seafoam/20">
-                            {editDay === k ? 'Close' : '✎ Fill this day'}
-                          </button>
-                          {dayEditor(k)}
                         </div>
                       );
                       // ONE block per day, listing its timed entries (user,
@@ -1006,9 +1079,7 @@ const BoardingStayPage: React.FC<Props> = ({ stayId, onBack, onChanged, onOpenAp
                         else consLoose.push(c);
                       }
                       return (
-                        <div key={k} className={editDay === k
-                          ? 'py-2'
-                          : 'bg-slate-50 dark:bg-zinc-800/50 rounded-xl p-3 border border-slate-100 dark:border-zinc-800'}>
+                        <div key={k} className="bg-slate-50 dark:bg-zinc-800/50 rounded-xl p-3 border border-slate-100 dark:border-zinc-800">
                           <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
                             <span className="text-[10px] font-black text-pine dark:text-zinc-200">
                               Day {dayNo} · {formatDate(d)}
@@ -1025,10 +1096,10 @@ const BoardingStayPage: React.FC<Props> = ({ stayId, onBack, onChanged, onOpenAp
                                   </span>
                                   <div className="min-w-0 flex-1">
                                     <div className="flex flex-wrap gap-1.5 text-[9px] font-bold">
-                                      {l.fedAm && <span className="text-emerald-600">Fed AM</span>}
-                                      {l.fedPm && <span className="text-emerald-600">Fed PM</span>}
+                                      {l.fedAm && <span className="text-emerald-600">Morning meal</span>}
+                                      {l.fedPm && <span className="text-emerald-600">Evening meal</span>}
                                       {l.walked && <span className="text-seafoam">Walked</span>}
-                                      {l.medicationGiven && <span className="text-indigo-500">Meds</span>}
+                                      {l.medicationGiven && <span className="text-indigo-500">Medicine given</span>}
                                       {l.appetite && <span className="text-slate-400">appetite {l.appetite}</span>}
                                       {l.stool && <span className="text-slate-400">stool {l.stool}</span>}
                                       {!l.fedAm && !l.fedPm && !l.walked && !l.medicationGiven && !l.appetite && !l.stool && (
@@ -1058,13 +1129,6 @@ const BoardingStayPage: React.FC<Props> = ({ stayId, onBack, onChanged, onOpenAp
                           {/* Items with no round before them — kept at day level
                               rather than hidden under a round they predate. */}
                           {consRowsFor(consLoose)}
-                          {/* Adding a round to THIS day — back-dated to it, so a
-                              missed evening check can be filled in tomorrow. */}
-                          <button onClick={() => openDayEditor(k)}
-                            className="mt-2 px-2.5 py-1 rounded-lg bg-seafoam/10 text-seafoam text-[9px] font-black uppercase tracking-widest hover:bg-seafoam/20">
-                            {editDay === k ? 'Close' : '+ Add entry'}
-                          </button>
-                          {dayEditor(k)}
                         </div>
                       );
                     })}

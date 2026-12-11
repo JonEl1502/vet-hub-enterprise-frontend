@@ -164,7 +164,7 @@ const FORMS: Record<string, EntryFormDef> = {
       { kind: 'input', key: 'reason', label: 'Reason for admission', placeholder: 'e.g. IV fluids + monitoring', span: 2 },
       { kind: 'input', key: 'ward', label: 'Ward / cage' },
       { kind: 'seg', key: 'code', label: 'Resuscitation code', options: ['Full CPR', 'DNR'] },
-      { kind: 'food', key: 'food', label: 'Food', span: 2 },
+      // Food: set on the inpatient chart now (user, 2026-12-11), not at admission.
       { kind: 'textarea', key: 'belongings', label: 'Belongings', placeholder: 'Leash, blanket…' },
       { kind: 'textarea', key: 'feeding', label: 'Feeding instructions' },
       { kind: 'textarea', key: 'medsOnAdmission', label: 'Medications on admission', span: 2 },
@@ -279,10 +279,15 @@ export const GateCheckForm: React.FC<{ formKey: string; data: any; setData: (pat
     if (vitalsSeeded.current || locked || !vitalsSeed) return;
     const keys = new Set((FORMS[formKey]?.fields || []).filter(f => f.kind === 'input').map(f => f.key));
     const patch: any = {};
-    if (keys.has('weight') && vitalsSeed.weight && String(d.weight ?? '').trim() === '') patch.weight = vitalsSeed.weight;
-    if (keys.has('temperature') && vitalsSeed.temperature && String(d.temperature ?? '').trim() === '') patch.temperature = vitalsSeed.temperature;
-    vitalsSeeded.current = true;
+    const blank = (k: string) => keys.has(k) && String(d[k] ?? '').trim() === '';
+    if (blank('weight') && vitalsSeed.weight) patch.weight = vitalsSeed.weight;
+    if (blank('temperature') && vitalsSeed.temperature) patch.temperature = vitalsSeed.temperature;
     if (Object.keys(patch).length) setData(patch);
+    // Done once it has filled something, or the boxes already hold values.
+    // While the visit's weight has not arrived yet, keep waiting for it — but
+    // never watch the boxes themselves, or a weight someone clears would refill.
+    const waiting = (blank('weight') && !vitalsSeed.weight) || (blank('temperature') && !vitalsSeed.temperature);
+    if (Object.keys(patch).length || !waiting) vitalsSeeded.current = true;
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [vitalsSeed?.weight, vitalsSeed?.temperature, locked]);
 
