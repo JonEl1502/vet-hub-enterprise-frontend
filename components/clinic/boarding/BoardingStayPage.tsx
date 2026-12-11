@@ -604,7 +604,7 @@ const BoardingStayPage: React.FC<Props> = ({ stayId, onBack, onChanged, onOpenAp
                 KES {charges.total.toLocaleString(undefined, { maximumFractionDigits: 2 })}
               </span>
               <span className="block text-[8px] font-bold text-white/70">
-                stay KES {charges.stayTotal.toLocaleString(undefined, { maximumFractionDigits: 2 })} + food &amp; items KES {charges.items.toLocaleString(undefined, { maximumFractionDigits: 2 })}
+                stay &amp; food KES {charges.stayTotal.toLocaleString(undefined, { maximumFractionDigits: 2 })} + items KES {charges.items.toLocaleString(undefined, { maximumFractionDigits: 2 })}
               </span>
             </span>
           )}

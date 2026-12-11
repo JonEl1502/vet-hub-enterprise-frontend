@@ -213,7 +213,7 @@ const FORMS: Record<string, EntryFormDef> = {
     fields: [
       { kind: 'seg', key: 'fit', label: 'Fit for service', options: ['Fit', 'Fit with precautions', 'Not fit'] },
       { kind: 'seg', key: 'condition', label: 'General condition', options: ['Good', 'Fair', 'Poor'] },
-      { kind: 'input', key: 'temperature', label: 'Temperature (°C)', type: 'number', placeholder: '38.5' },
+      { kind: 'input', key: 'temperature', label: 'Temperature (°C)', type: 'number' },
       { kind: 'input', key: 'weight', label: 'Weight (kg)', type: 'number' },
       { kind: 'checks', key: 'observations', label: 'Observations', items: [
         { k: 'skinIssues', label: 'Skin issues / wounds' }, { k: 'parasites', label: 'Fleas / ticks seen' },
