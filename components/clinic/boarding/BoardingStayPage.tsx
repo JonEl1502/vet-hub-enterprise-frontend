@@ -18,6 +18,7 @@ import { useClinic } from '../../../contexts/ClinicContext';
 import AddCategoryService from '../shared/AddCategoryService';
 import LoadingSpinner from '../../shared/common/LoadingSpinner';
 import FoodPlanCard from '../shared/FoodPlanCard';
+import FoodEatenField from '../shared/FoodEatenField';
 
 // Full-page boarding stay — converted from the old right-side drawer so the
 // stay is a real navigable page (deep-linkable via nav param stayId).
@@ -274,13 +275,13 @@ const BoardingStayPage: React.FC<Props> = ({ stayId, onBack, onChanged, onOpenAp
     // Now button snaps to the current moment). Drives logDate AND consumables.
     const day = dateKey.split('#')[0];
     const at = (existing?.recordedAt || existing?.logDate) ? (() => { const d = new Date(existing.recordedAt || existing.logDate); return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16); })() : `${day}T12:00`;
-    setDayDraft(existing ? { id: existing.id, at, mealPhoto: existing.mealPhoto || '', fedAm: !!existing.fedAm, fedPm: !!existing.fedPm, walked: !!existing.walked, medicationGiven: !!existing.medicationGiven, stool: existing.stool || '', appetite: existing.appetite || '', foodNotes: existing.foodNotes || '', notes: existing.notes || '' } : { at, mealPhoto: '', fedAm: false, fedPm: false, walked: false, medicationGiven: false, stool: '', appetite: '', foodNotes: '', notes: '' });
+    setDayDraft(existing ? { id: existing.id, at, mealPhoto: existing.mealPhoto || '', fedAm: !!existing.fedAm, fedMidday: !!existing.fedMidday, fedPm: !!existing.fedPm, walked: !!existing.walked, medicationGiven: !!existing.medicationGiven, stool: existing.stool || '', appetite: existing.appetite || '', foodNotes: existing.foodNotes || '', notes: existing.notes || '' } : { at, mealPhoto: '', fedAm: false, fedMidday: false, fedPm: false, walked: false, medicationGiven: false, stool: '', appetite: '', foodNotes: '', notes: '' });
   };
   const saveDayDraft = async (dateKey: string) => {
     setDaySaving(true);
     try {
       const at = dayDraft.at ? new Date(dayDraft.at).toISOString() : `${dateKey.split('#')[0]}T12:00:00.000Z`;
-      const payload: any = { fedAm: dayDraft.fedAm, fedPm: dayDraft.fedPm, walked: dayDraft.walked, medicationGiven: dayDraft.medicationGiven, stool: dayDraft.stool || undefined, appetite: dayDraft.appetite || undefined, foodNotes: dayDraft.foodNotes || undefined, notes: dayDraft.notes || undefined, mealPhoto: dayDraft.mealPhoto || undefined, logDate: at, recordedAt: at };
+      const payload: any = { fedAm: dayDraft.fedAm, fedMidday: !!dayDraft.fedMidday, fedPm: dayDraft.fedPm, walked: dayDraft.walked, medicationGiven: dayDraft.medicationGiven, stool: dayDraft.stool || undefined, appetite: dayDraft.appetite || undefined, foodNotes: dayDraft.foodNotes || undefined, notes: dayDraft.notes || undefined, mealPhoto: dayDraft.mealPhoto || undefined, logDate: at, recordedAt: at };
       const res = dayDraft.id
         ? await boardingAPI.updateLog(stayId, dayDraft.id, payload)
         : await boardingAPI.addLog(stayId, payload as any);
@@ -736,6 +737,7 @@ const BoardingStayPage: React.FC<Props> = ({ stayId, onBack, onChanged, onOpenAp
                       <p className="text-[12px] font-semibold text-slate-600 dark:text-zinc-300 mb-1.5">What was done? <span className="font-normal text-slate-400">Tap each one that happened.</span></p>
                       <div className="flex flex-wrap gap-2">
                         <Toggle on={!!dayDraft.fedAm} onClick={() => setDayDraft((d: any) => ({ ...d, fedAm: !d.fedAm }))} icon={Utensils} label="Fed: morning meal" />
+                        <Toggle on={!!dayDraft.fedMidday} onClick={() => setDayDraft((d: any) => ({ ...d, fedMidday: !d.fedMidday }))} icon={Utensils} label="Fed: midday meal (lunch)" />
                         <Toggle on={!!dayDraft.fedPm} onClick={() => setDayDraft((d: any) => ({ ...d, fedPm: !d.fedPm }))} icon={Utensils} label="Fed: evening meal" />
                         <Toggle on={!!dayDraft.walked} onClick={() => setDayDraft((d: any) => ({ ...d, walked: !d.walked }))} icon={Footprints} label="Walked" />
                         <Toggle on={!!dayDraft.medicationGiven} onClick={() => setDayDraft((d: any) => ({ ...d, medicationGiven: !d.medicationGiven }))} icon={Pill} label="Medicine given" />
@@ -745,10 +747,13 @@ const BoardingStayPage: React.FC<Props> = ({ stayId, onBack, onChanged, onOpenAp
                       <ChipPick label="Stool" options={STOOL} value={dayDraft.stool} onChange={v => setDayDraft((d: any) => ({ ...d, stool: v }))} />
                       <ChipPick label="Appetite" options={APPETITE} value={dayDraft.appetite} onChange={v => setDayDraft((d: any) => ({ ...d, appetite: v }))} />
                     </div>
-                    <label className="block">
-                      <span className="block text-[12px] font-semibold text-slate-600 dark:text-zinc-300 mb-1">What did they eat?</span>
-                      <input className="w-full px-3 py-2 bg-slate-50 dark:bg-zinc-950 border border-slate-200 dark:border-zinc-800 rounded-lg text-sm text-pine dark:text-zinc-100" placeholder="e.g. Half a cup of kibble, finished it" value={dayDraft.foodNotes} onChange={e => setDayDraft((d: any) => ({ ...d, foodNotes: e.target.value }))} />
-                    </label>
+                    <FoodEatenField
+                      appointmentId={stay.billing?.appointmentId}
+                      recordedAt={dayDraft.at ? new Date(dayDraft.at).toISOString() : null}
+                      value={dayDraft.foodNotes || ''}
+                      onChange={v => setDayDraft((d: any) => ({ ...d, foodNotes: v }))}
+                      onLogged={() => { load(); setConsRefresh(n => n + 1); onChanged?.(); }}
+                    />
                     <label className="block">
                       <span className="block text-[12px] font-semibold text-slate-600 dark:text-zinc-300 mb-1">Notes</span>
                       <textarea className="w-full px-3 py-2 bg-slate-50 dark:bg-zinc-950 border border-slate-200 dark:border-zinc-800 rounded-lg text-sm text-pine dark:text-zinc-100" rows={2} placeholder="Anything the next shift or the owner should know" value={dayDraft.notes} onChange={e => setDayDraft((d: any) => ({ ...d, notes: e.target.value }))} />
@@ -850,10 +855,11 @@ const BoardingStayPage: React.FC<Props> = ({ stayId, onBack, onChanged, onOpenAp
                 const did = (f: string) => selLogs.some((l: any) => l[f]);
                 const isToday = selKey === todayK;
                 const dayName = isToday ? 'today' : `on Day ${selIndex + 1}`;
-                const mealsGiven = (did('fedAm') ? 1 : 0) + (did('fedPm') ? 1 : 0);
+                const mealsGiven = (did('fedAm') ? 1 : 0) + (did('fedMidday') ? 1 : 0) + (did('fedPm') ? 1 : 0);
                 const newOpen = editDay === selKey;
                 const statusTiles: { label: string; value: string; done: boolean | null }[] = [
                   { label: 'Morning meal', value: did('fedAm') ? 'Given' : 'Not yet', done: did('fedAm') },
+                  { label: 'Lunch (midday)', value: did('fedMidday') ? 'Given' : 'Not yet', done: did('fedMidday') },
                   { label: 'Evening meal', value: did('fedPm') ? 'Given' : 'Not yet', done: did('fedPm') },
                   { label: 'Walk', value: did('walked') ? 'Done' : 'Not yet', done: did('walked') },
                   { label: 'Medicine', value: did('medicationGiven') ? 'Given' : 'Not given', done: did('medicationGiven') },
@@ -929,7 +935,7 @@ const BoardingStayPage: React.FC<Props> = ({ stayId, onBack, onChanged, onOpenAp
                     {/* The chosen day in words: what is done and what is still to do. */}
                     <div>
                       <p className="text-[12px] font-semibold text-slate-600 dark:text-zinc-300 mb-2">{isToday ? 'Today so far' : `Day ${selIndex + 1} · ${formatDate(days[selIndex])}`}</p>
-                      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2">
+                      <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-2">
                         {statusTiles.map(t => (
                           <div key={t.label} className={`rounded-xl border px-3 py-2 ${t.done === true
                             ? 'border-emerald-200 bg-emerald-50 dark:border-emerald-900/50 dark:bg-emerald-950/20'
@@ -1109,12 +1115,13 @@ const BoardingStayPage: React.FC<Props> = ({ stayId, onBack, onChanged, onOpenAp
                                   <div className="min-w-0 flex-1">
                                     <div className="flex flex-wrap gap-1.5 text-[9px] font-bold">
                                       {l.fedAm && <span className="text-emerald-600">Morning meal</span>}
+                                      {(l as any).fedMidday && <span className="text-emerald-600">Midday meal</span>}
                                       {l.fedPm && <span className="text-emerald-600">Evening meal</span>}
                                       {l.walked && <span className="text-seafoam">Walked</span>}
                                       {l.medicationGiven && <span className="text-indigo-500">Medicine given</span>}
                                       {l.appetite && <span className="text-slate-400">appetite {l.appetite}</span>}
                                       {l.stool && <span className="text-slate-400">stool {l.stool}</span>}
-                                      {!l.fedAm && !l.fedPm && !l.walked && !l.medicationGiven && !l.appetite && !l.stool && (
+                                      {!l.fedAm && !(l as any).fedMidday && !l.fedPm && !l.walked && !l.medicationGiven && !l.appetite && !l.stool && (
                                         <span className="text-slate-300 dark:text-zinc-600">nothing ticked</span>
                                       )}
                                     </div>

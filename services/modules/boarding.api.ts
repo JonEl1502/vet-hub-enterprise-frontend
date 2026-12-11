@@ -13,6 +13,7 @@ export interface BoardingDailyLog {
   boardingStayId: string;
   logDate: string;
   fedAm: boolean;
+  fedMidday?: boolean;
   fedPm: boolean;
   walked: boolean;
   medicationGiven: boolean;
