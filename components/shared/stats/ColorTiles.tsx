@@ -129,7 +129,7 @@ export const SoftTile: React.FC<SoftProps> = ({ label, value, sub, tone, icon: I
             rows (label · figure · sub) as its neighbours (2026-11-22). */}
         <span className="block mt-1.5 text-[11px] font-semibold text-slate-500 dark:text-zinc-400 truncate">{sub != null && sub !== '' ? sub : '\u00a0'}</span>
       </span>
-      {action && <span className="absolute top-2.5 right-11 shrink-0">{action}</span>}
+      {action && <span className="absolute bottom-2.5 right-2.5 shrink-0">{action}</span>}
     </Tag>
   );
 };
