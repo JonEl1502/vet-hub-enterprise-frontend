@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { Search, RefreshCw } from 'lucide-react';
+import { Search, RefreshCw, Check } from 'lucide-react';
 import { supplierShopAPI, type SupplierTransaction } from '../../../services/modules/supplierShop.api';
 import { DateRangePicker, type DateRange } from '../../shared/common/DateRangePicker';
 import { useSupplierBranch } from '../../../contexts/SupplierBranchContext';
@@ -106,7 +106,9 @@ const SupplierTransactions: React.FC = () => {
                   <span className="min-w-0 text-[13px] font-semibold truncate">{r.customer}{r.branch ? <span className="text-slate-400 font-normal"> · {r.branch}</span> : null}</span>
                   <span><span className={`px-2 py-0.5 rounded-md text-[9px] font-black uppercase tracking-wider ${SRC_BADGE[r.source]}`}>{SRC_LABEL[r.channel === 'WEBSITE' ? 'WEBSITE' : r.source]}</span></span>
                   <span className="text-right text-[12px] text-slate-500 tabular-nums">{r.items}</span>
-                  <span className="text-right text-[13px] font-black tabular-nums">{money(r.total)}</span>
+                  <span className="text-right text-[13px] font-black tabular-nums">{money(r.total)}
+                    {r.payment === 'PAID' ? <Check size={13} className="ml-auto text-emerald-600" aria-label="Paid" /> : r.payment === 'UNPAID' ? <span className="block text-slate-400 leading-none" aria-label="Not paid">—</span> : null}
+                  </span>
                 </div>
                 <div className="mt-2">
                   {r.source === 'SHOP' ? (

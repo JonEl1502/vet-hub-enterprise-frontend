@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import {
   Activity, AlertTriangle, ArrowDownRight, ArrowLeft, ArrowRight, ArrowUpRight, BarChart3, Boxes, Check, CheckCircle2, Clock, DollarSign, Edit, Eye, EyeOff, Globe, LayoutGrid, ListChecks, Package as PackageIcon, Plus, Power, ShoppingCart, Star, Table as TableIcon, Trash2, TrendingUp, Truck, Wallet, XCircle,
+  Store,
 } from 'lucide-react';
 import {
   AreaChart,
@@ -963,7 +964,7 @@ const SupplierDashboard: React.FC<SupplierDashboardProps> = ({ setView }) => {
       {!isAdmin && (
         // Sticks under the top bar while the page scrolls (user, 2026-12-12), so the
         // date range and the Wallet button stay in reach.
-        <div className="sticky top-0 z-30 -mx-2 px-2 py-2 bg-[#f4f6f8]/90 dark:bg-zinc-950/90 backdrop-blur flex flex-wrap items-center justify-between gap-3">
+        <div className="sticky top-16 z-30 -mx-2 px-2 py-2 bg-[#f4f6f8]/95 dark:bg-zinc-950/90 backdrop-blur flex flex-wrap items-center justify-between gap-3">
           {activeTab === 'wallet' ? (
             <button
               onClick={() => setActiveTab('overview')}
@@ -1225,6 +1226,31 @@ const SupplierDashboard: React.FC<SupplierDashboardProps> = ({ setView }) => {
               )}
             </Panel>
           </div>
+
+          {/* Performance by branch (user, 2026-12-12): shown for every supplier, with one branch it is simply the same figure. */}
+          {!isAdmin && bi && bi.branches.length > 0 && (
+            <Panel tone="emerald" icon={Store} title="Performance by branch" count={bi.branches.length}>
+              <div className="space-y-3.5 pt-1">
+                {(() => {
+                  const rows = [...bi.branches].sort((a, b) => b.revenue - a.revenue);
+                  const max = Math.max(...rows.map((x) => x.revenue), 1);
+                  return rows.map((b, i) => (
+                    <div key={b.branchId}>
+                      <div className="flex items-center justify-between gap-2 mb-1.5">
+                        <p className="text-[13px] font-bold text-pine dark:text-zinc-100 truncate">{b.name}</p>
+                        <p className="text-[12px] font-black text-slate-500 dark:text-zinc-400 tabular-nums shrink-0">
+                          {currency} {money(b.revenue)} <span className="font-bold text-slate-400">· {b.sales} sales · {Math.round(b.marginPct)}% margin</span>
+                        </p>
+                      </div>
+                      <div className="h-2.5 bg-slate-100 dark:bg-zinc-800 rounded-full overflow-hidden">
+                        <div className="h-full rounded-full" style={{ width: `${(b.revenue / max) * 100}%`, background: CHART_COLORS[i % CHART_COLORS.length] }} />
+                      </div>
+                    </div>
+                  ));
+                })()}
+              </div>
+            </Panel>
+          )}
 
           {/* Products by category */}
           {productsByCategory.length > 0 && (

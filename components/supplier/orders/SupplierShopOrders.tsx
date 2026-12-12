@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { Search, RefreshCw, Phone, ShoppingBag } from 'lucide-react';
+import { Search, RefreshCw, Phone, ShoppingBag, Check } from 'lucide-react';
 import { supplierShopAPI, type ShopOrder } from '../../../services/modules/supplierShop.api';
 import { DateRangePicker, type DateRange } from '../../shared/common/DateRangePicker';
 import ShopOrderControls from './ShopOrderControls';
@@ -69,7 +69,10 @@ const SupplierShopOrders: React.FC<{ currency?: string }> = ({ currency = 'KES' 
                     {o.customerPhone && <a href={`tel:${o.customerPhone}`} className="inline-flex items-center gap-1 text-seafoam"><Phone size={10} />{o.customerPhone}</a>}
                   </p>
                 </div>
-                <p className="text-[15px] font-black tabular-nums text-pine dark:text-zinc-100">{money(o.total)}</p>
+                <div className="text-right">
+                  <p className="text-[15px] font-black tabular-nums text-pine dark:text-zinc-100">{money(o.total)}</p>
+                  {o.paymentStatus === 'PAID' ? <Check size={14} className="ml-auto text-emerald-600" aria-label="Paid" /> : <span className="block text-slate-400 leading-none" aria-label="Not paid">—</span>}
+                </div>
               </div>
               <p className="mt-2 text-[12px] text-slate-500 dark:text-zinc-400">{o.items.map((i) => `${i.quantity} × ${i.name}`).join(' · ')}</p>
               {o.note && <p className="mt-1 text-[11px] italic text-slate-400">“{o.note}”</p>}

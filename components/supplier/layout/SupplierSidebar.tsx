@@ -90,6 +90,7 @@ const SupplierSidebar: React.FC<SupplierSidebarProps> = ({
   const openTill = () => navigate('/pos');
   const [hoveredItemTop, setHoveredItemTop] = useState<number>(0);
   const [activeHoverId, setActiveHoverId] = useState<string | null>(null);
+  const [analyticsOpen, setAnalyticsOpen] = useState(activeView === 'supplier-analytics' || activeView === 'supplier-transactions');
   const [managementOpen, setManagementOpen] = useState(
     MANAGEMENT_VIEWS.includes(activeView)
   );
@@ -125,7 +126,11 @@ const SupplierSidebar: React.FC<SupplierSidebarProps> = ({
       : []),
     { id: 'supplier-inventory', label: 'Inventory', icon: ShoppingCart },
     { id: 'supplier-orders', label: 'Orders', icon: Receipt },
-    { id: 'supplier-analytics', label: 'Analytics', icon: BarChart3 },
+    // Analytics is a dropdown of two pages (user, 2026-12-12): Business intelligence and All transactions.
+    { id: 'supplier-analytics', label: 'Analytics', icon: BarChart3, children: [
+      { id: 'supplier-analytics', label: 'Business intelligence', icon: BarChart3 },
+      { id: 'supplier-transactions', label: 'All transactions', icon: Receipt },
+    ] as { id: string; label: string; icon: React.FC<any> }[] },
     // ⚠️ A SUPPLIER-role user renders THIS sidebar, never the shared one in
     // `sidebar/menus.ts`. `SUPPLIER_ITEMS` there only applies when an ADMIN
     // switches to the supplier audience, so an entry added only to that list
@@ -341,7 +346,53 @@ const SupplierSidebar: React.FC<SupplierSidebarProps> = ({
           </div>
 
           {/* Main nav items */}
-          {mainItems.map(item => <NavItem key={item.id} item={item} />)}
+          {mainItems.map((item: any) => {
+            if (!item.children) return <NavItem key={item.id} item={item} />;
+            const groupActive = item.children.some((c: any) => c.id === activeView);
+            const locked = lockedView(item.id);
+            const expanded = !isCollapsed || isMobileOpen;
+            return (
+              <div key={item.id}>
+                <button
+                  onClick={() => {
+                    if (locked) { setView('supplier-billing'); setIsMobileOpen(false); return; }
+                    if (!expanded) { setView(item.children[0].id); return; }
+                    const opening = !analyticsOpen;
+                    setAnalyticsOpen(opening);
+                    if (opening && !groupActive) setView(item.children[0].id);
+                  }}
+                  title={locked ? `${item.label} — available on a higher plan` : item.label}
+                  className={`w-full flex items-center gap-3 p-3 rounded-xl text-[9px] font-black transition-all ${
+                    groupActive && (!analyticsOpen || !expanded)
+                      ? 'bg-seafoam text-white shadow-lg shadow-seafoam/20'
+                      : locked ? 'text-pine/25 dark:text-zinc-600 hover:text-seafoam hover:bg-white/40 dark:hover:bg-white/5'
+                      : 'text-pine/60 dark:text-zinc-500 hover:text-seafoam hover:bg-white/40 dark:hover:bg-white/5'
+                  }`}
+                >
+                  <item.icon size={16} className="shrink-0" />
+                  {expanded && <span className="uppercase tracking-widest truncate flex-1 text-left">{item.label}</span>}
+                  {locked && expanded && <Lock size={11} className="shrink-0 opacity-70" />}
+                  {expanded && !locked && <ChevronDown size={12} className={`shrink-0 transition-transform duration-300 ${analyticsOpen ? 'rotate-180' : ''}`} />}
+                </button>
+                {expanded && analyticsOpen && !locked && (
+                  <div className="ml-4 mt-1 mb-1 space-y-0.5 border-l-2 border-seafoam/20 dark:border-zinc-700 pl-3">
+                    {item.children.map((c: any) => (
+                      <button
+                        key={c.id}
+                        onClick={() => { setView(c.id); setIsMobileOpen(false); }}
+                        className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-[9px] font-black uppercase tracking-widest transition-all ${
+                          activeView === c.id ? 'bg-seafoam text-white shadow-md shadow-seafoam/20' : 'text-pine/50 dark:text-zinc-500 hover:text-seafoam hover:bg-white/40 dark:hover:bg-white/5'
+                        }`}
+                      >
+                        <c.icon size={13} className="shrink-0" />
+                        <span className="flex-1 text-left">{c.label}</span>
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
+            );
+          })}
 
           {/* Supplier Management dropdown */}
           <div className={`pt-3 mt-2 border-t border-seafoam/10 dark:border-zinc-800`}>
