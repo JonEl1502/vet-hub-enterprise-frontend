@@ -140,6 +140,9 @@ export const supplierStockAPI = {
       branchId: string;
       sourceId?: string;
       notes?: string;
+      /** Count the purchase as an expense: `paidAmount` is taken from the wallet. */
+      recordExpense?: boolean;
+      paidAmount?: number;
       items: { supplierProductId: string; quantity: number; costPrice?: number; batchNumber?: string; expiryDate?: string }[];
     },
     options?: RequestOptions

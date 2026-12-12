@@ -26,16 +26,30 @@ const ReceiveStockModal: React.FC<{
   branchId: string;
   products: SupplierStockRow[];
   sources: SupplierSource[];
+  /** Opened from a low-stock row: that product is pre-picked, with its last cost. */
+  presetProductId?: string | null;
+  currency?: string;
   onClose: () => void;
   onDone: () => void;
-}> = ({ branchId, products, sources, onClose, onDone }) => {
-  const [lines, setLines] = useState<Line[]>([blank()]);
+}> = ({ branchId, products, sources, presetProductId, currency = 'KES', onClose, onDone }) => {
+  const [lines, setLines] = useState<Line[]>(() => {
+    const p = presetProductId ? products.find((x) => x.id === presetProductId) : null;
+    return [p ? { ...blank(), supplierProductId: p.id, costPrice: p.costPrice ? String(p.costPrice) : '' } : blank()];
+  });
+  // Purchase or not: when it is an expense the amount paid leaves the wallet; when it is not, only the stock value is recorded (paid = 0).
+  const [asExpense, setAsExpense] = useState(false);
+  const [paid, setPaid] = useState('');
+  const [paidTouched, setPaidTouched] = useState(false);
   const [sourceId, setSourceId] = useState('');
   const [notes, setNotes] = useState('');
   const [busy, setBusy] = useState(false);
 
   const set = (i: number, patch: Partial<Line>) =>
     setLines((prev) => prev.map((l, j) => (j === i ? { ...l, ...patch } : l)));
+
+  const value = lines.reduce((n, l) => n + (Number(l.quantity) || 0) * (Number(l.costPrice) || 0), 0);
+  const fmtMoney = (n: number) => `${currency} ${n.toLocaleString(undefined, { maximumFractionDigits: 2 })}`;
+  const paidNow = asExpense ? (paidTouched ? Number(paid) || 0 : value) : 0;
 
   const submit = async () => {
     const items = lines
@@ -48,10 +62,11 @@ const ReceiveStockModal: React.FC<{
         expiryDate: l.expiryDate || undefined,
       }));
     if (!items.length) return toast.error('Add at least one line with a quantity');
+    if (asExpense && paidNow > value + 0.005 && value > 0) return toast.error('The amount paid is more than the stock is worth');
 
     setBusy(true);
     try {
-      await supplierStockAPI.receive({ branchId, sourceId: sourceId || undefined, notes: notes.trim() || undefined, items });
+      await supplierStockAPI.receive({ branchId, sourceId: sourceId || undefined, notes: notes.trim() || undefined, items, recordExpense: asExpense, paidAmount: asExpense ? paidNow : 0 });
       toast.success(`Received ${items.length} line${items.length === 1 ? '' : 's'}`);
       onDone();
     } catch (e: any) {
@@ -111,6 +126,31 @@ const ReceiveStockModal: React.FC<{
       <button onClick={() => setLines((p) => [...p, blank()])} className="sup-btn-ghost mt-2.5">
         <Plus size={14} /> Add another line
       </button>
+
+      <div className="mt-4 rounded-xl border border-slate-200 dark:border-zinc-800 p-3 space-y-2.5">
+        <div className="flex items-center justify-between text-xs">
+          <span className="font-bold text-slate-500">Stock value (qty × unit cost)</span>
+          <span className="font-black tabular-nums text-pine dark:text-zinc-100">{fmtMoney(value)}</span>
+        </div>
+        <label className="flex items-start gap-2.5 cursor-pointer">
+          <input type="checkbox" checked={asExpense} onChange={(e) => setAsExpense(e.target.checked)} className="mt-0.5 accent-emerald-600" />
+          <span className="text-xs">
+            <span className="font-black text-pine dark:text-zinc-100">Record as an expense</span>
+            <span className="block text-slate-400 font-semibold">Ticked: the amount paid is taken from your wallet and counted as a purchase expense. Unticked: only the stock value is recorded, paid = {fmtMoney(0)}.</span>
+          </span>
+        </label>
+        {asExpense && (
+          <div>
+            <label className="sup-label">Amount paid ({currency})</label>
+            <input
+              value={paidTouched ? paid : value ? String(value) : ''}
+              onChange={(e) => { setPaidTouched(true); setPaid(e.target.value); }}
+              inputMode="decimal" className="sup-input" placeholder="0"
+            />
+            <p className="text-[10px] font-semibold text-slate-400 mt-1">{paidNow >= value && value > 0 ? 'Paid in full.' : value > 0 ? `${fmtMoney(Math.max(0, value - paidNow))} still owed.` : ''}</p>
+          </div>
+        )}
+      </div>
 
       <label className="sup-label mt-3">Note (optional)</label>
       <input value={notes} onChange={(e) => setNotes(e.target.value)}

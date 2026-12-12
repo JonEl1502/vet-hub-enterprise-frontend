@@ -132,13 +132,7 @@ const SupplierEmployeeListView: React.FC<SupplierEmployeeListViewProps> = ({ set
           <option value="ALL">All Roles</option>
           {Object.entries(SUPPLIER_ROLE_LABELS).map(([val, label]) => <option key={val} value={val}>{label}</option>)}
         </select>
-        {branches.length > 0 && (
-          <select value={branchFilter} onChange={e => setBranchFilter(e.target.value)} className="px-3 py-2 text-xs font-bold bg-slate-50 dark:bg-zinc-800 text-pine dark:text-zinc-200 rounded-xl border border-slate-200 dark:border-zinc-700 focus:outline-none focus:ring-2 focus:ring-seafoam/50">
-            <option value="ALL">All Branches</option>
-            <option value="">Unassigned</option>
-            {branches.map(b => <option key={b.id} value={b.id}>{b.name}</option>)}
-          </select>
-        )}
+        {/* Branch is chosen in the sidebar only. */}
         {(search || roleFilter !== 'ALL' || branchFilter !== 'ALL') && (
           <button onClick={() => { setSearch(''); setRoleFilter('ALL'); setBranchFilter('ALL'); }} className="flex items-center gap-1 px-3 py-2 text-xs font-black uppercase text-slate-500 hover:text-red-500 transition-colors rounded-xl hover:bg-red-50 dark:hover:bg-red-500/10">
             <X size={12} /> Clear

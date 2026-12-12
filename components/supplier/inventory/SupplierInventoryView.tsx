@@ -121,6 +121,7 @@ const SupplierInventoryView: React.FC<Props> = ({ setView, canManage = true }) =
 
   const [search, setSearch] = useState('');
   const [status, setStatus] = useState<StatusFilter>('ALL');
+  const [restockId, setRestockId] = useState<string | null>(null);
   const [category, setCategory] = useState('ALL');
 
   /**
@@ -221,18 +222,7 @@ const SupplierInventoryView: React.FC<Props> = ({ setView, canManage = true }) =
              nothing runs off the page. On a desk it is one row, as before. */
           <div className="flex flex-col sm:flex-row sm:items-center gap-2 w-full sm:w-auto min-w-0">
             <div className="flex items-center gap-2 min-w-0">
-              {branchOptions.length > 1 && (
-                <select
-                  value={branchId}
-                  onChange={(e) => pickBranch(e.target.value)}
-                  className="flex-1 min-w-0 sm:flex-none text-xs font-bold border border-slate-200 dark:border-zinc-800 rounded-xl px-3 py-2 bg-white dark:bg-zinc-900 text-pine dark:text-zinc-100"
-                  aria-label="Branch"
-                >
-                  {branchOptions.map((b) => (
-                    <option key={b.id} value={b.id}>{b.name}</option>
-                  ))}
-                </select>
-              )}
+              {/* The branch is chosen in the sidebar only (user, 2026-12-12). */}
               <button
                 onClick={load}
                 className="shrink-0 p-2 rounded-xl border border-slate-200 dark:border-zinc-800 text-slate-400 hover:text-seafoam"
@@ -274,9 +264,9 @@ const SupplierInventoryView: React.FC<Props> = ({ setView, canManage = true }) =
 
       {/* The four numbers */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-        <Stat label="Stock lines" value={String(summary.lines)} icon={Package} color="sky" />
-        <Stat label="Low stock" value={String(summary.low)} icon={TrendingDown} tone={summary.low ? 'warn' : undefined} color="violet" />
-        <Stat label="Out of stock" value={String(summary.out)} icon={AlertTriangle} tone={summary.out ? 'bad' : undefined} color="indigo" />
+        <Stat label="Stock lines" value={String(summary.lines)} icon={Package} color="sky" onClick={() => setStatus('ALL')} />
+        <Stat label="Low stock" value={String(summary.low)} icon={TrendingDown} tone={summary.low ? 'warn' : undefined} color="violet" onClick={() => { setStatus('LOW_STOCK'); document.getElementById('stock-list')?.scrollIntoView({ behavior: 'smooth', block: 'start' }); }} />
+        <Stat label="Out of stock" value={String(summary.out)} icon={AlertTriangle} tone={summary.out ? 'bad' : undefined} color="indigo" onClick={() => { setStatus('OUT_OF_STOCK'); document.getElementById('stock-list')?.scrollIntoView({ behavior: 'smooth', block: 'start' }); }} />
         <Stat label="Stock value at cost" value={money(summary.value)} icon={Layers} color="pine" />
       </div>
 
@@ -305,7 +295,7 @@ const SupplierInventoryView: React.FC<Props> = ({ setView, canManage = true }) =
       {/* ── Stock ─────────────────────────────────────────────────────── */}
       {tab === 'stock' && (
         <>
-          <div className="flex flex-wrap gap-2">
+          <div id="stock-list" className="flex flex-wrap gap-2 scroll-mt-20">
             <div className="relative flex-1 min-w-[220px]">
               <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
               <input
@@ -368,9 +358,12 @@ const SupplierInventoryView: React.FC<Props> = ({ setView, canManage = true }) =
                   {money(s.quantity * s.costPrice)}
                 </p>
                 {canManage && (
-                  <button onClick={() => setAdjusting(s)} className="sup-btn-ghost !py-1.5 !px-2.5 justify-self-end">
-                    Adjust
-                  </button>
+                  <div className="flex items-center gap-1.5 justify-self-end">
+                    {(s.status === 'LOW_STOCK' || s.status === 'OUT_OF_STOCK') && (
+                      <button onClick={() => { setRestockId(s.id); setReceiving(true); }} className="sup-btn !py-1.5 !px-2.5">Restock</button>
+                    )}
+                    <button onClick={() => setAdjusting(s)} className="sup-btn-ghost !py-1.5 !px-2.5">Adjust</button>
+                  </div>
                 )}
               </div>
             ))}
@@ -471,8 +464,10 @@ const SupplierInventoryView: React.FC<Props> = ({ setView, canManage = true }) =
           branchId={branchId}
           products={stock}
           sources={sources.filter((s) => s.isActive)}
-          onClose={() => setReceiving(false)}
-          onDone={() => { setReceiving(false); load(); }}
+          presetProductId={restockId}
+          currency={currency}
+          onClose={() => { setReceiving(false); setRestockId(null); }}
+          onDone={() => { setReceiving(false); setRestockId(null); load(); }}
         />
       )}
       {transferring && (
@@ -504,10 +499,10 @@ const SupplierInventoryView: React.FC<Props> = ({ setView, canManage = true }) =
   );
 };
 
-const Stat: React.FC<{ label: string; value: string; icon: React.FC<any>; tone?: 'warn' | 'bad'; color?: SoftTone }> = ({
-  label, value, icon, tone, color = 'sky',
+const Stat: React.FC<{ label: string; value: string; icon: React.FC<any>; tone?: 'warn' | 'bad'; color?: SoftTone; onClick?: () => void }> = ({
+  label, value, icon, tone, color = 'sky', onClick,
 }) => (
-  <SoftTile compact label={label} value={value} icon={icon} tone={tone === 'bad' ? 'rose' : tone === 'warn' ? 'amber' : color} />
+  <SoftTile compact label={label} value={value} icon={icon} onClick={onClick} tone={tone === 'bad' ? 'rose' : tone === 'warn' ? 'amber' : color} />
 );
 
 export default SupplierInventoryView;
