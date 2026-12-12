@@ -3578,7 +3578,12 @@ const App: React.FC<AppProps> = ({ initialAuthView = 'landing' }) => {
         {user?.role === UserRole.SUPPLIER ? (
           <SupplierSidebar
             activeView={activeView}
-            setView={(v) => navigateTo(v)}
+            setView={(v) => {
+              // Community opens in its own tab for suppliers too, on a phone as well (user,
+              // 2026-12-12), like the shop page: the work stays where it was in this tab.
+              if (v === 'community') { window.open(`/app/community${window.location.search}`, '_blank', 'noopener'); return; }
+              navigateTo(v);
+            }}
             isCollapsed={isDesktopCollapsed}
             setIsCollapsed={setIsDesktopCollapsed}
             isMobileOpen={isMobileOpen}
