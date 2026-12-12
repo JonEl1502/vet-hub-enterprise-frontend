@@ -16,10 +16,22 @@ type Status = InventoryStatus | 'ALL';
 
 export interface StockTileSummary { lines: number; low: number; out: number; value: number }
 
+/**
+ * ⚠️ DERIVED from quantity and the reorder level, not trusted from `status`: the dashboard's alerts count the
+ * same way, and a stored status can lag a sale (the tile said 0 low while the dashboard listed 3).
+ */
+export const stateOf = (i: InventoryItem): InventoryStatus => {
+  if (i.status === 'EXPIRED') return 'EXPIRED';
+  const q = Number(i.quantity), min = Number(i.minThreshold ?? 0);
+  if (q <= 0) return 'OUT_OF_STOCK';
+  if (min > 0 && q <= min) return 'LOW_STOCK';
+  return 'IN_STOCK';
+};
+
 export const summarise = (items: InventoryItem[]): StockTileSummary => ({
   lines: items.length,
-  low: items.filter((i) => i.status === 'LOW_STOCK').length,
-  out: items.filter((i) => i.status === 'OUT_OF_STOCK').length,
+  low: items.filter((i) => stateOf(i) === 'LOW_STOCK').length,
+  out: items.filter((i) => stateOf(i) === 'OUT_OF_STOCK').length,
   value: items.reduce((s, i) => s + Number(i.quantity) * Number(i.costPrice || 0), 0),
 });
 
@@ -61,7 +73,7 @@ const ClinicStockList: React.FC<{
     return items.filter((i) => {
       if (q && !(i.name.toLowerCase().includes(q) || (i.sku || '').toLowerCase().includes(q))) return false;
       if (category !== 'ALL' && i.category !== category) return false;
-      if (status !== 'ALL' && i.status !== status) return false;
+      if (status !== 'ALL' && stateOf(i) !== status) return false;
       return true;
     });
   }, [items, search, category, status]);
@@ -115,7 +127,7 @@ const ClinicStockList: React.FC<{
               </p>
             </button>
             <div className="flex md:block items-center gap-2">
-              <span className={`text-sm font-black tabular-nums ${i.status === 'OUT_OF_STOCK' ? 'text-red-500' : i.status === 'LOW_STOCK' ? 'text-amber-600' : 'text-pine dark:text-zinc-100'}`}>{i.quantity}</span>
+              <span className={`text-sm font-black tabular-nums ${stateOf(i) === 'OUT_OF_STOCK' ? 'text-red-500' : stateOf(i) === 'LOW_STOCK' ? 'text-amber-600' : 'text-pine dark:text-zinc-100'}`}>{i.quantity}</span>
               <span className="text-[10px] text-slate-400 font-semibold ml-1">{(i.unit || '').toLowerCase()}</span>
             </div>
             <p className="text-[11px] text-slate-400 font-semibold tabular-nums">{i.minThreshold}</p>

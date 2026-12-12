@@ -112,6 +112,12 @@ const SupplierSidebar: React.FC<SupplierSidebarProps> = ({
     return !!key && !hasFeature(access, key);
   };
 
+  // Only an owner or manager sees the whole portal. A cashier, salesperson or driver is shown just the pages
+  // their role may open (user, 2026-12-12: a cashier was hit by 'Permission needed' on every page).
+  const staffRole = (user as any)?.supplierRole as string | undefined;
+  const isManagerRole = !staffRole || ['OWNER', 'MANAGER'].includes(String(staffRole));
+  const STAFF_HIDDEN = ['supplier-dashboard', 'supplier-analytics', 'supplier-shop', 'supplier-import'];
+
   const mainItems = [
     { id: 'supplier-dashboard', label: 'Dashboard', icon: LayoutDashboard },
     // Community, directly under Dashboard as on the clinic side (user, 2026-12-12). Not locked: the
@@ -136,7 +142,7 @@ const SupplierSidebar: React.FC<SupplierSidebarProps> = ({
     // switches to the supplier audience, so an entry added only to that list
     // is invisible to every actual supplier (2026-08-05).
     { id: 'supplier-import', label: 'Import Products', icon: Upload },
-  ];
+  ].filter((it: any) => isManagerRole || !STAFF_HIDDEN.includes(it.id));
 
   /**
    * Management children — the same shape the clinic and admin sidebars use:
@@ -310,7 +316,7 @@ const SupplierSidebar: React.FC<SupplierSidebarProps> = ({
             `SupplierSearchDropdown` mounted in `sidebar/Sidebar.tsx` never
             reached an actual supplier — they had only the full-screen "Switch
             Branch" takeover off the top nav. */}
-        <SupplierBranchDropdown isCollapsed={isCollapsed && !isMobileOpen} />
+        {isManagerRole && <SupplierBranchDropdown isCollapsed={isCollapsed && !isMobileOpen} />}
 
         {/* Navigation */}
         <nav className="flex-1 px-3 py-6 space-y-1 overflow-y-auto custom-scrollbar">
@@ -394,8 +400,8 @@ const SupplierSidebar: React.FC<SupplierSidebarProps> = ({
             );
           })}
 
-          {/* Supplier Management dropdown */}
-          <div className={`pt-3 mt-2 border-t border-seafoam/10 dark:border-zinc-800`}>
+          {/* Supplier Management dropdown — owner and manager only */}
+          {isManagerRole && <div className={`pt-3 mt-2 border-t border-seafoam/10 dark:border-zinc-800`}>
             {(!isCollapsed || isMobileOpen) && (
               <p className="px-3 mb-1 text-[7px] font-black uppercase tracking-[0.3em] text-pine/30 dark:text-zinc-600">Management</p>
             )}
@@ -496,7 +502,7 @@ const SupplierSidebar: React.FC<SupplierSidebarProps> = ({
                 })}
               </div>
             )}
-          </div>
+          </div>}
         </nav>
 
         {/* Dark Mode Toggle */}

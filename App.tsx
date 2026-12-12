@@ -332,9 +332,17 @@ const App: React.FC<AppProps> = ({ initialAuthView = 'landing' }) => {
   };
 
   /** Where an explicit login lands — the dashboard, unless the role cannot see one. */
+  // A supplier's own staff (cashier, sales, driver) are not managers: the dashboard, analytics, shop page,
+  // import and management pages answer them 'Permission needed', so they are not shown and not landed on.
+  const supplierStaffOnly = (u: typeof user) => {
+    const r = (u as any)?.supplierRole as string | undefined;
+    return u?.role === UserRole.SUPPLIER && !!r && !['OWNER', 'MANAGER'].includes(r);
+  };
+  const STAFF_BLOCKED_VIEWS = ['supplier-dashboard', 'supplier-analytics', 'supplier-transactions', 'supplier-shop', 'supplier-import',
+    'supplier-management', 'supplier-branches', 'supplier-employees', 'supplier-employee-profile', 'supplier-billing', 'supplier-settings'];
   const loginLandingView = (u: typeof user) => {
     if (!u) return 'dashboard';
-    if (u.role === UserRole.SUPPLIER) return 'supplier-dashboard';
+    if (u.role === UserRole.SUPPLIER) return supplierStaffOnly(u) ? 'supplier-inventory' : 'supplier-dashboard';
     const perms = u.customPermissions ?? [];
     const hasFullAccess = FULL_ACCESS_ROLES.includes(u.role as UserRole);
     const canViewDashboard = hasFullAccess || perms.includes(Permission.VIEW_DASHBOARD)
@@ -355,10 +363,10 @@ const App: React.FC<AppProps> = ({ initialAuthView = 'landing' }) => {
     const urlView = typeof window !== 'undefined' ? pathToView(window.location.pathname) : null;
     if (user.role === UserRole.SUPPLIER) {
       // Community is shared by every account, so a supplier's new Community tab must open it, not the dashboard.
-      if (urlView && (urlView.startsWith('supplier-') || urlView === 'community')) return urlView;
+      if (urlView && (urlView.startsWith('supplier-') || urlView === 'community') && !(supplierStaffOnly(user) && STAFF_BLOCKED_VIEWS.includes(urlView))) return urlView;
       const saved = localStorage.getItem(VIEW_STORAGE_KEY);
-      if (saved && saved.startsWith('supplier-') && PERSIST_VIEWS.has(saved)) return saved;
-      return 'supplier-dashboard';
+      if (saved && saved.startsWith('supplier-') && PERSIST_VIEWS.has(saved) && !(supplierStaffOnly(user) && STAFF_BLOCKED_VIEWS.includes(saved))) return saved;
+      return supplierStaffOnly(user) ? 'supplier-inventory' : 'supplier-dashboard';
     }
     const perms = user.customPermissions ?? [];
     const hasFullAccess = FULL_ACCESS_ROLES.includes(user.role as UserRole);
@@ -2413,7 +2421,7 @@ const App: React.FC<AppProps> = ({ initialAuthView = 'landing' }) => {
 
     if (user?.role === UserRole.SUPPLIER || (isSupplierView && canRenderSupplierView)) {
       switch (activeView) {
-        case 'supplier-dashboard': return <SupplierDashboard setView={navigateTo} />;
+        case 'supplier-dashboard': return supplierStaffOnly(user) ? <SupplierInventoryView setView={navigateTo} canManage={false} /> : <SupplierDashboard setView={navigateTo} />;
         case 'supplier-profile':
           return <SupplierProfileManagement
             supplier={{
