@@ -38,7 +38,10 @@ const greeting = () => {
   return h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening';
 };
 
-const ClientFarms: React.FC = () => {
+/** 'home' is the farm summary; 'visits' is the Vet visits page (its own menu entry, not mixed with the rest). */
+const ClientFarms: React.FC<{ view?: 'home' | 'visits' }> = ({ view = 'home' }) => {
+  const showHome = view !== 'visits';
+  const showVisits = view === 'visits';
   const farmerPlan = useFarmerPlan();
   const [farms, setFarms] = useState<PortalFarm[]>([]);
   const [activeId, setActiveId] = useState<string>('');
@@ -291,7 +294,7 @@ const ClientFarms: React.FC = () => {
         </div>
       )}
 
-      {active && (
+      {showHome && active && (
         <div className="cp-hero relative p-4 sm:p-6 text-white overflow-hidden">
           {/* The farm's own field band (user, 2026-11-22: "look like a farm
               product … very beautiful"): the welcome is the hero, not a card. */}
@@ -350,13 +353,13 @@ const ClientFarms: React.FC = () => {
         </div>
       )}
 
-      {active && <QuickRecordButtons />}
+      {showHome && active && <QuickRecordButtons />}
 
       {/* ── 262: the FREE record book ─────────────────────────────────────
           Renders on BOTH tiers. A paying farmer gains this on top of feeding
           plans and produce schedules — they do not lose a screen by gaining
           one. Everything below is the PAID product and is gated. */}
-      {active && (
+      {showHome && active && (
         <ClientFarmRecords
           farmId={active.id}
           groups={groups}
@@ -367,11 +370,11 @@ const ClientFarms: React.FC = () => {
       )}
 
       {/* Store — what is on hand, and what is running low. Both rungs. */}
-      {active && <FarmRemindersCard key={`store-${storeTick}`} farmId={active.id} clinicLinked={!!active.clinic} />}
-      {active && <FarmStoreCard farmId={active.id} />}
+      {showHome && active && <FarmRemindersCard key={`store-${storeTick}`} farmId={active.id} clinicLinked={!!active.clinic} />}
+      {/* The store has its own page (Store in the menu); it is no longer repeated down this one. */}
 
       {/* Feeding — the daily action, first. PAID (livestock:farms). */}
-      {isFull && (
+      {showHome && isFull && (
       <section>
         <div className="flex items-center justify-between mb-2">
           <h3 className="text-xs font-black uppercase tracking-widest text-slate-500 flex items-center gap-1.5">
@@ -453,7 +456,7 @@ const ClientFarms: React.FC = () => {
 
       {/* Produce SCHEDULES are the paid product — the free tier records what
           actually came off the farm instead of what was expected. */}
-      {isFull && (
+      {showHome && isFull && (
       <section>
         <h3 className="text-xs font-black uppercase tracking-widest text-slate-500 mb-2 flex items-center gap-1.5">
           <CalendarClock size={13} /> Produce
@@ -490,7 +493,7 @@ const ClientFarms: React.FC = () => {
       {/* Ask the vet out. PAID — the user's call (spec §3.4), and the one
           limit flagged as most likely worth reversing: it cuts against pulling
           farmers toward the clinics. */}
-      {isFull && (
+      {showVisits && isFull && (
       <section>
         <div className="flex items-center justify-between gap-2 mb-2">
           <h3 className="text-xs font-black uppercase tracking-widest text-slate-500 flex items-center gap-1.5">
@@ -543,7 +546,7 @@ const ClientFarms: React.FC = () => {
           on the farm, and that is the moment to say what it costs. What must
           never happen is the third option: a live-looking "Book a visit"
           button that 403s — that reads as a broken app, not a locked feature. */}
-      {!isFull && (
+      {showVisits && !isFull && (
         <section>
           <h3 className="text-xs font-black uppercase tracking-widest text-slate-500 mb-2 flex items-center gap-1.5">
             <Siren size={13} /> Vet visits
@@ -603,7 +606,7 @@ const ClientFarms: React.FC = () => {
           renders the herd with its full composition and an editor, on both
           tiers, and two herd lists on one page is worse than either. */}
 
-      {isFull && plots.length > 0 && (
+      {showHome && isFull && plots.length > 0 && (
         <section>
           <h3 className="text-xs font-black uppercase tracking-widest text-slate-500 mb-2 flex items-center gap-1.5">
             <Wheat size={13} /> Crop plots
@@ -620,7 +623,7 @@ const ClientFarms: React.FC = () => {
         </section>
       )}
 
-      {records.length > 0 && (
+      {showHome && records.length > 0 && (
         <section>
           <h3 className="text-xs font-black uppercase tracking-widest text-slate-500 mb-2">Recent yield</h3>
           <div className="cp-card px-4 divide-y divide-slate-100 dark:divide-zinc-800">

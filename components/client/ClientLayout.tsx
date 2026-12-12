@@ -4,7 +4,7 @@ import {
   Home, PawPrint, CalendarDays, MessageCircle, Receipt, CalendarPlus, Sprout, Beef,
   Stethoscope, UserRound,
   Settings, LogOut, Sun, Moon, Monitor, ChevronDown, Sparkles, Users,
-  type LucideIcon, Store, Package, Wheat, Milk, LayoutGrid, Coins,
+  type LucideIcon, Store, Package, Wheat, Milk, CalendarCheck, LayoutGrid, Coins,
 } from 'lucide-react';
 import { useAuth } from '../../contexts/AuthContext';
 import { useThemeMode, type ThemeMode } from '../../hooks/useThemeMode';
@@ -63,7 +63,10 @@ const PET_NAV: NavTab[] = [
 const FARM_NAV: NavTab[] = [
   { to: '/client/farm', end: true, label: 'My Farm', icon: Sprout },
   { to: '/client/farm/animals', label: 'Animals', icon: Beef },
+  { to: '/client/farm/feeding', label: 'Feeding', icon: Wheat },
+  { to: '/client/farm/produce', label: 'Produce', icon: Milk },
   { to: '/client/farm/store', label: 'Store', icon: Package },
+  { to: '/client/farm/visits', label: 'Vet visits', icon: CalendarCheck },
   { to: '/client/farm/medical', label: 'Medical', icon: Stethoscope },
   // 296 — animals and produce, farmer to farmer.
   { to: '/client/market', label: 'Market', icon: Store },
@@ -84,7 +87,7 @@ const FARM_NAV: NavTab[] = [
  */
 const FARM_BAR_LEFT = ['/client/farm', '/client/farm/animals'];
 const FARM_BAR_RIGHT = ['/client/farm/medical'];
-const FARM_MORE = ['/client/farm/store', '/client/market', '/client/messages', '/client/community', '/client/settings'];
+const FARM_MORE = ['/client/farm/feeding', '/client/farm/produce', '/client/farm/visits', '/client/farm/store', '/client/market', '/client/messages', '/client/community', '/client/settings'];
 
 const ClientLayout: React.FC = () => {
   const { user, logout } = useAuth();
@@ -213,8 +216,8 @@ const ClientLayout: React.FC = () => {
   const [recordOpen, setRecordOpen] = useState(false);
   useEffect(() => { setRecordOpen(false); }, [pathname]);
   const recordTiles: SheetTile[] = [
-    { key: 'FEED', label: 'Fed them', hint: 'Feed from your store', icon: Wheat, tone: ['#fdf1d6', '#a86a12'], onSelect: () => navigate('/client/farm?record=FEED') },
-    { key: 'MILK_SALE', label: 'Milk & produce', hint: 'What came off the farm', icon: Milk, tone: ['#e0f0fb', '#1f6fa3'], onSelect: () => navigate('/client/farm?record=MILK_SALE') },
+    { key: 'FEED', label: 'Fed them', hint: 'Feed from your store', icon: Wheat, tone: ['#fdf1d6', '#a86a12'], onSelect: () => navigate('/client/farm/feeding?record=1') },
+    { key: 'MILK_SALE', label: 'Milk & produce', hint: 'What came off the farm', icon: Milk, tone: ['#e0f0fb', '#1f6fa3'], onSelect: () => navigate('/client/farm/produce?record=1') },
     { key: 'LIVESTOCK_SALE', label: 'Sold', hint: 'An animal or anything else', icon: Coins, tone: ['#e3f3d8', '#3c7d22'], onSelect: () => navigate('/client/farm?record=LIVESTOCK_SALE') },
     { key: 'MEDICATION', label: 'Treatment', hint: 'Medicine, dewormer, spray', icon: Stethoscope, tone: ['#fde4e4', '#b23a3a'], onSelect: () => navigate('/client/farm?record=MEDICATION') },
     { key: 'EXPENSE', label: 'Expense', hint: 'Anything you paid for', icon: Receipt, tone: ['#efe6fb', '#6b3fb0'], onSelect: () => navigate('/client/farm?record=EXPENSE') },
@@ -232,6 +235,9 @@ const ClientLayout: React.FC = () => {
     const map: Array<[RegExp, string[]]> = [
       [/^\/client\/farm\/animals/, ['My Farm', 'My Animals']],
       [/^\/client\/farm\/store/, ['My Farm', 'Store']],
+      [/^\/client\/farm\/feeding/, ['My Farm', 'Feeding']],
+      [/^\/client\/farm\/produce/, ['My Farm', 'Produce']],
+      [/^\/client\/farm\/visits/, ['My Farm', 'Vet visits']],
       [/^\/client\/farm\/medical/, ['My Farm', 'Medical']],
       [/^\/client\/farm\/?$/, ['My Farm']],
       [/^\/client\/market/, farm ? ['My Farm', 'Market'] : ['Market']],
@@ -462,8 +468,8 @@ const ClientLayout: React.FC = () => {
           {mode === 'FARM' && (
             <div className="cp-rail mb-2 p-2.5 flex flex-col gap-1.5 shrink-0">
               <p className="px-1 text-[9px] font-black uppercase tracking-widest cp-muted">Record</p>
-              <button type="button" onClick={() => navigate('/client/farm?record=FEED')} className="cp-btn !py-2 text-[11px] inline-flex items-center justify-center gap-1.5"><Wheat className="w-3.5 h-3.5" /> Record feeding</button>
-              <button type="button" onClick={() => navigate('/client/farm?record=MILK_SALE')} className="cp-btn !py-2 text-[11px] inline-flex items-center justify-center gap-1.5"><Milk className="w-3.5 h-3.5" /> Record produce</button>
+              <button type="button" onClick={() => navigate('/client/farm/feeding?record=1')} className="cp-btn !py-2 text-[11px] inline-flex items-center justify-center gap-1.5"><Wheat className="w-3.5 h-3.5" /> Record feeding</button>
+              <button type="button" onClick={() => navigate('/client/farm/produce?record=1')} className="cp-btn !py-2 text-[11px] inline-flex items-center justify-center gap-1.5"><Milk className="w-3.5 h-3.5" /> Record produce</button>
             </div>
           )}
           <nav className="cp-rail flex-1 flex flex-col gap-1 p-2.5 overflow-y-auto min-h-0">

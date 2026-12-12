@@ -11,10 +11,10 @@ const QuickRecordButtons: React.FC<{ className?: string }> = ({ className = '' }
   const navigate = useNavigate();
   return (
     <div className={`flex flex-wrap gap-2 ${className}`}>
-      <button type="button" onClick={() => navigate('/client/farm?record=FEED')} className="cp-btn !py-2 !px-3.5 text-[11px] inline-flex items-center gap-1.5">
+      <button type="button" onClick={() => navigate('/client/farm/feeding?record=1')} className="cp-btn !py-2 !px-3.5 text-[11px] inline-flex items-center gap-1.5">
         <Wheat className="w-3.5 h-3.5" /> Record feeding
       </button>
-      <button type="button" onClick={() => navigate('/client/farm?record=MILK_SALE')} className="cp-btn !py-2 !px-3.5 text-[11px] inline-flex items-center gap-1.5">
+      <button type="button" onClick={() => navigate('/client/farm/produce?record=1')} className="cp-btn !py-2 !px-3.5 text-[11px] inline-flex items-center gap-1.5">
         <Milk className="w-3.5 h-3.5" /> Record produce
       </button>
     </div>

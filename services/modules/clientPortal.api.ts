@@ -252,6 +252,8 @@ export interface PortalLedgerEntry {
   farmId: string;
   animalGroupId: string | null;
   animalGroupName: string | null;
+  farmAnimalId?: string | null;
+  farmAnimalName?: string | null;
   entryDate: string;
   /** "HH:MM" wall-clock on the farm, or null when it was back-recorded (263). */
   entryTime: string | null;
@@ -362,12 +364,19 @@ export interface StockUnit { code: string; label: string; size: number; use: 'BU
 export interface FarmStockItem {
   id: string; farmId: string; name: string; category: StockCategory; baseUnit: StockBaseUnit;
   baleKg: number | null; units?: StockUnit[]; quantity: number; minThreshold: number; low: boolean; empty: boolean;
+  /** Average cost of one base unit (per kg / L / piece); null until something priced was bought. */
+  unitCost?: number | null;
   notes: string | null; updatedAt: string;
 }
 export interface FarmStockMovement {
   id: string; itemId: string; kind: 'PURCHASE' | 'USE' | 'ADJUST'; quantity: number;
   enteredQty: number | null; enteredUnit: string | null; farmAnimalId: string | null;
   animalGroupId: string | null; note: string | null; occurredAt: string;
+  cost?: number | null;
+}
+/** One feeding, as the Feeding page lists it. */
+export interface PortalFeeding extends FarmStockMovement {
+  itemName: string; category: string; baseUnit: string; whoName: string; who: 'ALL' | 'GROUP' | 'ANIMAL';
 }
 
 export interface FarmReminder {
@@ -854,7 +863,7 @@ export const clientPortalAPI = {
     data: {
       category: string; item: string; amount: number;
       quantity?: number | null; unit?: string; entryDate?: string; entryTime?: string | null;
-      animalGroupId?: string; vendorName?: string; vendorSupplierId?: string; notes?: string;
+      animalGroupId?: string; farmAnimalId?: string; vendorName?: string; vendorSupplierId?: string; notes?: string;
     },
     options?: RequestOptions,
   ): Promise<ApiResponse<{ entry: PortalLedgerEntry }>> =>
@@ -924,6 +933,10 @@ export const clientPortalAPI = {
     post(`/portal/me/farm-stock/${itemId}/adjust`, data, { showError: true, ...options }),
   useFarmStock: (farmId: string, data: { itemId: string; quantity: number; unit: string; animalGroupId?: string; farmAnimalId?: string; fedAt?: string; notes?: string }, options?: RequestOptions): Promise<ApiResponse<{ item: FarmStockItem; ranShort: boolean; shortBy: number }>> =>
     post(`/portal/me/farms/${farmId}/stock/use`, data, { showError: true, ...options }),
+  /** Every feeding in a window (YYYY-MM-DD, inclusive): what, to whom, what it cost. */
+  feedingHistory: (farmId: string, from: string, to: string, options?: RequestOptions): Promise<ApiResponse<{ feedings: PortalFeeding[] }>> =>
+    get(`/portal/me/farms/${farmId}/feeding-history?from=${from}&to=${to}`, { cache: false, silent: true, ...options }),
+
   farmStockMovements: (itemId: string, options?: RequestOptions): Promise<ApiResponse<{ movements: FarmStockMovement[] }>> =>
     get(`/portal/me/farm-stock/${itemId}/movements`, { cache: false, silent: true, ...options }),
 

@@ -15,6 +15,8 @@ import ClientFarmAnimalsPage from './views/ClientFarmAnimalsPage';
 import ClientMarket from './views/ClientMarket';
 import ClientFarmMedical from './views/ClientFarmMedical';
 import ClientFarmStore from './views/ClientFarmStore';
+import ClientFarmFeeding from './views/ClientFarmFeeding';
+import ClientFarmProduce from './views/ClientFarmProduce';
 import ClientPetProfile from './views/ClientPetProfile';
 import ClientVisits from './views/ClientVisits';
 import ClientVisitDetail from './views/ClientVisitDetail';
@@ -97,6 +99,9 @@ const ClientApp: React.FC = () => {
               event and belongs beside the treatments it produces. */}
           <Route path="farm/medical" element={<ClientFarmMedical />} />
           <Route path="farm/store" element={<ClientFarmStore />} />
+          <Route path="farm/feeding" element={<ClientFarmFeeding />} />
+          <Route path="farm/produce" element={<ClientFarmProduce />} />
+          <Route path="farm/visits" element={<ClientFarms view="visits" />} />
           {/* 296 — the marketplace. Server-gated on `client:marketplace`, and
               the tab STAYS in the rail for a farmer who has not bought it: the
               view sells the add-on rather than 403ing or vanishing. */}

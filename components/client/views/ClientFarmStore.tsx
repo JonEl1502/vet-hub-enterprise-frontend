@@ -15,7 +15,7 @@ import { toast } from '../../../services';
 import CpModal from '../CpModal';
 import CpPage from '../CpPage';
 import { Chip, onEnter, localToday } from './AnimalRecordForms';
-import { STOCK_CATEGORIES, catOf, unitChoices, fmtQty, packHint, baseWord } from './farmStock';
+import { STOCK_CATEGORIES, catOf, unitChoices, unitSize, fmtQty, packHint, baseWord, trim } from './farmStock';
 import LoadingSpinner from '../../shared/common/LoadingSpinner';
 
 /** The store as a short list for the farm home: what is low first, then the rest. */
@@ -98,6 +98,8 @@ const ClientFarmStore: React.FC = () => {
   const [qty, setQty] = useState('');
   const [unit, setUnit] = useState('KG');
   const [price, setPrice] = useState('');
+  // The price can be typed as the TOTAL paid, or as the price of ONE pack (bag, bale, kg); the other is worked out.
+  const [priceMode, setPriceMode] = useState<'TOTAL' | 'EACH'>('TOTAL');
   const [vendor, setVendor] = useState('');
   const [baleKg, setBaleKg] = useState('');
   const [history, setHistory] = useState<FarmStockMovement[] | null>(null);
@@ -117,7 +119,7 @@ const ClientFarmStore: React.FC = () => {
   useEffect(() => { load(); }, [load]);
 
   const open = (d: Dialog) => {
-    setDialog(d); setQty(''); setPrice(''); setVendor(''); setBaleKg('');
+    setDialog(d); setQty(''); setPrice(''); setPriceMode('TOTAL'); setVendor(''); setBaleKg('');
     if (d && 'item' in d) setUnit(d.item.baseUnit);
     if (d?.kind === 'ADD') { setName(''); setCat('FEED'); setMin(''); }
     if (d?.kind === 'UNITS') setUnitRows((d.item.units ?? []).map((u) => ({ code: u.code, label: u.label, size: String(u.size), use: u.use })));
@@ -160,7 +162,7 @@ const ClientFarmStore: React.FC = () => {
     try {
       if (needsBale(item)) await clientPortalAPI.updateFarmStockItem(item.id, { baleKg: Number(baleKg) });
       const r = await clientPortalAPI.purchaseFarmStock(item.id, {
-        quantity: n, unit, amount: price === '' ? null : Number(price), vendorName: vendor.trim() || undefined, date: localToday(),
+        quantity: n, unit, amount: price === '' ? null : Math.round((priceMode === 'EACH' ? Number(price) * n : Number(price)) * 100) / 100, vendorName: vendor.trim() || undefined, date: localToday(),
       });
       if (r.success) { toast.success(`${item.name} added`); setDialog(null); load(); }
     } finally { setSaving(false); }
@@ -340,18 +342,38 @@ const ClientFarmStore: React.FC = () => {
               <input className="cp-input w-full text-center text-2xl font-black tabular-nums" type="number" inputMode="decimal" min="0" step="0.1" placeholder="0"
                 value={qty} autoFocus onChange={(e) => setQty(e.target.value)} onKeyDown={onEnter(() => submitStock(dialog.item))} />
               <div className="mt-2">{unitRow(dialog.item, 'BUY')}</div>
+              {(() => {
+                const it = dialog.item;
+                const size = unit === 'BALE' && !it.baleKg ? (Number(baleKg) > 0 ? Number(baleKg) : null) : unitSize(it, unit);
+                const n = Number(qty);
+                if (!(n > 0) || !size || size === 1) return null;
+                return <p className="mt-2 text-center text-[13px] font-bold text-pine">{trim(n)} × {unitChoices(it, 'BUY').find((c) => c.code === unit)?.label ?? unit} = {trim(n * size)} {baseWord(it.baseUnit)}</p>;
+              })()}
             </div>
             <div className="grid grid-cols-2 gap-2">
               <div>
-                <label className="cp-label">Cost (KES) <span className="text-slate-400 font-normal normal-case tracking-normal">— optional</span></label>
+                <label className="cp-label">{priceMode === 'EACH' ? `Price of one ${(unitChoices(dialog.item, 'BUY').find((c) => c.code === unit)?.label ?? 'unit').replace(/\s*\(.*\)/, '')} (KES)` : 'Total paid (KES)'} <span className="text-slate-400 font-normal normal-case tracking-normal">— optional</span></label>
                 <input className="cp-input w-full" type="number" inputMode="decimal" min="0" placeholder="0" value={price} onChange={(e) => setPrice(e.target.value)} />
+                <button type="button" onClick={() => setPriceMode((m) => (m === 'TOTAL' ? 'EACH' : 'TOTAL'))} className="mt-1 text-[11px] font-bold text-seafoam underline">
+                  {priceMode === 'EACH' ? 'I know the total instead' : 'I know the price of one pack'}
+                </button>
               </div>
               <div>
                 <label className="cp-label">Bought from</label>
                 <input className="cp-input w-full" placeholder="Agrovet" value={vendor} onChange={(e) => setVendor(e.target.value)} />
               </div>
             </div>
-            {price !== '' && Number(price) > 0 && <p className="text-[11px] text-slate-500">The cost is also recorded as a farm expense.</p>}
+            {price !== '' && Number(price) > 0 && (() => {
+              const n = Number(qty) || 0;
+              const total = priceMode === 'EACH' ? Number(price) * n : Number(price);
+              const size = unit === 'BALE' && !dialog.item.baleKg ? Number(baleKg) || 0 : (unitSize(dialog.item, unit) ?? 0);
+              const perBase = n > 0 && size > 0 ? total / (n * size) : null;
+              return (
+                <p className="text-[11px] text-slate-500">
+                  Total KES {Math.round(total).toLocaleString()}{perBase ? ` · KES ${perBase.toFixed(2)} per ${baseWord(dialog.item.baseUnit)}` : ''}. This is also recorded as a farm expense.
+                </p>
+              );
+            })()}
             <button className="cp-btn w-full" disabled={saving} onClick={() => submitStock(dialog.item)}>{saving ? 'Saving…' : 'Add to store'}</button>
           </div>
         </CpModal>
