@@ -1,4 +1,5 @@
 
+import { friendlyAvatar, newAvatar } from '../../../utils/avatar';
 import React, { useState, useMemo, useEffect, useCallback, useRef } from 'react';
 import SpeciesWarning from '../../shared/common/SpeciesWarning';
 import LoadingSpinner from '../../shared/common/LoadingSpinner';
@@ -683,7 +684,7 @@ const NewVisitView: React.FC<Props> = ({ clients, pets, appointments = [], onSav
           setApiClientResults(res.data.clients.map((c: any) => ({
             ...c,
             id: parseInt(c.id),
-            avatar: String(c.avatarUrl || `https://api.dicebear.com/7.x/avataaars/svg?seed=${c.name}`),
+            avatar: friendlyAvatar(String(c.avatarUrl || `https://api.dicebear.com/7.x/avataaars/svg?seed=${c.name}`)),
           } as unknown as Client)));
         } else {
           setApiClientResults([]);

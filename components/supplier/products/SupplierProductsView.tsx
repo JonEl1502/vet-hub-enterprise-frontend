@@ -1,4 +1,5 @@
 import { productImage } from '../../../utils/productFormIcon';
+import CardLayoutToggle, { useCardLayout } from '../../../components/shared/common/CardLayoutToggle';
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import CollapsibleFilters from '../../shared/common/CollapsibleFilters';
 import {
@@ -139,6 +140,7 @@ interface DrugResult {
 }
 
 const SupplierProductsView: React.FC<SupplierProductsViewProps> = ({ setView }) => {
+  const cardLayout = useCardLayout('supplier-products');
   const { user } = useAuth();
   const { searchDrugs, drugCategories } = useReferenceData();
 
@@ -516,7 +518,9 @@ const SupplierProductsView: React.FC<SupplierProductsViewProps> = ({ setView }) 
           )}
         </div>
       ) : (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+        <>
+        <div className="hidden md:flex justify-end px-4 pt-3"><CardLayoutToggle single={cardLayout.single} onToggle={cardLayout.toggle} /></div>
+        <div className={`grid grid-cols-1 ${cardLayout.single ? '' : 'sm:grid-cols-2 lg:grid-cols-3'} gap-3`}>
           {filtered.map(p => {
             const sym = getCurrencySymbol(p.currency || 'USD');
             const qty = p.stockQty ?? 0;
@@ -612,6 +616,7 @@ const SupplierProductsView: React.FC<SupplierProductsViewProps> = ({ setView }) 
             );
           })}
         </div>
+        </>
       )}
 
       {/* Add/Edit Modal */}

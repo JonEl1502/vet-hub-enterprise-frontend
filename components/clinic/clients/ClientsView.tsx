@@ -1,4 +1,6 @@
 
+import CardLayoutToggle, { useCardLayout } from '../../../components/shared/common/CardLayoutToggle';
+import { friendlyAvatar, newAvatar } from '../../../utils/avatar';
 import React, { useState, useMemo, useEffect } from 'react';
 import { motion } from 'framer-motion';
 import { ApptStatus, Client, FULL_ACCESS_ROLES, UserRole } from '../../../types';
@@ -43,6 +45,7 @@ interface ClientsViewProps {
 }
 
 const ClientsView: React.FC<ClientsViewProps> = ({ transactions, onViewClient, onViewFinance, onActualiseClient, onViewReminder, onRegisterClient, onAddPetForClient, onPrebookAppointment, onEditClient, onDeleteClient, onViewPet, onViewClientPets }) => {
+  const cardLayout = useCardLayout('clients');
   const [searchQuery, setSearchQuery] = useState('');
   const { clients, pets, appointments, totals, isLoadingClients, isLoadingPets, refreshClients, ensureClients, ensurePets, ensureAppointments, clientStatus, setClientStatus } = useData();
   useEffect(() => { ensureClients(); ensurePets(); ensureAppointments(); }, [ensureClients, ensurePets, ensureAppointments]);
@@ -204,7 +207,7 @@ const ClientsView: React.FC<ClientsViewProps> = ({ transactions, onViewClient, o
           setApiClientResults(res.data.clients.map((c: any) => ({
             ...c,
             id: typeof c.id === 'string' ? parseInt(c.id) : c.id,
-            avatar: String(c.avatarUrl || c.avatar || `https://api.dicebear.com/7.x/avataaars/svg?seed=${c.name}`),
+            avatar: friendlyAvatar(String(c.avatarUrl || c.avatar || `https://api.dicebear.com/7.x/avataaars/svg?seed=${c.name}`)),
           } as unknown as Client)));
         } else {
           setApiClientResults([]);
@@ -880,7 +883,8 @@ const ClientsView: React.FC<ClientsViewProps> = ({ transactions, onViewClient, o
               <Pagination meta={paginationMeta} onPageChange={handlePageChange} compact />
             </div>
           )}
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-3 p-4 overflow-visible">
+          <div className="hidden md:flex justify-end px-4 pt-3"><CardLayoutToggle single={cardLayout.single} onToggle={cardLayout.toggle} /></div>
+          <div className={`grid grid-cols-1 ${cardLayout.single ? '' : 'lg:grid-cols-2'} gap-3 p-4 overflow-visible`}>
             {filteredClients.map((client, index) => {
               const clientPets = getClientPets(client.id, client);
               // `pets` in context is only the page this view has loaded, so on a

@@ -1,4 +1,5 @@
 
+import { friendlyAvatar, newAvatar } from './utils/avatar';
 import React, { useState, useEffect, useMemo, useRef, useCallback } from 'react';
 import { useStore } from './store';
 import { useAuth } from './contexts/AuthContext';
@@ -1279,7 +1280,7 @@ const App: React.FC<AppProps> = ({ initialAuthView = 'landing' }) => {
           maxDebt: c.maxDebt || null,
           clientRiskRate: c.clientRiskRate || null,
           internalNotes: c.internalNotes || null,
-          avatar: c.avatarUrl || `https://api.dicebear.com/7.x/avataaars/svg?seed=${c.name}`,
+          avatar: friendlyAvatar(c.avatarUrl || `https://api.dicebear.com/7.x/avataaars/svg?seed=${c.name}`),
           joinDate: c.joinedAt || new Date().toISOString().split('T')[0],
           totalSpent: Number(c.totalSpent) || 0,
           lastVisit: c.lastVisitAt || '',

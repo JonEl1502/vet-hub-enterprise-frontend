@@ -1,4 +1,5 @@
 
+import CardLayoutToggle, { useCardLayout } from '../../../components/shared/common/CardLayoutToggle';
 import React, { useState, useMemo, useEffect, useCallback } from 'react';
 import { motion } from 'framer-motion';
 import { ApptStatus, Clinic, Pet } from '../../../types';
@@ -48,6 +49,7 @@ const relDays = (iso?: string | null): { text: string; overdue: boolean } => {
 };
 
 const PetsView: React.FC<Props> = ({ clinics, onViewPet, onGenerateAiSummary, loadingAi, onRegisterPet, onNewAppointment, onEditPet, onDeletePet }) => {
+  const cardLayout = useCardLayout('pets');
   const [searchQuery, setSearchQuery] = useState('');
   // A–Z alphabet filter by patient name ('#' = non-letter start).
   const [letterFilter, setLetterFilter] = useState<string | null>(null);
@@ -689,7 +691,8 @@ const PetsView: React.FC<Props> = ({ clinics, onViewPet, onGenerateAiSummary, lo
               <Pagination meta={paginationMeta} onPageChange={handlePageChange} compact />
             </div>
           )}
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 p-4 overflow-visible">
+          <div className="hidden md:flex justify-end px-4 pt-3"><CardLayoutToggle single={cardLayout.single} onToggle={cardLayout.toggle} /></div>
+          <div className={`grid grid-cols-1 ${cardLayout.single ? '' : 'md:grid-cols-2'} gap-4 p-4 overflow-visible`}>
             {paginatedPets.map((pet, index) => {
               /**
                * THE PET CARRIES ITS OWNER — trust that first (216).

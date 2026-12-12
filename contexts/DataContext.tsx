@@ -1,4 +1,5 @@
 import React, { createContext, useContext, useState, useEffect, useRef, useMemo, useCallback, ReactNode } from 'react';
+import { friendlyAvatar, newAvatar } from '../utils/avatar';
 import { clientsAPI, petsAPI, visitsAPI, transactionsAPI, inventoryAPI } from '../services';
 import { useAuth } from './AuthContext';
 import { openEventStream } from '../services/eventStream';
@@ -200,7 +201,7 @@ export const mapApiClientToClient = (c: any): Client => ({
   portalStatus: c.portalStatus ?? 'none',
   portalLastLoginAt: c.portalLastLoginAt ?? null,
   isActive: c.isActive !== false,
-  avatar: String(c.avatarUrl || `https://api.dicebear.com/7.x/avataaars/svg?seed=${c.name}`),
+  avatar: friendlyAvatar(String(c.avatarUrl || `https://api.dicebear.com/7.x/avataaars/svg?seed=${c.name}`)),
   joinDate: String(c.joinedAt || new Date().toISOString().split('T')[0]),
   totalSpent: Number(c.totalSpent) || 0,
   lastVisit: String(c.lastVisitAt || ''),

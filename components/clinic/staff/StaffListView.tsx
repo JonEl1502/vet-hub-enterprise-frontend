@@ -1,4 +1,5 @@
 
+import CardLayoutToggle, { useCardLayout } from '../../../components/shared/common/CardLayoutToggle';
 import React, { useState, useMemo, useEffect } from 'react';
 import { User, UserRole, Clinic } from '../../../types';
 import { Search, Plus, MoreVertical, Edit, Shield, Mail, Phone, Trash2, ShieldCheck, UserPlus, Filter, BadgeCheck, ClipboardList, Eye } from 'lucide-react';
@@ -22,6 +23,7 @@ interface Props {
 }
 
 const StaffListView: React.FC<Props> = ({ staff, clinics, onAddStaff, onEditStaff, onViewStaff, onDeleteStaff, onToggleStatus, currentUserId }) => {
+  const cardLayout = useCardLayout('staff');
   const [searchQuery, setSearchQuery] = useState('');
   const [roleFilter, setRoleFilter] = useState<string>('ALL');
 
@@ -103,7 +105,8 @@ const StaffListView: React.FC<Props> = ({ staff, clinics, onAddStaff, onEditStaf
             <Pagination meta={paginationMeta} onPageChange={handlePageChange} compact />
           </div>
         )}
-        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4 p-4">
+        <div className="hidden md:flex justify-end px-4 pt-3"><CardLayoutToggle single={cardLayout.single} onToggle={cardLayout.toggle} /></div>
+        <div className={`grid grid-cols-1 ${cardLayout.single ? '' : 'md:grid-cols-2 xl:grid-cols-3'} gap-4 p-4`}>
           {paginatedStaff.map(s => (
           <div key={s.id} className="compact-card">
             <div className="flex gap-3">

@@ -1,4 +1,5 @@
 
+import { friendlyAvatar, newAvatar } from '../../../utils/avatar';
 import React, { useState, useMemo, useEffect, useRef } from 'react';
 import { Search, PawPrint, ArrowRight, X, Heart, Scale, Info, Plus, User as UserIcon, Calendar, Tag, Cpu, ChevronDown, Loader2, ImagePlus, Camera, AlertTriangle, Activity } from 'lucide-react';
 import { Client, Pet } from '../../../types';
@@ -150,7 +151,7 @@ const RegisterPetView: React.FC<Props> = ({ clients: propClients, onSave, onCanc
           setApiClientResults(res.data.clients.map((c: any) => ({
             ...c,
             id: typeof c.id === 'string' ? parseInt(c.id) : c.id,
-            avatar: String(c.avatarUrl || c.avatar || `https://api.dicebear.com/7.x/avataaars/svg?seed=${c.name}`),
+            avatar: friendlyAvatar(String(c.avatarUrl || c.avatar || `https://api.dicebear.com/7.x/avataaars/svg?seed=${c.name}`)),
           } as unknown as Client)));
         } else {
           setApiClientResults([]);

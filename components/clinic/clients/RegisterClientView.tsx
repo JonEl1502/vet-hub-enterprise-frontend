@@ -1,4 +1,5 @@
 
+import { friendlyAvatar, newAvatar } from '../../../utils/avatar';
 import React, { useState } from 'react';
 import { MapPin, Mail, Phone, ArrowRight, X, User as UserIcon, Globe, Calendar, CheckSquare, Square, Coins, Loader2, Navigation, Map, ShieldAlert, ChevronDown, Plus, FileText } from 'lucide-react';
 import ClickableMap from '../../shared/common/ClickableMap';
@@ -101,7 +102,7 @@ const handleUseMyLocation = () => {
         country: formData.country,
         gender: formData.gender,
         dob: formData.dob ? new Date(formData.dob).toISOString() : undefined,
-        avatarUrl: `https://api.dicebear.com/7.x/avataaars/svg?seed=${formData.firstName || 'Owner'}`,
+        avatarUrl: newAvatar(formData.firstName || 'Owner'),
       };
       if (hasCoords) {
         clientData.lat = parseFloat(formData.lat);

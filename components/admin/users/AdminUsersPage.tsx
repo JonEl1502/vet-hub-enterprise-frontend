@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import { friendlyAvatar, newAvatar } from '../../../utils/avatar';
 import { MailCheck, Loader2, RefreshCw, Search, Mail, Building2, Store, Clock, Shield, KeyRound, X, Eye, EyeOff, Users, Pencil } from 'lucide-react';
 import { usersAPI, clinicsAPI, toast, dialog } from '../../../services';
 import type {
@@ -268,7 +269,7 @@ const AdminUsersPage: React.FC<{ onNavigate?: (view: string, params?: any) => vo
           {users.map(u => (
             <div key={u.id} className="bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800 rounded-xl p-3 flex items-center justify-between gap-3">
               <div className="flex items-center gap-3 min-w-0">
-                <img src={(u as any).avatar || u.avatarUrl || `https://api.dicebear.com/7.x/avataaars/svg?seed=${u.email}`} alt="" className="w-10 h-10 rounded-xl bg-slate-50 dark:bg-zinc-800 shrink-0" />
+                <img src={friendlyAvatar((u as any).avatar || u.avatarUrl || `https://api.dicebear.com/7.x/avataaars/svg?seed=${u.email}`)} alt="" className="w-10 h-10 rounded-xl bg-slate-50 dark:bg-zinc-800 shrink-0" />
                 <div className="min-w-0">
                   <div className="flex items-center gap-2 flex-wrap">
                     <h3 className="text-sm font-black text-pine dark:text-zinc-100 truncate">{u.name || u.email}</h3>

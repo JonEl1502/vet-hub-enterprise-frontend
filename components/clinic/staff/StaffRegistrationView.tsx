@@ -1,4 +1,5 @@
 
+import { friendlyAvatar, newAvatar } from '../../../utils/avatar';
 import React, { useState, useEffect, useRef } from 'react';
 import { User, UserRole, Permission, RESTRICTED_ROLES } from '../../../types';
 import {
@@ -70,7 +71,7 @@ const StaffRegistrationView: React.FC<Props> = ({ onSave, onCancel, clinics, edi
   });
   const [showPassword, setShowPassword] = useState(false);
   const [newCert, setNewCert] = useState('');
-  const [avatar, setAvatar] = useState(`https://api.dicebear.com/7.x/avataaars/svg?seed=${Date.now()}`);
+  const [avatar, setAvatar] = useState(newAvatar(Date.now()));
   const [isClinicDropdownOpen, setIsClinicDropdownOpen] = useState(false);
   const clinicDropdownRef = useRef<HTMLDivElement>(null);
 
@@ -259,7 +260,7 @@ const StaffRegistrationView: React.FC<Props> = ({ onSave, onCancel, clinics, edi
                   <img src={avatar} className="w-20 h-20 sm:w-24 sm:h-24 rounded-2xl bg-slate-50 dark:bg-zinc-800 border-2 border-slate-100 dark:border-zinc-700 shadow-md" alt="" />
                   <button
                     type="button"
-                    onClick={() => setAvatar(`https://api.dicebear.com/7.x/avataaars/svg?seed=${Date.now()}`)}
+                    onClick={() => setAvatar(newAvatar(Date.now()))}
                     className="absolute -bottom-1 -right-1 p-1.5 bg-white dark:bg-zinc-800 rounded-lg shadow-md text-seafoam border border-slate-200 dark:border-zinc-700 hover:scale-110 active:scale-95 transition-all"
                     title="Generate new avatar"
                   >
