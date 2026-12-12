@@ -69,7 +69,7 @@ interface Props {
 }
 
 const SupplierInventoryView: React.FC<Props> = ({ setView, canManage = true }) => {
-  const { branches, loading: branchesLoading } = useSupplierBranch();
+  const { branches, mainBranchId, loading: branchesLoading } = useSupplierBranch();
   const { user } = useAuth();
   // The supplier's own currency — `money()` below defaults to KES, which is
   // right for most of these accounts and wrong for the rest.
@@ -88,9 +88,10 @@ const SupplierInventoryView: React.FC<Props> = ({ setView, canManage = true }) =
   const [branchId, setBranchId] = useState<string>('');
   useEffect(() => {
     if (branchId) return;
-    const first = branches?.[0]?.id;
-    if (first != null) setBranchId(String(first));
-  }, [branches, branchId]);
+    // The business's own branch first; extra branches after it.
+    const first = mainBranchId || branches?.[0]?.id;
+    if (first != null && first !== '') setBranchId(String(first));
+  }, [branches, mainBranchId, branchId]);
 
   const [stock, setStock] = useState<SupplierStockRow[]>([]);
   const [movements, setMovements] = useState<SupplierMovement[]>([]);

@@ -4,6 +4,8 @@ import { supplierBranchesAPI, SupplierBranch } from '../services/modules/supplie
 
 interface SupplierBranchContextValue {
   branches: SupplierBranch[];
+  /** The business's own stock/till branch (hidden from lists). */
+  mainBranchId: string;
   activeBranchIds: string[];
   setActiveBranchIds: (ids: string[]) => void;
   loading: boolean;
@@ -12,6 +14,7 @@ interface SupplierBranchContextValue {
 
 const SupplierBranchContext = createContext<SupplierBranchContextValue>({
   branches: [],
+  mainBranchId: '',
   activeBranchIds: [],
   setActiveBranchIds: () => {},
   loading: false,
@@ -23,6 +26,7 @@ export const useSupplierBranch = () => useContext(SupplierBranchContext);
 export const SupplierBranchProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const { user } = useAuth();
   const [branches, setBranches] = useState<SupplierBranch[]>([]);
+  const [mainBranchId, setMainBranchId] = useState('');
   const [activeBranchIds, setActiveBranchIds] = useState<string[]>([]);
   const [loading, setLoading] = useState(false);
 
@@ -34,7 +38,8 @@ export const SupplierBranchProvider: React.FC<{ children: React.ReactNode }> = (
       const all = res.data.branches || [];
       // Filter out the main supplier entry (prepended by backend with isMain: true)
       // The main branch is rendered separately from user.supplier in the UI
-      const fetched = all.filter((b) => !b.isMain);
+      const fetched = all.filter((b) => !b.isMain && !(b as any).isPrimary);
+      setMainBranchId(String((all.find((b) => (b as any).isPrimary) as any)?.id ?? ''));
       setBranches(fetched);
       // Default: main branch + all additional branches active
       setActiveBranchIds(['__main__', ...fetched.map((b) => b.id)]);
@@ -50,7 +55,7 @@ export const SupplierBranchProvider: React.FC<{ children: React.ReactNode }> = (
   }, [refresh]);
 
   return (
-    <SupplierBranchContext.Provider value={{ branches, activeBranchIds, setActiveBranchIds, loading, refresh }}>
+    <SupplierBranchContext.Provider value={{ branches, mainBranchId, activeBranchIds, setActiveBranchIds, loading, refresh }}>
       {children}
     </SupplierBranchContext.Provider>
   );
