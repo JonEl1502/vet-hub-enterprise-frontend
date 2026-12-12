@@ -159,5 +159,22 @@ export const stockMovementsAPI = {
   ): Promise<ApiResponse<{ movement: StockMovement }>> => {
     return post(ENDPOINTS.STOCK_MOVEMENTS.RESTOCK, data, options);
   },
+
+  /**
+   * Receive several lines in one go. `recordExpense` ticked: `paidAmount` leaves
+   * the clinic wallet and is counted as a purchase expense (refused up front if
+   * the wallet is short). Unticked: only the stock value is recorded, paid = 0.
+   */
+  receive: async (
+    data: {
+      items: Array<Omit<RestockInventoryData, 'notes'>>;
+      recordExpense?: boolean;
+      paidAmount?: number;
+      notes?: string;
+    },
+    options?: RequestOptions
+  ): Promise<ApiResponse<any>> => {
+    return post(ENDPOINTS.STOCK_MOVEMENTS.RECEIVE, data, options);
+  },
 };
 

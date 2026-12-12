@@ -397,6 +397,7 @@ export const ENDPOINTS = {
     BY_ITEM: (inventoryItemId: number) => `/stock-movements/item/${inventoryItemId}`,
     TRACK_MEDICATION: '/stock-movements/track-medication',
     RESTOCK: '/stock-movements/restock',
+    RECEIVE: '/stock-movements/receive',
     BY_APPOINTMENT: (appointmentId: number) => `/stock-movements/appointment/${appointmentId}/medications`,
   },
 

@@ -4,7 +4,7 @@ import React, { useState, useMemo, useEffect } from 'react';
 import { unitMath } from '../../../utils/pricing';
 import { InventoryItem, InventoryStatus, Clinic, Supplier } from '../../../types';
 import LoadingSpinner from '../../shared/common/LoadingSpinner';
-import { Search, Plus, Package, Edit, X, History, RefreshCw, Filter, Tag, Percent, Building2, Pill, ChevronDown, ChevronUp, ChevronLeft, ChevronRight, Wallet, GripVertical, Check, MoreVertical, Eye, SlidersHorizontal, Upload, Copy } from 'lucide-react';
+import { Search, Plus, Package, Edit, X, History, RefreshCw, Filter, Tag, Percent, Building2, Pill, ChevronDown, ChevronUp, ChevronLeft, ChevronRight, Wallet, GripVertical, Check, MoreVertical, Eye, SlidersHorizontal, Upload, Copy, PackagePlus } from 'lucide-react';
 import { suppliersAPI, Supplier as APISupplier, toast, dialog, INVENTORY_FORMS, inventoryAPI, stockMovementsAPI, uploadsAPI, procedureTemplatesAPI, supplierProductsAPI } from '../../../services';
 import { walletAPI } from '../../../services/modules/wallet.api';
 import { usePagination } from '../../../hooks/usePagination';
@@ -12,6 +12,10 @@ import Pagination from '../../shared/common/Pagination';
 import DateRangePicker, { DateRange } from '../../shared/common/DateRangePicker';
 import { useReferenceData } from '../../../contexts/ReferenceDataContext';
 import InventoryDashboard from './InventoryDashboard';
+import ClinicStockList, { StockTiles, summarise } from './ClinicStockList';
+import ClinicReceiveStockModal from './ClinicReceiveStockModal';
+import ClinicAdjustStockModal from './ClinicAdjustStockModal';
+import PageHeader from '../../shared/common/PageHeader';
 import InventoryReports from './InventoryReports';
 import InventoryExpiry from './InventoryExpiry';
 import StockTransfersPanel from './StockTransfersPanel';
@@ -126,6 +130,9 @@ const InventoryView: React.FC<InventoryViewProps> = ({ inventory, clinic, onUpda
   const [viewItem, setViewItem] = useState<InventoryItem | null>(null);
   // Stock adjustment (ERP P4): writes an ADJUSTED movement with a reason.
   const [adjustItem, setAdjustItem] = useState<InventoryItem | null>(null);
+  // Receive-stock dialog: null = closed, '' = open with no product picked, id = opened from that row's Restock.
+  const [receiveFor, setReceiveFor] = useState<string | number | null>(null);
+  const clinicItems = useMemo(() => inventory.filter(i => i.clinicId === clinic.id), [inventory, clinic.id]);
   const [adjustDelta, setAdjustDelta] = useState('');
   const [adjustReason, setAdjustReason] = useState('');
   const [adjustBusy, setAdjustBusy] = useState(false);
@@ -927,6 +934,17 @@ const InventoryView: React.FC<InventoryViewProps> = ({ inventory, clinic, onUpda
     <div className="space-y-4 animate-in fade-in duration-500 pb-20">
       {!isAddModalOpen && !viewItem && showOverview && (
       <>
+      <PageHeader
+        title="Stockroom"
+        subtitle={`What is on the shelf at ${clinic.name} — and what needs ordering.`}
+        icon={Package}
+        actions={prodPerms.stock ? <button onClick={() => setReceiveFor('')} className="sup-btn"><PackagePlus size={14} /> Receive stock</button> : undefined}
+      />
+      <StockTiles
+        summary={summarise(clinicItems)}
+        currency={clinic.currency || 'KES'}
+        onPick={(st) => { if (!onOpenProducts) return; if (st !== 'ALL') sessionStorage.setItem('vethub:stock-status', st); onOpenProducts(); }}
+      />
       {/* Inventory control-center overview (ERP P1) */}
       <InventoryDashboard currency={clinic.currency} onViewProducts={onOpenProducts} />
       {/* Inventory reports (ERP P5) — collapsed by default, lazy-loaded */}
@@ -948,200 +966,45 @@ const InventoryView: React.FC<InventoryViewProps> = ({ inventory, clinic, onUpda
 
       {!isAddModalOpen && !viewItem && showProducts && (
       <>
-      {/* Filters Card */}
-      <div className="bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800 rounded-2xl p-4 space-y-3">
-        {/* Row 1 — Clinic badge + Search (2-line filter layout) */}
-        <div className="flex items-center gap-2">
-          <div className="shrink-0 flex items-center gap-1.5 px-2.5 py-1 bg-seafoam/10 rounded-lg border border-seafoam/20">
-            <Building2 size={11} className="text-seafoam shrink-0" />
-            <span className="text-[10px] font-black text-seafoam truncate max-w-[140px]">{clinic.name}</span>
-          </div>
-          <div className="relative group flex-1 min-w-0">
-            <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-seafoam transition-colors" />
-            <input
-              type="text"
-              placeholder="Search stock (min 3 chars)..."
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full bg-slate-50 dark:bg-zinc-950 border border-slate-200 dark:border-zinc-800 rounded-xl pl-10 pr-9 py-2.5 text-sm text-pine dark:text-zinc-100 focus:ring-2 focus:ring-seafoam/20 outline-none transition-all font-bold"
-            />
-            {searchQuery && (
-              <button onClick={() => setSearchQuery('')} className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-pine dark:hover:text-zinc-100 transition-colors">
-                <X size={14} />
-              </button>
-            )}
-          </div>
-        </div>
-
-        {/* Row 2 — Date range + Status + Add + Reload.
-            Mobile: controls stack so nothing is squeezed; sm+: one row. */}
-        <div className="flex flex-col sm:flex-row sm:items-center gap-2">
-          <div className="flex w-full sm:flex-1 sm:min-w-0 items-stretch gap-2">
-            {/* Which date the range means. Sits BESIDE the picker, not in a
-                settings menu — reading "1–31 Aug" without knowing whether that
-                is expiry or delivery tells you nothing. */}
-            <select
-              value={dateField}
-              onChange={e => setDateField(e.target.value as typeof dateField)}
-              title="Which date the range filters on"
-              className="w-36 sm:w-40 shrink-0 bg-slate-50 dark:bg-zinc-950 border border-slate-200 dark:border-zinc-800 rounded-xl px-2.5 py-2.5 text-xs font-bold text-pine dark:text-zinc-100 outline-none focus:ring-2 focus:ring-seafoam/20"
-            >
-              <option value="expiry">Expiry date</option>
-              <option value="received">Date bought</option>
-              <option value="updated">Last updated</option>
-              <option value="created">Date added</option>
-            </select>
-            <DateRangePicker
-              value={dateRange}
-              onChange={setDateRange}
-              className="flex-1 min-w-0"
-              buttonClassName="w-full justify-between"
-            />
-          </div>
-          <select
-            value={statusFilter}
-            onChange={(e) => setStatusFilter(e.target.value as InventoryStatus | 'ALL')}
-            className="w-full sm:w-52 bg-slate-50 dark:bg-zinc-950 border border-slate-200 dark:border-zinc-800 rounded-xl px-3 py-2.5 text-sm font-bold text-pine dark:text-zinc-100 outline-none focus:ring-2 focus:ring-seafoam/20"
-          >
-            <option value="ALL">All Status</option>
-            <option value="IN_STOCK">In Stock</option>
-            <option value="LOW_STOCK">Low Stock ({stats.lowStock})</option>
-            <option value="OUT_OF_STOCK">Out of Stock ({stats.outOfStock})</option>
-            <option value="EXPIRED">Expired ({stats.expired})</option>
-          </select>
-
-          <div className="flex items-center gap-2 w-full sm:w-auto">
-            {prodPerms.create && (
-              <button
-                onClick={openAddModal}
-                className="shrink-0 compact-button bg-gradient-to-r from-pine to-seafoam text-white shadow-lg shadow-pine/30 hover:shadow-xl hover:shadow-pine/40 transition-all active:scale-95 px-4 py-2.5 font-black uppercase tracking-wider text-xs whitespace-nowrap"
-              >
-                <Plus size={14} className="inline mr-1" /> Add Item
-              </button>
-            )}
-            {/* Three ways to get products in, side by side, because a clinic
-                building its catalogue does not think of them as different
-                features — one at a time, a spreadsheet, or a supplier's list. */}
-            {prodPerms.create && (
-              <>
-                <button
-                  onClick={() => window.dispatchEvent(new CustomEvent('vethub:navigate', { detail: { view: 'import-data', params: { initialEntity: 'inventory' } } }))}
-                  title="Upload a spreadsheet of products"
-                  className="shrink-0 compact-button border border-slate-200 dark:border-zinc-800 text-slate-600 dark:text-zinc-300 hover:border-seafoam hover:text-seafoam transition-all active:scale-95 px-3 py-2.5 font-black uppercase tracking-wider text-xs whitespace-nowrap"
-                >
-                  <Upload size={14} className="inline mr-1" /> Upload
-                </button>
-                <button
-                  onClick={() => setShowCopyFromSupplier(true)}
-                  title="Copy a supplier's product list into your own catalogue"
-                  className="shrink-0 compact-button border border-slate-200 dark:border-zinc-800 text-slate-600 dark:text-zinc-300 hover:border-seafoam hover:text-seafoam transition-all active:scale-95 px-3 py-2.5 font-black uppercase tracking-wider text-xs whitespace-nowrap"
-                >
-                  <Copy size={14} className="inline mr-1" /> Copy
-                </button>
-              </>
-            )}
-            <button
-              onClick={async () => {
-                setIsRefreshing(true);
-                try {
-                  await Promise.all([refreshInventory?.(), fetchSuppliers(true)]);
-                } finally {
-                  setIsRefreshing(false);
-                }
-              }}
-              disabled={isRefreshing}
-              className="shrink-0 ml-auto sm:ml-0 compact-button bg-slate-50 dark:bg-zinc-800 border border-slate-200 dark:border-zinc-700 text-pine dark:text-zinc-100 transition-all flex items-center justify-center active:scale-95 hover:border-seafoam disabled:opacity-50 disabled:cursor-not-allowed w-9 h-9 p-0"
-              title="Refresh inventory"
-            >
-              <RefreshCw size={14} className={isRefreshing ? 'animate-spin' : ''} />
-            </button>
-          </div>
-        </div>
-      </div>
-
-      <>
-          {(isLoadingInventory || isRefreshing) ? (
-            <div className="py-32">
-              <LoadingSpinner size="lg" message="Loading inventory..." />
-            </div>
-          ) : (
-          <div className="bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800 rounded-xl shadow-sm">
-            {inventoryPaginationMeta.totalItems > 12 && inventoryPaginationMeta.totalPages > 1 && (
-              <div className="px-4 pt-4">
-                <Pagination meta={inventoryPaginationMeta} onPageChange={handleInventoryPageChange} compact />
-              </div>
-            )}
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 p-4">
-              {paginatedInventory.map(item => (
-                <div key={item.id} className="compact-card flex flex-col justify-between">
-                  <div className="space-y-3">
-                    <div className="flex justify-between items-start">
-                      <span className={`px-1.5 py-0.5 rounded-lg text-[7px] font-black border uppercase tracking-widest ${item.status === 'IN_STOCK' ? 'bg-emerald-500/10 text-emerald-500 border-emerald-500/20' : 'bg-amber-500/10 text-amber-500 border-amber-500/20'}`}>{item.status}</span>
-                      {/* One clean kebab menu instead of a row of tiny icons. */}
-                      <div className="relative">
-                        <button onClick={(e) => { e.stopPropagation(); setMenuItemId(menuItemId === item.id ? null : item.id); }}
-                          className="p-1 -m-1 text-slate-400 hover:text-pine dark:hover:text-zinc-100 rounded-lg" title="Actions"><MoreVertical size={15} /></button>
-                        {menuItemId === item.id && (
-                          <>
-                            <div className="fixed inset-0 z-10" onClick={() => setMenuItemId(null)} />
-                            <div className="absolute right-0 top-6 z-20 w-40 bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800 rounded-xl shadow-xl py-1">
-                              {[
-                                { label: 'View details', icon: Eye, on: () => setViewItem(item), show: true },
-                                { label: 'Update', icon: Edit, on: () => startEdit(item), show: prodPerms.edit },
-                                { label: 'Set price', icon: Tag, on: () => { setPricingItem(item); setPriceMode('profit'); setProfitPct(''); setDirectSalePrice(String(item.price || '')); }, show: prodPerms.edit },
-                                { label: 'Receive stock', icon: Plus, on: () => openRestock(item), show: prodPerms.stock },
-                                { label: 'Adjust stock', icon: SlidersHorizontal, on: () => { setAdjustItem(item); setAdjustDelta(''); setAdjustReason(''); }, show: prodPerms.stock },
-                                { label: 'Batch history', icon: History, on: () => setSelectedItemForDetails(item), show: true },
-                              ].filter(a => a.show).map(a => (
-                                <button key={a.label} onClick={() => { setMenuItemId(null); a.on(); }}
-                                  className="w-full flex items-center gap-2 px-3 py-2 text-left text-[11px] font-bold text-pine dark:text-zinc-200 hover:bg-slate-50 dark:hover:bg-zinc-800">
-                                  <a.icon size={12} className="text-slate-400 shrink-0" /> {a.label}
-                                </button>
-                              ))}
-                            </div>
-                          </>
-                        )}
-                      </div>
-                    </div>
-                    {/* The product, pictured (user, 2026-11-21). Images are
-                        background-free, so they sit on a soft panel and are
-                        CONTAINED, never cropped. No image yet: the product's
-                        initial on the same panel, so the grid stays even. */}
-                    <button type="button" onClick={() => setViewItem(item)} title="View details"
-                      className="w-full h-32 rounded-xl bg-gradient-to-b from-slate-50 to-slate-100 dark:from-zinc-800 dark:to-zinc-800/60 border border-slate-100 dark:border-zinc-700 flex items-center justify-center overflow-hidden">
-                      <img src={productImage(item as any)} alt={item.name} loading="lazy"
-                        className={`max-h-full max-w-full object-contain drop-shadow-sm transition-transform duration-200 hover:scale-105 ${item.imageUrl ? 'p-2' : 'p-3 opacity-90'}`} />
-                    </button>
-                    <button type="button" onClick={() => setViewItem(item)} className="flex items-center gap-2 w-full text-left group/name" title="View details">
-                      <div className="min-w-0">
-                        <h3 className="card-title text-sm leading-tight truncate group-hover/name:text-seafoam transition-colors">{item.name}</h3>
-                        <p className="text-seafoam dark:text-zinc-500 text-[7px] font-black uppercase mt-0.5">Batch: {item.batchNumber}</p>
-                        {item.manufacturer && <p className="text-slate-400 dark:text-zinc-500 text-[7px] font-bold uppercase truncate">{item.manufacturer}</p>}
-                      </div>
-                    </button>
-                    <div className="bg-slate-50 dark:bg-zinc-800 p-3 rounded-lg border border-slate-100 dark:border-zinc-700">
-                      <div className="flex justify-between text-[7px] font-black text-slate-400 uppercase mb-1"><span>Expires</span><span>Quantity</span></div>
-                      <div className="flex justify-between items-baseline">
-                        <span className="text-[9px] font-bold text-red-500">{(() => { const d = item.expiryDate ? new Date(item.expiryDate) : null; return d && !isNaN(d.getTime()) ? d.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }) : '—'; })()}</span>
-                        <span className="text-lg font-black text-pine dark:text-zinc-100">{item.quantity} <span className="text-[8px] text-slate-400 uppercase">{item.unit}</span></span>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              ))}
-            </div>
-
-            {/* Pagination for inventory items */}
-            <Pagination
-              meta={inventoryPaginationMeta}
-              onPageChange={handleInventoryPageChange}
-              onLimitChange={handleInventoryLimitChange}
-              showLimitSelector={true}
-            />
-          </div>
+      <PageHeader
+        title="Products"
+        subtitle={`What ${clinic.name} stocks and sells — restock and adjust right from the list.`}
+        icon={Package}
+        actions={<>
+          <button
+            onClick={async () => { setIsRefreshing(true); try { await Promise.all([refreshInventory?.(), fetchSuppliers(true)]); } finally { setIsRefreshing(false); } }}
+            className="p-2 rounded-xl border border-slate-200 dark:border-zinc-800 text-slate-400 hover:text-seafoam" aria-label="Refresh" title="Refresh inventory">
+            <RefreshCw size={15} className={isRefreshing ? 'animate-spin' : ''} />
+          </button>
+          {prodPerms.create && (
+            <>
+              <button onClick={() => window.dispatchEvent(new CustomEvent('vethub:navigate', { detail: { view: 'import-data', params: { initialEntity: 'inventory' } } }))}
+                title="Upload a spreadsheet of products" className="sup-btn-ghost"><Upload size={14} /> Upload</button>
+              <button onClick={() => setShowCopyFromSupplier(true)} title="Copy a supplier's product list into your own catalogue" className="sup-btn-ghost"><Copy size={14} /> Copy</button>
+              <button onClick={openAddModal} className="sup-btn"><Plus size={14} /> Add item</button>
+            </>
           )}
-        </>
-
+        </>}
+      />
+      {(isLoadingInventory || isRefreshing) ? (
+        <div className="py-32"><LoadingSpinner size="lg" message="Loading inventory..." /></div>
+      ) : (
+        <ClinicStockList
+          items={clinicItems}
+          currency={clinic.currency || 'KES'}
+          canStock={!!prodPerms.stock}
+          initialStatus={(() => { const v = sessionStorage.getItem('vethub:stock-status'); sessionStorage.removeItem('vethub:stock-status'); return (v as any) || 'ALL'; })()}
+          onRestock={(i) => setReceiveFor(i.id)}
+          onAdjust={(i) => setAdjustItem(i)}
+          onOpen={(i) => setViewItem(i)}
+          menu={[
+            { label: 'View details', on: (i) => setViewItem(i), show: true },
+            { label: 'Update', on: (i) => startEdit(i), show: !!prodPerms.edit },
+            { label: 'Set price', on: (i) => { setPricingItem(i); setPriceMode('profit'); setProfitPct(''); setDirectSalePrice(String(i.price || '')); }, show: !!prodPerms.edit },
+            { label: 'Batch history', on: (i) => setSelectedItemForDetails(i), show: true },
+          ]}
+        />
+      )}
       </>
       )}
 
@@ -2546,129 +2409,19 @@ const InventoryView: React.FC<InventoryViewProps> = ({ inventory, clinic, onUpda
       )}
 
       {/* Set Price Modal */}
-      {/* Receive stock (purchase / restock) modal */}
-      {restockItem && (
-        <div className="fixed inset-0 z-[80] flex items-center justify-center p-4 bg-pine/40 dark:bg-black/60 backdrop-blur-sm" onClick={() => !restockBusy && setRestockItem(null)}>
-          <div className="w-full max-w-md bg-white dark:bg-zinc-900 rounded-3xl shadow-2xl border border-slate-200 dark:border-zinc-800 overflow-hidden" onClick={e => e.stopPropagation()}>
-            <div className="flex items-start justify-between gap-3 p-5 bg-pine text-white">
-              <div className="flex items-center gap-3">
-                <div className="w-11 h-11 rounded-2xl bg-white/15 flex items-center justify-center"><Package size={20} /></div>
-                <div>
-                  <h3 className="text-base font-black tracking-tight uppercase">Receive stock</h3>
-                  <p className="text-[11px] text-white/80 font-medium">{restockItem.name} · {Number(restockItem.quantity)} {restockItem.unit} on hand</p>
-                </div>
-              </div>
-              <button onClick={() => setRestockItem(null)} disabled={restockBusy} className="p-1.5 rounded-lg hover:bg-white/15 disabled:opacity-50"><X size={18} /></button>
-            </div>
-            <div className="p-5 space-y-3">
-              <div className="grid grid-cols-2 gap-3">
-                <div className="space-y-1">
-                  <label className="text-[9px] font-black text-seafoam uppercase tracking-widest px-1">Quantity received *</label>
-                  <input type="number" step="0.001" min="0" autoFocus placeholder={restockForm.qtyMode !== 'unit' ? `No. of ${restockContainerLabel(restockForm.qtyMode).toLowerCase()}s` : `Qty in ${restockItem.unit}`}
-                    className="w-full bg-slate-50 dark:bg-zinc-800 border border-slate-200 dark:border-zinc-700 rounded-lg px-2.5 py-2 text-pine dark:text-zinc-100 font-black outline-none focus:ring-2 focus:ring-seafoam/20 text-sm"
-                    value={restockForm.quantity} onChange={e => setRestockForm(f => ({ ...f, quantity: e.target.value }))} />
-                </div>
-                <div className="space-y-1">
-                  <label className="text-[9px] font-black text-seafoam uppercase tracking-widest px-1">Received as</label>
-                  <select
-                    className="w-full bg-slate-50 dark:bg-zinc-800 border border-slate-200 dark:border-zinc-700 rounded-lg px-2.5 py-2 text-pine dark:text-zinc-100 font-bold outline-none appearance-none focus:ring-2 focus:ring-seafoam/20 text-sm"
-                    value={restockForm.qtyMode}
-                    onChange={e => {
-                      const m = e.target.value;
-                      const def = RESTOCK_CONTAINERS.find(c => c.value === m)?.per;
-                      setRestockForm(f => ({ ...f, qtyMode: m, packSize: def != null ? String(def) : f.packSize }));
-                    }}>
-                    <option value="unit">{restockItem.unit} (single)</option>
-                    <optgroup label="Received in containers">
-                      {RESTOCK_CONTAINERS.map(c => <option key={c.value} value={c.value}>{c.label}s</option>)}
-                    </optgroup>
-                  </select>
-                </div>
-                {restockForm.qtyMode !== 'unit' && (
-                  <div className="col-span-2 space-y-1">
-                    <label className="text-[9px] font-black text-seafoam uppercase tracking-widest px-1">Units per {restockContainerLabel(restockForm.qtyMode).toLowerCase()} ({restockItem.unit})</label>
-                    <input type="number" step="0.001" min="0" placeholder="e.g. 500"
-                      className="w-full bg-slate-50 dark:bg-zinc-800 border border-slate-200 dark:border-zinc-700 rounded-lg px-2.5 py-2 text-pine dark:text-zinc-100 font-black outline-none focus:ring-2 focus:ring-seafoam/20 text-sm"
-                      value={restockForm.packSize} onChange={e => setRestockForm(f => ({ ...f, packSize: e.target.value }))} />
-                    {restockEffectiveQty() > 0 && <p className="text-[10px] font-black text-seafoam px-1">= {restockEffectiveQty()} {restockItem.unit} added to stock</p>}
-                  </div>
-                )}
-                <div className="space-y-1">
-                  <label className="text-[9px] font-black text-seafoam uppercase tracking-widest px-1">Batch ref</label>
-                  <input placeholder="BATCH-002"
-                    className="w-full bg-slate-50 dark:bg-zinc-800 border border-slate-200 dark:border-zinc-700 rounded-lg px-2.5 py-2 text-pine dark:text-zinc-100 font-bold outline-none focus:ring-2 focus:ring-seafoam/20 text-sm"
-                    value={restockForm.batchNumber} onChange={e => setRestockForm(f => ({ ...f, batchNumber: e.target.value }))} />
-                </div>
-                <div className="space-y-1">
-                  <label className="text-[9px] font-black text-seafoam uppercase tracking-widest px-1">Buy price / {restockItem.unit}</label>
-                  <input type="number" step="0.01" min="0" placeholder="0.00"
-                    className="w-full bg-slate-50 dark:bg-zinc-800 border border-slate-200 dark:border-zinc-700 rounded-lg px-2.5 py-2 text-pine dark:text-zinc-100 font-black outline-none focus:ring-2 focus:ring-seafoam/20 text-sm"
-                    value={restockForm.costPrice} onChange={e => setRestockForm(f => ({ ...f, costPrice: e.target.value }))} />
-                </div>
-                <div className="space-y-1">
-                  <label className="text-[9px] font-black text-seafoam uppercase tracking-widest px-1">Sale price / {restockItem.unit}</label>
-                  <input type="number" step="0.01" min="0" placeholder="0.00"
-                    className="w-full bg-slate-50 dark:bg-zinc-800 border border-slate-200 dark:border-zinc-700 rounded-lg px-2.5 py-2 text-pine dark:text-zinc-100 font-black outline-none focus:ring-2 focus:ring-seafoam/20 text-sm"
-                    value={restockForm.sellingPrice} onChange={e => setRestockForm(f => ({ ...f, sellingPrice: e.target.value }))} />
-                </div>
-                <div className="space-y-1 col-span-2">
-                  <label className="text-[9px] font-black text-seafoam uppercase tracking-widest px-1">Expiry date</label>
-                  <input type="date"
-                    className="w-full bg-slate-50 dark:bg-zinc-800 border border-slate-200 dark:border-zinc-700 rounded-lg px-2.5 py-2 text-pine dark:text-zinc-100 font-bold outline-none focus:ring-2 focus:ring-seafoam/20 text-sm"
-                    value={restockForm.expiryDate} onChange={e => setRestockForm(f => ({ ...f, expiryDate: e.target.value }))} />
-                </div>
-              </div>
-              <p className="text-[10px] text-slate-400">New stock is added to the current {Number(restockItem.quantity)} {restockItem.unit}. Buy/sale price, batch and expiry update the item to this latest purchase.</p>
-              <div className="flex items-center justify-end gap-2 pt-1">
-                <button onClick={() => setRestockItem(null)} disabled={restockBusy} className="px-4 py-2.5 rounded-xl text-[10px] font-black uppercase tracking-widest text-slate-500 hover:bg-slate-100 dark:hover:bg-zinc-800 disabled:opacity-50">Cancel</button>
-                <button onClick={submitRestock} disabled={restockBusy} className="flex items-center gap-2 px-5 py-2.5 bg-pine text-white rounded-xl font-black text-[10px] uppercase tracking-widest hover:bg-pine/90 active:scale-95 disabled:opacity-60">
-                  {restockBusy ? 'Receiving…' : 'Receive stock'}
-                </button>
-              </div>
-            </div>
-          </div>
-        </div>
+      {/* Receive stock — same form as the supplier stockroom, with the expense option */}
+      {receiveFor !== null && (
+        <ClinicReceiveStockModal
+          clinicId={clinic.id}
+          items={clinicItems}
+          presetItemId={receiveFor || null}
+          currency={clinic.currency || 'KES'}
+          onClose={() => setReceiveFor(null)}
+          onDone={() => { setReceiveFor(null); refreshInventory?.(); }}
+        />
       )}
-
-      {/* Stock adjustment modal (ERP P4) — writes an ADJUSTED movement. */}
       {adjustItem && (
-        <div className="fixed inset-0 z-[70] flex items-center justify-center p-4">
-          <div className="absolute inset-0 bg-black/50 backdrop-blur-sm" onClick={() => !adjustBusy && setAdjustItem(null)} />
-          <div className="relative w-full max-w-sm bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800 rounded-2xl shadow-2xl p-5 space-y-4">
-            <div className="flex items-center justify-between">
-              <h3 className="text-sm font-black text-pine dark:text-zinc-100 uppercase tracking-tight flex items-center gap-2"><SlidersHorizontal size={15} className="text-seafoam" /> Adjust stock</h3>
-              <button onClick={() => !adjustBusy && setAdjustItem(null)} className="text-slate-400 hover:text-pine"><X size={18} /></button>
-            </div>
-            <div className="bg-slate-50 dark:bg-zinc-950 rounded-xl px-3 py-2 border border-slate-100 dark:border-zinc-800">
-              <p className="text-[11px] font-black text-pine dark:text-zinc-100 truncate">{adjustItem.name}</p>
-              <p className="text-[9px] text-slate-400 font-bold uppercase">On hand: {adjustItem.quantity} {adjustItem.unit}</p>
-            </div>
-            <div className="space-y-1">
-              <label className="text-[9px] font-black text-seafoam uppercase tracking-widest px-1">Adjustment ({adjustItem.unit})</label>
-              <input type="number" step="any" autoFocus placeholder="e.g. -2 (loss) or 5 (found)"
-                className="w-full bg-slate-50 dark:bg-zinc-800 border border-slate-200 dark:border-zinc-700 rounded-lg px-2.5 py-2 text-pine dark:text-zinc-100 font-black outline-none focus:ring-2 focus:ring-seafoam/20 text-sm"
-                value={adjustDelta} onChange={e => setAdjustDelta(e.target.value)} />
-              {adjustDelta && !Number.isNaN(Number(adjustDelta)) && (
-                <p className="text-[10px] font-bold text-slate-400 px-1">New on hand: <span className="text-pine dark:text-zinc-100">{Number(adjustItem.quantity) + Number(adjustDelta)} {adjustItem.unit}</span></p>
-              )}
-            </div>
-            <div className="space-y-1">
-              <label className="text-[9px] font-black text-seafoam uppercase tracking-widest px-1">Reason *</label>
-              <div className="flex flex-wrap gap-1.5 mb-1">
-                {['Damaged', 'Expired', 'Count correction', 'Internal use', 'Theft/loss', 'Found'].map(r => (
-                  <button key={r} type="button" onClick={() => setAdjustReason(r)} className={`px-2 py-0.5 rounded-md text-[9px] font-black uppercase tracking-wider border transition-all ${adjustReason === r ? 'border-seafoam bg-seafoam/10 text-seafoam' : 'border-slate-200 dark:border-zinc-700 text-slate-500 hover:border-seafoam'}`}>{r}</button>
-                ))}
-              </div>
-              <input type="text" placeholder="Reason for adjustment…"
-                className="w-full bg-slate-50 dark:bg-zinc-800 border border-slate-200 dark:border-zinc-700 rounded-lg px-2.5 py-2 text-pine dark:text-zinc-100 font-bold outline-none focus:ring-2 focus:ring-seafoam/20 text-sm"
-                value={adjustReason} onChange={e => setAdjustReason(e.target.value)} />
-            </div>
-            <div className="flex gap-2">
-              <button onClick={() => setAdjustItem(null)} disabled={adjustBusy} className="flex-1 py-2.5 rounded-xl text-[10px] font-black uppercase tracking-widest text-slate-500 hover:bg-slate-100 dark:hover:bg-zinc-800">Cancel</button>
-              <button onClick={submitAdjustment} disabled={adjustBusy} className="flex-1 py-2.5 rounded-xl text-[10px] font-black uppercase tracking-widest text-white bg-pine hover:bg-pine/90 disabled:opacity-50">{adjustBusy ? 'Saving…' : 'Apply adjustment'}</button>
-            </div>
-          </div>
-        </div>
+        <ClinicAdjustStockModal item={adjustItem} onClose={() => setAdjustItem(null)} onDone={() => { setAdjustItem(null); refreshInventory?.(); }} />
       )}
 
       {pricingItem && (() => {
