@@ -469,7 +469,7 @@ const SupplierDashboard: React.FC<SupplierDashboardProps> = ({ setView }) => {
   // Top ordering branches
   const topBranches = useMemo(() => {
     const totals: Record<string, { name: string; total: number }> = {};
-    orders.forEach((o: any) => {
+    filteredOrders.forEach((o: any) => {
       if (!o.clinic) return;
       const id = String(o.clinic.id);
       if (!totals[id]) totals[id] = { name: o.clinic.name, total: 0 };
@@ -478,16 +478,56 @@ const SupplierDashboard: React.FC<SupplierDashboardProps> = ({ setView }) => {
     return Object.values(totals)
       .sort((a, b) => b.total - a.total)
       .slice(0, 6);
-  }, [orders]);
+  }, [filteredOrders]);
 
-  // Products by category
-  const productsByCategory = useMemo(() => {
+  // Products by … (category, animal, stock, price, maker, unit, visibility).
+  const [productsBy, setProductsBy] = useState<'category' | 'animal' | 'stock' | 'price' | 'maker' | 'unit' | 'visibility'>('category');
+  const productsByData = useMemo(() => {
     const counts: Record<string, number> = {};
-    products.forEach(p => {
-      counts[p.category] = (counts[p.category] || 0) + 1;
+    const bump = (k: string) => { counts[k] = (counts[k] || 0) + 1; };
+    products.forEach((p: any) => {
+      switch (productsBy) {
+        case 'animal': {
+          const sp: string[] = Array.isArray(p.metadata?.species) ? p.metadata.species : [];
+          if (sp.length === 0) bump('Any animal'); else sp.forEach(bump);
+          break;
+        }
+        case 'stock': {
+          const q = Number(p.stockQty ?? 0), low = Number(p.lowStockThreshold ?? 0);
+          bump(q <= 0 ? 'Out of stock' : q <= low ? 'Low stock' : 'In stock');
+          break;
+        }
+        case 'price': {
+          const v = Number(p.unitPrice ?? 0);
+          bump(v < 500 ? 'Under 500' : v < 2000 ? '500 – 1,999' : v < 5000 ? '2,000 – 4,999' : '5,000 and over');
+          break;
+        }
+        case 'maker': bump((p.manufacturer || '').trim() || 'Not set'); break;
+        case 'unit': bump(p.unit || 'each'); break;
+        case 'visibility': bump(p.isAvailable === false ? 'Hidden from clinics' : 'Shown to clinics'); break;
+        default: bump(p.category || 'Uncategorised');
+      }
     });
-    return Object.entries(counts).map(([category, count]) => ({ category, count }));
-  }, [products]);
+    let rows = Object.entries(counts).map(([category, count]) => ({ category, count }));
+    if (productsBy === 'price') {
+      const order = ['Under 500', '500 – 1,999', '2,000 – 4,999', '5,000 and over'];
+      rows.sort((a, b) => order.indexOf(a.category) - order.indexOf(b.category));
+    } else if (productsBy === 'stock') {
+      const order = ['In stock', 'Low stock', 'Out of stock'];
+      rows.sort((a, b) => order.indexOf(a.category) - order.indexOf(b.category));
+    } else {
+      rows.sort((a, b) => b.count - a.count);
+      if (productsBy === 'maker' && rows.length > 9) {
+        const rest = rows.slice(8).reduce((n, r2) => n + r2.count, 0);
+        rows = [...rows.slice(0, 8), { category: 'Other makers', count: rest }];
+      }
+    }
+    return rows;
+  }, [products, productsBy]);
+  const productsByCategory = productsByData;
+  const PRODUCTS_BY_LABEL: Record<string, string> = {
+    category: 'Category', animal: 'Animal', stock: 'Stock level', price: 'Price band', maker: 'Maker', unit: 'Sold by', visibility: 'Shown or hidden',
+  };
 
   // Admin-only platform metrics. Computed from the suppliers roster + the
   // currently-scoped orders/products. When the admin has narrowed to one or
@@ -552,7 +592,7 @@ const SupplierDashboard: React.FC<SupplierDashboardProps> = ({ setView }) => {
   // Falls back to empty when the order payload carries no items.
   const bestSellers = useMemo(() => {
     const acc: Record<string, { name: string; units: number; revenue: number }> = {};
-    orders.forEach((o: any) => {
+    filteredOrders.forEach((o: any) => {
       if (!['RECEIVED', 'COMPLETED'].includes(o.status)) return;
       (o.items || []).forEach((it: any) => {
         const key = String(it.supplierProductId || it.name);
@@ -562,7 +602,7 @@ const SupplierDashboard: React.FC<SupplierDashboardProps> = ({ setView }) => {
       });
     });
     return Object.values(acc).sort((a, b) => b.units - a.units).slice(0, 5);
-  }, [orders]);
+  }, [filteredOrders]);
 
   // Listing quota parsed from the plan's feature copy ("... 100 product listings").
   const listingInfo = useMemo(() => {
@@ -1080,7 +1120,22 @@ const SupplierDashboard: React.FC<SupplierDashboardProps> = ({ setView }) => {
 
           {/* Products by category */}
           {productsByCategory.length > 0 && (
-            <Panel tone="indigo" icon={PackageIcon} title="Products by category">
+            <Panel
+              tone="indigo"
+              icon={PackageIcon}
+              title={`Products by ${PRODUCTS_BY_LABEL[productsBy].toLowerCase()}`}
+              count={products.length}
+              action={
+                <select
+                  value={productsBy}
+                  onChange={(e) => setProductsBy(e.target.value as any)}
+                  aria-label="Group products by"
+                  className="text-[12px] font-bold rounded-xl border border-slate-200 dark:border-zinc-700 bg-slate-50 dark:bg-zinc-800 text-pine dark:text-zinc-100 px-3 py-2 outline-none focus:ring-2 focus:ring-seafoam/20"
+                >
+                  {Object.entries(PRODUCTS_BY_LABEL).map(([k, l]) => <option key={k} value={k}>By {l.toLowerCase()}</option>)}
+                </select>
+              }
+            >
               <ResponsiveContainer width="100%" height={200}>
                 <BarChart data={productsByCategory} margin={{ top: 5, right: 10, left: 0, bottom: 5 }}>
                   <CartesianGrid vertical={false} strokeDasharray="4 6" stroke="#e2e8f0" />

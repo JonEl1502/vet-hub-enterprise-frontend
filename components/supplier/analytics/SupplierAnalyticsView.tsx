@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { DateRangePicker, type DateRange } from '../../shared/common/DateRangePicker';
 import {
   ResponsiveContainer, AreaChart, Area, XAxis, YAxis, Tooltip, CartesianGrid,
   BarChart, Bar, Cell,
@@ -77,6 +78,8 @@ const SupplierAnalyticsView: React.FC<{ setView?: (v: string) => void }> = ({ se
   const { user } = useAuth();
   const { activeBranchIds } = useSupplierBranch();
   const [days, setDays] = useState<string>('30');
+  /** A custom range from the date picker; beats the presets while set. */
+  const [custom, setCustom] = useState<DateRange | null>(null);
   const [data, setData] = useState<SupplierBiReport | null>(null);
   const [loading, setLoading] = useState(true);
   const [locked, setLocked] = useState(false);
@@ -97,8 +100,13 @@ const SupplierAnalyticsView: React.FC<{ setView?: (v: string) => void }> = ({ se
 
   const load = useCallback(async () => {
     setLoading(true);
-    const to = new Date();
-    const from = new Date(to.getTime() - Number(days) * DAY);
+    let to = new Date();
+    let from = new Date(to.getTime() - Number(days) * DAY);
+    if (custom?.start) {
+      from = new Date(custom.start); from.setHours(0, 0, 0, 0);
+      to = custom.end ? new Date(custom.end) : new Date(custom.start);
+      to.setHours(23, 59, 59, 999);
+    }
     const r = await supplierBiAPI.report({
       from: from.toISOString(),
       to: to.toISOString(),
@@ -110,7 +118,7 @@ const SupplierAnalyticsView: React.FC<{ setView?: (v: string) => void }> = ({ se
     setLocked(false);
     if (r.success && r.data) setData(r.data);
     setLoading(false);
-  }, [days, activeBranchIds]);
+  }, [days, custom, activeBranchIds]);
 
   useEffect(() => { load(); }, [load]);
 
@@ -173,14 +181,15 @@ const SupplierAnalyticsView: React.FC<{ setView?: (v: string) => void }> = ({ se
             {' · compared with the '}{data.range.days} days before
           </p>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2 flex-wrap">
+          <DateRangePicker value={custom} onChange={setCustom} />
           <div className="inline-flex bg-slate-100 dark:bg-zinc-900 p-1 rounded-xl border border-slate-200 dark:border-zinc-800">
             {RANGES.map((r) => (
               <button
                 key={r.id}
-                onClick={() => setDays(r.id)}
+                onClick={() => { setCustom(null); setDays(r.id); }}
                 className={`px-3 py-1.5 rounded-lg text-[9px] font-black uppercase tracking-widest transition-all ${
-                  days === r.id
+                  !custom && days === r.id
                     ? 'bg-white dark:bg-zinc-800 text-pine dark:text-zinc-100 shadow-sm'
                     : 'text-slate-400'
                 }`}
