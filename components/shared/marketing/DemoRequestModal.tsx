@@ -115,6 +115,17 @@ const DemoRequestModal: React.FC<DemoRequestModalProps> = ({ onClose, audience =
   const [done, setDone] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [fromGoogle, setFromGoogle] = useState(false);
+  /** Google already proved this email, so no code is asked for. */
+  const [googleCredential, setGoogleCredential] = useState('');
+  // The second step: the 6-digit code we emailed (user, 2026-12-12: no fake demos).
+  const [step, setStep] = useState<'form' | 'code'>('form');
+  const [code, setCode] = useState('');
+  const [cooldown, setCooldown] = useState(0);
+  React.useEffect(() => {
+    if (cooldown <= 0) return;
+    const t = window.setTimeout(() => setCooldown((c) => c - 1), 1000);
+    return () => window.clearTimeout(t);
+  }, [cooldown]);
 
   const set = (k: keyof typeof form) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) =>
     setForm({ ...form, [k]: e.target.value });
@@ -132,8 +143,8 @@ const DemoRequestModal: React.FC<DemoRequestModalProps> = ({ onClose, audience =
     return '';
   })();
 
-  const submit = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const submit = async (e?: React.FormEvent, withCode?: string) => {
+    e?.preventDefault();
     if (!canSubmit) return;
     setSubmitting(true);
     setError(null);
@@ -145,8 +156,11 @@ const DemoRequestModal: React.FC<DemoRequestModalProps> = ({ onClose, audience =
         phone: form.phone.trim(),
         message: form.message.trim(),
         audience: picked,
+        ...(withCode ? { code: withCode } : {}),
+        ...(googleCredential ? { googleCredential } : {}),
       }, { showError: false });
-      if (res.success) setDone(true);
+      if (res.success && (res.data as any)?.needsCode) { setStep('code'); setCooldown(60); }
+      else if (res.success) setDone(true);
       else setError(res.message || 'Something went wrong. Please try again.');
     } catch (err: any) {
       setError(err?.response?.data?.message || err?.message || 'Something went wrong. Please try again.');
@@ -186,6 +200,42 @@ const DemoRequestModal: React.FC<DemoRequestModalProps> = ({ onClose, audience =
             </button>
           </div>
         ) : (
+          step === 'code' ? (
+          <div className="px-6 pb-8 pt-2 overflow-y-auto">
+            <h4 className="text-lg font-black text-[#144E35]">Enter your code</h4>
+            <p className="mt-1 text-[13px] text-[#5c616d]">We emailed a 6-digit code to <b>{form.email.trim()}</b>. Enter it to finish your request.</p>
+            <input
+              autoFocus
+              inputMode="numeric"
+              autoComplete="one-time-code"
+              maxLength={6}
+              value={code}
+              onChange={(e) => setCode(e.target.value.replace(/\D/g, ''))}
+              placeholder="000000"
+              className={`${fieldInput} mt-4 h-12 text-center text-2xl tracking-[0.5em]`}
+            />
+            {error && <p className="mt-2 text-[13px] font-semibold text-red-600">{error}</p>}
+            <button
+              type="button"
+              disabled={code.length !== 6 || submitting}
+              onClick={() => submit(undefined, code)}
+              className="mt-4 w-full inline-flex items-center justify-center gap-2 h-12 rounded-full bg-[#144E35] text-white font-bold text-[15px] hover:bg-[#0d2a27] transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+            >
+              {submitting ? 'Checking…' : <>Verify and request demo <ArrowRight size={16} /></>}
+            </button>
+            <div className="mt-3 flex items-center justify-between text-[12px] font-bold">
+              <button type="button" onClick={() => { setStep('form'); setCode(''); setError(null); }} className="text-slate-500 hover:text-[#144E35]">Change my details</button>
+              <button
+                type="button"
+                disabled={cooldown > 0 || submitting}
+                onClick={async () => { setError(null); await submit(undefined, undefined); }}
+                className="text-[#1C7A5B] hover:text-[#144E35] disabled:opacity-50"
+              >
+                {cooldown > 0 ? `Send again in ${cooldown}s` : 'Send the code again'}
+              </button>
+            </div>
+          </div>
+          ) : (
           <form onSubmit={submit} className="px-6 pb-6 overflow-y-auto">
             <div className="space-y-4">
               {/* First question, because every label under it depends on the
@@ -235,7 +285,7 @@ const DemoRequestModal: React.FC<DemoRequestModalProps> = ({ onClose, audience =
               disabled={!canSubmit}
               className="mt-6 w-full inline-flex items-center justify-center gap-2 h-12 rounded-full bg-[#144E35] text-white font-bold text-[15px] hover:bg-[#0d2a27] transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
             >
-              {submitting ? 'Sending…' : <>Request a demo <ArrowRight size={16} /></>}
+              {submitting ? 'Sending…' : googleCredential ? <>Request a demo <ArrowRight size={16} /></> : <>Email me a code <ArrowRight size={16} /></>}
             </button>
 
             {/* Second way in (user, 2026-12-01: "demo can have the same too but current as
@@ -244,14 +294,15 @@ const DemoRequestModal: React.FC<DemoRequestModalProps> = ({ onClose, audience =
             <GoogleSignInButton
               text="continue_with"
               className="text-[#144E35]"
-              onProfile={p => { setForm(f => ({ ...f, name: p.name || f.name, email: p.email || f.email })); setFromGoogle(true); }}
+              onProfile={p => { setForm(f => ({ ...f, name: p.name || f.name, email: p.email || f.email })); setGoogleCredential(p.credential); setFromGoogle(true); }}
             />
             {fromGoogle && (
               <p className="mt-2 text-center text-[13px] font-semibold text-[#1C7A5B]" role="status">
-                Name and email filled in. Fill the other fields, then press Request a demo.
+                Google confirmed your email. Fill the other fields, then press Request a demo.
               </p>
             )}
           </form>
+          )
         )}
       </div>
     </div>

@@ -47,7 +47,7 @@ interface Props {
   /** Stores the session (AuthContext.signup). */
   storeSession?: (data: { user: any; tokens: any }) => Promise<void> | void;
   /** Fill a form instead of signing in: gets the name and email, no account is made. */
-  onProfile?: (p: { name: string; email: string }) => void;
+  onProfile?: (p: { name: string; email: string; credential: string }) => void;
   text?: 'signup_with' | 'continue_with' | 'signin_with';
   className?: string;
 }
@@ -84,7 +84,7 @@ const GoogleSignInButton: React.FC<Props> = ({ onDone, storeSession, onProfile, 
         callback: async (resp: { credential: string }) => {
           setError('');
           try {
-            if (cb.current.onProfile) { cb.current.onProfile(readProfile(resp.credential)); return; }
+            if (cb.current.onProfile) { cb.current.onProfile({ ...readProfile(resp.credential), credential: resp.credential }); return; }
             const d = (await clientPortalAPI.googleSignIn(resp.credential)).data as any;
             const result = { user: d.user, tokens: d.tokens, created: !!d.created };
             // ⚠️ The session is stored only AFTER the phone step: storing it signs the

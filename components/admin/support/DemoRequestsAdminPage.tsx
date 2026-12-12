@@ -84,6 +84,11 @@ interface Props {
   onFilterChange?: (patch: { leadKind?: LeadKind; leadStatus?: string }) => void;
 }
 
+/** What the visitor said they are on the public form (stored as the lead's segment). */
+const SEGMENT_LABEL: Record<string, string> = {
+  CLINIC: 'Clinic', PRACTITIONER: 'Field vet', BOARDING: 'Boarding / grooming', COUNTER: 'Agrovet', SUPPLIER: 'Supplier',
+};
+
 const DemoRequestsAdminPage: React.FC<Props> = ({
   onOpenLead, initialKind = 'INBOUND', initialStatus = 'NEW', onFilterChange,
 }) => {
@@ -299,7 +304,7 @@ const DemoRequestsAdminPage: React.FC<Props> = ({
                   <td className="px-3 py-2.5 align-top">
                     <p className="font-black text-pine dark:text-zinc-100">{r.clinicName || r.name}</p>
                     <div className="flex items-center gap-2 mt-0.5">
-                      {r.segment && <span className="text-[9px] font-bold uppercase tracking-widest text-slate-400">{r.segment}</span>}
+                      {r.segment && <span className="text-[9px] font-black uppercase tracking-widest px-1.5 py-0.5 rounded bg-seafoam/10 text-seafoam" title="The type of account they asked for">{SEGMENT_LABEL[String(r.segment).toUpperCase()] || r.segment}</span>}
                       {r.externalRef && <span className="text-[9px] font-mono text-slate-300 dark:text-zinc-600">{r.externalRef}</span>}
                     </div>
                   </td>

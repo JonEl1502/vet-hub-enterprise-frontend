@@ -4,6 +4,7 @@ import { Mail, Lock, ArrowRight, ArrowLeft, Eye, EyeOff } from 'lucide-react';
 import { useAuth } from '../../../contexts/AuthContext';
 import BrandMark from '../common/BrandMark';
 import LoadingSpinner from '../common/LoadingSpinner';
+import DemoRequestModal, { type Audience } from '../marketing/DemoRequestModal';
 
 interface AuthProps {
   onLogin: (data: any) => void;
@@ -20,6 +21,8 @@ const AuthPages: React.FC<AuthProps> = ({ onLogin, onForgotPassword, onSignup, o
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
+  // Clinic / agrovet / supplier sign-up all go through a demo, opened with that type already chosen.
+  const [demoFor, setDemoFor] = useState<Audience | null>(null);
 
   const handleSubmit = async (e?: React.FormEvent) => {
     if (e) e.preventDefault();
@@ -119,6 +122,21 @@ const AuthPages: React.FC<AuthProps> = ({ onLogin, onForgotPassword, onSignup, o
         </button>
       </form>
 
+      {/* New here? Clinics, agrovets and suppliers start with a demo (user, 2026-12-12), opened with their type chosen. */}
+      <p className="mt-4 text-center text-[11px] font-bold uppercase tracking-widest text-[#144E35]/45">New here? Start with a demo</p>
+      <div className="mt-2 grid grid-cols-3 gap-2">
+        {([['clinic', 'Clinic'], ['counter', 'Agrovet'], ['supplier', 'Supplier']] as const).map(([a, label]) => (
+          <button
+            key={a}
+            type="button"
+            onClick={() => setDemoFor(a)}
+            className="h-8 rounded-lg border border-[#CFE6D8] bg-white text-[12px] font-bold text-[#144E35] hover:bg-[#F3FAF6] hover:border-[#1C7A5B] transition-colors"
+          >
+            {label} sign up
+          </button>
+        ))}
+      </div>
+
       {/* Google is for pet owners and farmers only (user, 2026-12-12): clinics, agrovets and
           suppliers use the email form or ask for a demo. */}
       <div className="mt-5 rounded-2xl border border-[#CFE6D8] bg-[#F3FAF6] p-4">
@@ -133,16 +151,6 @@ const AuthPages: React.FC<AuthProps> = ({ onLogin, onForgotPassword, onSignup, o
       </div>
 
       <div className="mt-5 pt-5 border-t border-[#CFE6D8] space-y-2 text-center">
-        <p className="text-sm text-[#144E35]/60">
-          Don't have an account?{' '}
-          <button onClick={onSignup} className="font-bold text-[#1C7A5B] hover:text-[#144E35] transition-colors">Sign Up</button>
-        </p>
-        {onSupplierSignup && (
-          <p className="text-sm text-[#144E35]/60">
-            Are you a supplier?{' '}
-            <button onClick={onSupplierSignup} className="font-bold text-[#2EA1B8] hover:text-[#1C7A5B] transition-colors">Register as Supplier</button>
-          </p>
-        )}
         {/* One door for everyone (user, 2026-11-22: "let everyone use just
             vethubcore/login"). Clinics, suppliers, pet owners and farmers all
             sign in above and land in their own app; only a NEW pet owner or
@@ -152,6 +160,7 @@ const AuthPages: React.FC<AuthProps> = ({ onLogin, onForgotPassword, onSignup, o
           <a href={`/client/signup${window.location.search}`} className="font-bold text-[#4f9a2f] hover:text-[#144E35] transition-colors">Create your free account</a>
         </p>
       </div>
+      {demoFor && <DemoRequestModal audience={demoFor} onClose={() => setDemoFor(null)} />}
     </div>
   );
 };

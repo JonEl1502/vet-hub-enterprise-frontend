@@ -79,6 +79,6 @@ export const publicAPI = {
     get(`/public/clinic/${encodeURIComponent(slug)}`, { cache: false, silent: true, ...options }),
 
   // "Contact us for a demo" lead submission.
-  requestDemo: (data: DemoRequestPayload, options?: RequestOptions): Promise<ApiResponse<{ received: boolean }>> =>
+  requestDemo: (data: DemoRequestPayload & { code?: string; googleCredential?: string }, options?: RequestOptions): Promise<ApiResponse<{ received?: boolean; needsCode?: boolean }>> =>
     post('/public/request-demo', data, { showError: true, ...options }),
 };
