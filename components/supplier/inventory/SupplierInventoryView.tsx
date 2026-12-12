@@ -93,6 +93,13 @@ const SupplierInventoryView: React.FC<Props> = ({ setView, canManage = true }) =
     if (first != null && first !== '') setBranchId(String(first));
   }, [branches, mainBranchId, branchId]);
 
+  // The business's own (main) branch first, then the others. `branches` leaves the main out.
+  const branchOptions = useMemo(() => {
+    const out: { id: string; name: string }[] = [];
+    if (mainBranchId) out.push({ id: String(mainBranchId), name: `${(user?.supplier as any)?.name || 'Main'} (Main)` });
+    (branches || []).forEach((b: any) => out.push({ id: String(b.id), name: b.name }));
+    return out;
+  }, [mainBranchId, branches, user]);
   const [stock, setStock] = useState<SupplierStockRow[]>([]);
   const [movements, setMovements] = useState<SupplierMovement[]>([]);
   const [batches, setBatches] = useState<SupplierBatch[]>([]);
@@ -196,40 +203,46 @@ const SupplierInventoryView: React.FC<Props> = ({ setView, canManage = true }) =
         title="Stockroom"
         subtitle="What is on the shelf, per branch — and where it came from."
         icon={Package}
-        actions={<>
-          {branches && branches.length > 1 && (
-            <select
-              value={branchId}
-              onChange={(e) => setBranchId(e.target.value)}
-              className="text-xs font-bold border border-slate-200 dark:border-zinc-800 rounded-xl px-3 py-2 bg-white dark:bg-zinc-900 text-pine dark:text-zinc-100"
-              aria-label="Branch"
-            >
-              {branches.map((b: any) => (
-                <option key={b.id} value={String(b.id)}>{b.name}</option>
-              ))}
-            </select>
-          )}
-          <button
-            onClick={load}
-            className="p-2 rounded-xl border border-slate-200 dark:border-zinc-800 text-slate-400 hover:text-seafoam"
-            aria-label="Refresh"
-          >
-            <RefreshCw size={15} className={loading ? 'animate-spin' : ''} />
-          </button>
-          {canManage && (
-            <>
-              <button onClick={() => setCounting(true)} className="sup-btn-ghost">
-                <ClipboardCheck size={14} /> Stock take
+        actions={
+          /* Two rows on a phone: branch picker + reload on top, the three actions below, so
+             nothing runs off the page. On a desk it is one row, as before. */
+          <div className="flex flex-col sm:flex-row sm:items-center gap-2 w-full sm:w-auto min-w-0">
+            <div className="flex items-center gap-2 min-w-0">
+              {branchOptions.length > 1 && (
+                <select
+                  value={branchId}
+                  onChange={(e) => setBranchId(e.target.value)}
+                  className="flex-1 min-w-0 sm:flex-none text-xs font-bold border border-slate-200 dark:border-zinc-800 rounded-xl px-3 py-2 bg-white dark:bg-zinc-900 text-pine dark:text-zinc-100"
+                  aria-label="Branch"
+                >
+                  {branchOptions.map((b) => (
+                    <option key={b.id} value={b.id}>{b.name}</option>
+                  ))}
+                </select>
+              )}
+              <button
+                onClick={load}
+                className="shrink-0 p-2 rounded-xl border border-slate-200 dark:border-zinc-800 text-slate-400 hover:text-seafoam"
+                aria-label="Refresh"
+              >
+                <RefreshCw size={15} className={loading ? 'animate-spin' : ''} />
               </button>
-              <button onClick={() => setTransferring(true)} className="sup-btn-ghost">
-                <ArrowRightLeft size={14} /> Transfer
-              </button>
-              <button onClick={() => setReceiving(true)} className="sup-btn">
-                <PackagePlus size={14} /> Receive stock
-              </button>
-            </>
-          )}
-        </>}
+            </div>
+            {canManage && (
+              <div className="flex items-center gap-2 min-w-0">
+                <button onClick={() => setCounting(true)} className="sup-btn-ghost flex-1 sm:flex-none justify-center whitespace-nowrap">
+                  <ClipboardCheck size={14} /> Stock take
+                </button>
+                <button onClick={() => setTransferring(true)} className="sup-btn-ghost flex-1 sm:flex-none justify-center whitespace-nowrap">
+                  <ArrowRightLeft size={14} /> Transfer
+                </button>
+                <button onClick={() => setReceiving(true)} className="sup-btn flex-1 sm:flex-none justify-center whitespace-nowrap">
+                  <PackagePlus size={14} /> Receive
+                </button>
+              </div>
+            )}
+          </div>
+        }
       />
 
       {/* ── The stockroom dashboard (Pro) ───────────────────────────────

@@ -3651,7 +3651,7 @@ const App: React.FC<AppProps> = ({ initialAuthView = 'landing' }) => {
             With min-w-0 the item shrinks to the viewport and clip does its
             job. Wide content must then scroll in its OWN container — see the
             `.table-scroll` / `overflow-x-auto` wrappers on list pages. */}
-        <main className={`relative flex-1 min-w-0 transition-all duration-500 overflow-x-clip mt-16 ml-0 ${isDesktopCollapsed ? 'md:ml-20' : 'md:ml-64'}`}>
+        <main className={`relative flex-1 min-w-0 transition-all duration-500 overflow-x-clip mt-16 ml-0 pb-16 ${isDesktopCollapsed ? 'md:ml-20' : 'md:ml-64'}`}>
           {/* AMBER ALERT — rides above every page while any patient is still in
               emergency triage, and removes itself once the last one is
               stabilised. Inside <main> so it doesn't cover the nav, sticky so

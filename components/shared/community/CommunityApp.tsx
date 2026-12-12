@@ -302,6 +302,10 @@ const CommunityApp: React.FC<Props> = ({
           <div className="hidden lg:flex flex-1 max-w-sm items-center gap-2 rounded-full border border-slate-200 dark:border-zinc-800 bg-white dark:bg-[#1A1814] px-3.5 py-2 text-[12.5px] font-semibold text-slate-400">
             <Search size={14} /> Search posts, people, topics
           </div>
+          {/* The rail (and its wordmark) is desktop-only, so on a phone the logo lives here. */}
+          <div className="md:hidden shrink-0">
+            <CommunityWordmark className="w-[128px] h-auto text-[#12312A] dark:text-zinc-100" />
+          </div>
           <span className="flex-1" />
 
           <button className="relative grid h-9 w-9 place-items-center rounded-xl text-slate-500 hover:bg-white dark:hover:bg-zinc-900">
@@ -342,7 +346,7 @@ const CommunityApp: React.FC<Props> = ({
         {/* Four columns counting the fixed rail: nav · feed · marketplace ·
             discovery. They shed in order of what each is carrying — discovery
             first, then the marketplace. The feed never goes. */}
-        <div className="grid items-start gap-4 min-[1120px]:gap-[18px] px-4 sm:px-5 pt-5 pb-16 max-w-[1520px]
+        <div className="grid items-start gap-4 min-[1120px]:gap-[18px] px-4 sm:px-5 pt-5 pb-20 max-w-[1520px]
                         grid-cols-1
                         min-[1120px]:grid-cols-[minmax(0,1fr)_288px]
                         min-[1400px]:grid-cols-[minmax(0,1fr)_288px_268px]">

@@ -66,7 +66,9 @@ const splitDataUrl = (dataUrl: string): { data: string; mimeType: string } | nul
 // VisitWizard/EmergencyTriagePanel footers, the client portal's mobile tab
 // bar) — all land in the ~56-64px range plus the phone's home-indicator inset.
 // max() covers the no-safe-area desktop bars; calc() covers notched phones.
-const BOTTOM_CLEARANCE = 'max(5.5rem, calc(4.5rem + env(safe-area-inset-bottom)))';
+// Right in the corner, touching the bottom edge (user, 2026-12-12). The page scrolls with bottom padding
+// (see <main> in App.tsx) so nothing is ever stuck underneath the button.
+const BOTTOM_CLEARANCE = 'env(safe-area-inset-bottom, 0px)';
 
 /**
  * App-wide Ask-AI assistant: a bottom-right floating button that opens a
@@ -298,7 +300,7 @@ const GlobalAIAssistant: React.FC<{
         onClick={() => setOpen(true)}
         title="Ask AI"
         style={{ bottom: BOTTOM_CLEARANCE }}
-        className="fixed right-4 sm:right-6 z-[900] flex items-center gap-2 px-4 py-3 rounded-2xl bg-gradient-to-br from-indigo-600 to-violet-600 text-white shadow-2xl hover:shadow-indigo-500/40 hover:scale-105 active:scale-95 transition-all"
+        className="fixed right-4 sm:right-6 z-[900] flex items-center gap-2 px-4 py-3 rounded-t-2xl rounded-b-none bg-gradient-to-br from-indigo-600 to-violet-600 text-white shadow-2xl hover:shadow-indigo-500/40 transition-all"
       >
         <Sparkles size={18} /> <span className="text-[10px] font-black uppercase tracking-widest">Ask AI</span>
       </button>
