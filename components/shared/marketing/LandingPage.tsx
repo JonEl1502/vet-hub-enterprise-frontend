@@ -784,15 +784,23 @@ const Testimonials: React.FC = () => {
     return () => clearTimeout(t);
   }, [pos, len]);
   const active = ((pos % len) + len) % len;
-  const SLIDE = 64; // % of the container each slide occupies — leaves ~18% peek per side
+  // On a phone the card is WIDER (88% of the width, a small peek either side) so the quote wraps
+  // in fewer lines, and everything inside it is smaller, so it is a short card, not a tall one.
+  const [narrow, setNarrow] = useState(() => typeof window !== 'undefined' && window.innerWidth < 640);
+  useEffect(() => {
+    const on = () => setNarrow(window.innerWidth < 640);
+    window.addEventListener('resize', on);
+    return () => window.removeEventListener('resize', on);
+  }, []);
+  const SLIDE = narrow ? 88 : 64; // % of the container each slide occupies — leaves ~18% peek per side on a desk
   return (
-    <section id="testimonials" className="scroll-mt-24 md:scroll-mt-28 py-24 md:py-32 bg-white">
-      <div className="max-w-[1280px] mx-auto px-6">
+    <section id="testimonials" className="scroll-mt-24 md:scroll-mt-28 py-14 sm:py-24 md:py-32 bg-white">
+      <div className="max-w-[1280px] mx-auto px-4 sm:px-6">
         <SectionHeading
           eyebrow="Customers"
           title={<>Quiet confidence, from clinics,<br />suppliers, pet owners & freelancers.</>}
         />
-        <div className="mt-14 overflow-hidden" onMouseEnter={() => setPaused(true)} onMouseLeave={() => setPaused(false)}>
+        <div className="mt-8 sm:mt-14 overflow-hidden" onMouseEnter={() => setPaused(true)} onMouseLeave={() => setPaused(false)}>
           <div
             className={`flex items-stretch ${instant ? '' : 'transition-transform duration-700'}`}
             style={{ transform: `translateX(calc(50% - ${(pos + 0.5) * SLIDE}%))`, transitionTimingFunction: 'cubic-bezier(0.22, 1, 0.36, 1)' }}
@@ -800,26 +808,26 @@ const Testimonials: React.FC = () => {
             {EXT.map((q, i) => {
               const isActive = i === pos;
               return (
-                <div key={i} className="shrink-0 px-3" style={{ width: `${SLIDE}%` }}>
+                <div key={i} className="shrink-0 px-1.5 sm:px-3" style={{ width: `${SLIDE}%` }}>
                   <figure
                     onClick={() => !isActive && setPos(i)}
-                    className={`h-full bg-[#f6f7f8] rounded-[1.25rem] p-8 flex flex-col transition-all duration-700 ${isActive ? 'opacity-100 scale-100' : 'opacity-40 scale-[0.93] cursor-pointer hover:opacity-70'}`}
+                    className={`h-full bg-[#f6f7f8] rounded-2xl sm:rounded-[1.25rem] p-4 sm:p-8 flex flex-col transition-all duration-700 ${isActive ? 'opacity-100 scale-100' : 'opacity-40 scale-[0.93] cursor-pointer hover:opacity-70'}`}
                   >
-                    <div className="flex items-center gap-0.5 text-amber-400 mb-5">
-                      {[1,2,3,4,5].map(st => <Star key={st} size={14} fill="currentColor" />)}
+                    <div className="flex items-center gap-0.5 text-amber-400 mb-2.5 sm:mb-5">
+                      {[1,2,3,4,5].map(st => <Star key={st} size={narrow ? 12 : 14} fill="currentColor" />)}
                     </div>
-                    <blockquote className="text-[#144E35] text-[17px] leading-relaxed font-medium flex-1">
+                    <blockquote className="text-[#144E35] text-[14px] sm:text-[17px] leading-snug sm:leading-relaxed font-medium flex-1">
                       &ldquo;{q.quote}&rdquo;
                     </blockquote>
-                    <figcaption className="mt-6 pt-6 border-t border-[#ebecef]">
-                      <p className="font-black text-[#144E35] text-[13px] tracking-tight">{q.role}</p>
+                    <figcaption className="mt-3 pt-3 sm:mt-6 sm:pt-6 border-t border-[#ebecef]">
+                      <p className="font-black text-[#144E35] text-[12px] sm:text-[13px] tracking-tight">{q.role}</p>
                     </figcaption>
                   </figure>
                 </div>
               );
             })}
           </div>
-          <div className="mt-8 flex items-center justify-center gap-2">
+          <div className="mt-5 sm:mt-8 flex items-center justify-center gap-2">
             {quotes.map((_, i) => (
               <button key={i} onClick={() => setPos(len + i)} aria-label={`Testimonial ${i + 1}`}
                 className={`h-2 rounded-full transition-all duration-500 ${i === active ? 'w-6 bg-[#144E35]' : 'w-2 bg-[#d6d9de] hover:bg-[#144E35]/40'}`} />
