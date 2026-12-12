@@ -124,6 +124,8 @@ const SupplierSidebar: React.FC<SupplierSidebarProps> = ({
     // page itself keeps the rule: a subscription (view:community / Community Access) reads it for good,
     // anyone else is shown it for 15 seconds, then sent back to work.
     { id: 'community', label: 'Community', icon: MessageCircle },
+    // Staff (cashier, sales, driver) see their OWN takings; owners and managers have the dashboard and analytics.
+    ...(!( !(user as any)?.supplierRole || ['OWNER', 'MANAGER'].includes(String((user as any).supplierRole)) ) ? [{ id: 'supplier-my-sales', label: 'My sales', icon: Receipt }] : []),
     { id: 'supplier-products', label: 'Products', icon: Package },
     // 322 — the public shop page. Owner and managers only: it edits what the
     // public sees, and the settings API refuses anyone else.

@@ -33,6 +33,7 @@ import SupplierProductFormPage from './components/supplier/products/SupplierProd
 import SupplierOrdersView from './components/supplier/orders/SupplierOrdersView';
 import SupplierAnalyticsView from './components/supplier/analytics/SupplierAnalyticsView';
 import SupplierTransactions from './components/supplier/analytics/SupplierTransactions';
+import SupplierMySalesView from './components/supplier/pos/SupplierMySalesView';
 import SupplierOrderDetailView from './components/supplier/orders/SupplierOrderDetailView';
 import SupplierBranchesView from './components/supplier/branches/SupplierBranchesView';
 import SupplierEmployeeListView from './components/supplier/employees/SupplierEmployeeListView';
@@ -305,7 +306,7 @@ const App: React.FC<AppProps> = ({ initialAuthView = 'landing' }) => {
     'finance', 'transactions', 'staff', 'suppliers', 'purchase-orders', 'payables',
     'billing', 'referrals', 'settings', 'import-data', 'broadcasts', 'community', 'supplier-dashboard',
     'supplier-products', 'supplier-orders', 'supplier-branches',
-    'supplier-staff', 'supplier-management', 'supplier-import', 'supplier-shop', 'shop-page',
+    'supplier-staff', 'supplier-management', 'supplier-import', 'supplier-shop', 'shop-page', 'supplier-my-sales',
   ]);
   const VIEW_STORAGE_KEY = 'vethub_active_view';
   const VIEW_URL_PREFIX = '/app/';
@@ -343,7 +344,7 @@ const App: React.FC<AppProps> = ({ initialAuthView = 'landing' }) => {
     'supplier-management', 'supplier-branches', 'supplier-employees', 'supplier-employee-profile', 'supplier-billing', 'supplier-settings'];
   const loginLandingView = (u: typeof user) => {
     if (!u) return 'dashboard';
-    if (u.role === UserRole.SUPPLIER) return supplierStaffOnly(u) ? 'supplier-inventory' : 'supplier-dashboard';
+    if (u.role === UserRole.SUPPLIER) return supplierStaffOnly(u) ? 'supplier-my-sales' : 'supplier-dashboard';
     const perms = u.customPermissions ?? [];
     const hasFullAccess = FULL_ACCESS_ROLES.includes(u.role as UserRole);
     const canViewDashboard = hasFullAccess || perms.includes(Permission.VIEW_DASHBOARD)
@@ -367,7 +368,7 @@ const App: React.FC<AppProps> = ({ initialAuthView = 'landing' }) => {
       if (urlView && (urlView.startsWith('supplier-') || urlView === 'community') && !(supplierStaffOnly(user) && STAFF_BLOCKED_VIEWS.includes(urlView))) return urlView;
       const saved = localStorage.getItem(VIEW_STORAGE_KEY);
       if (saved && saved.startsWith('supplier-') && PERSIST_VIEWS.has(saved) && !(supplierStaffOnly(user) && STAFF_BLOCKED_VIEWS.includes(saved))) return saved;
-      return supplierStaffOnly(user) ? 'supplier-inventory' : 'supplier-dashboard';
+      return supplierStaffOnly(user) ? 'supplier-my-sales' : 'supplier-dashboard';
     }
     const perms = user.customPermissions ?? [];
     const hasFullAccess = FULL_ACCESS_ROLES.includes(user.role as UserRole);
@@ -2422,7 +2423,7 @@ const App: React.FC<AppProps> = ({ initialAuthView = 'landing' }) => {
 
     if (user?.role === UserRole.SUPPLIER || (isSupplierView && canRenderSupplierView)) {
       switch (activeView) {
-        case 'supplier-dashboard': return supplierStaffOnly(user) ? <SupplierInventoryView setView={navigateTo} canManage={false} /> : <SupplierDashboard setView={navigateTo} />;
+        case 'supplier-dashboard': return supplierStaffOnly(user) ? <SupplierMySalesView /> : <SupplierDashboard setView={navigateTo} />;
         case 'supplier-profile':
           return <SupplierProfileManagement
             supplier={{
@@ -2474,6 +2475,7 @@ const App: React.FC<AppProps> = ({ initialAuthView = 'landing' }) => {
         /* 298 — the Analytics tab had been in the rail with nothing behind it. */
         case 'supplier-analytics': return <SupplierAnalyticsView setView={navigateTo} />;
         case 'supplier-transactions': return <SupplierTransactions />;
+        case 'supplier-my-sales': return <SupplierMySalesView />;
         // ⚠️ MUST live in THIS switch. A SUPPLIER-role user never reaches the
         // main switch below — this branch returns first and falls back to the
         // dashboard, so a case added there renders nothing for a supplier while

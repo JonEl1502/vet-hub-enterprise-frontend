@@ -146,7 +146,21 @@ export interface PosTotals {
   days: { day: string; total: number; count: number }[];
 }
 
+export interface MySalesReport {
+  from: string; to: string; maxDays: number | null; currency: string;
+  summary: { count: number; voided: number; total: number; units: number; average: number; byMethod: Record<string, number> };
+  days: { day: string; count: number; total: number; voided: number }[];
+  sales: { id: string; saleNumber: string; status: string; total: number; currency: string; customerName: string | null; itemCount: number; items: string[]; methods: string[]; branch: string | null; createdAt: string }[];
+}
+
 export const supplierPosAPI = {
+  /** My own sales by day. A cashier can look back 14 days at most (the server enforces it). */
+  mySales: async (params: { from?: string; to?: string }, options?: RequestOptions): Promise<ApiResponse<MySalesReport>> => {
+    const tz = Intl.DateTimeFormat().resolvedOptions().timeZone || 'Africa/Nairobi';
+    const qs = new URLSearchParams({ tz, ...(params.from ? { from: params.from } : {}), ...(params.to ? { to: params.to } : {}) }).toString();
+    return get(`/supplier-pos/my-sales?${qs}`, { cache: false, ...options });
+  },
+
   /**
    * Who is on the till, and where they may sell. The FIRST call the POS makes —
    * it settles the branch before anything asks for a catalogue.

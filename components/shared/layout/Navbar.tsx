@@ -395,6 +395,7 @@ const Navbar: React.FC<NavbarProps> = ({
       'supplier-import': 'Import Products',
       'supplier-analytics': 'Business intelligence',
       'supplier-transactions': 'All transactions',
+      'supplier-my-sales': 'My sales',
       'supplier-management': 'Account',
       'supplier-settings': 'Account',
       'supplier-branches': 'Branches',
