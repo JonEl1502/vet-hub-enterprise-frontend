@@ -16,7 +16,7 @@ const ClinicLogo: React.FC<ClinicLogoProps> = ({ logo, className = '', fallback 
       <img
         src={logo}
         alt="Clinic logo"
-        className={`object-cover w-full h-full ${className}`}
+        className={`object-contain w-full h-full ${className}`}
         onError={() => setFailed(true)}
       />
     );

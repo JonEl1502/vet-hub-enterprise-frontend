@@ -46,7 +46,7 @@ export const SiteNav: React.FC<{
             className="w-8 h-8 rounded-full overflow-hidden flex items-center justify-center text-[14px] font-bold shrink-0"
             style={isImg(shop.logoUrl) ? { border: '1px solid #e2e8f0' } : { background: accent, color: '#fff' }}
           >
-            {isImg(shop.logoUrl) ? <img src={shop.logoUrl!} alt="" className="w-full h-full object-cover" /> : (shop.logoUrl || shop.name.charAt(0))}
+            {isImg(shop.logoUrl) ? <img src={shop.logoUrl!} alt="" className="w-full h-full object-contain bg-white p-0.5" /> : (shop.logoUrl || shop.name.charAt(0))}
           </span>
           <span className="text-[15px] font-semibold truncate max-w-[12rem] sm:max-w-none">{shop.name}</span>
         </button>

@@ -226,14 +226,14 @@ const Sidebar: React.FC<SidebarProps> = ({
         {/* Brand + active entity chip — supplier portal substitutes the
             supplier's logo + name; everything else falls back to clinic. */}
         <div className="p-5 flex items-center gap-3 border-b border-seafoam/10 dark:border-zinc-800 h-20 shrink-0">
-          <div className="relative w-8 h-8 rounded-full bg-white dark:bg-zinc-900 flex items-center justify-center text-lg shadow-lg shrink-0">
-            <div className="w-full h-full rounded-full overflow-hidden flex items-center justify-center">
+          <div className="relative w-11 h-11 rounded-xl bg-white dark:bg-zinc-100 border border-slate-200/80 dark:border-zinc-700 flex items-center justify-center text-lg shadow-md shrink-0">
+            <div className="w-full h-full rounded-xl overflow-hidden flex items-center justify-center p-0.5">
               {isSupplierBranding && activeSupplier?.logoUrl ? (
                 isImageSrc(activeSupplier.logoUrl) ? (
                   <img
                     src={activeSupplier.logoUrl}
                     alt={activeSupplier.name}
-                    className="w-full h-full object-cover"
+                    className="w-full h-full object-contain"
                     onError={e => { (e.target as HTMLImageElement).style.display = 'none'; }}
                   />
                 ) : (

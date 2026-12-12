@@ -19,7 +19,7 @@ const ClinicLogo: React.FC<{ logo: string | null }> = ({ logo }) => {
   return (
     <div className="w-10 h-10 rounded-xl overflow-hidden flex items-center justify-center shrink-0 text-lg" style={{ background: 'var(--cp-accent-soft)' }}>
       {isEmoji ? logo
-        : isUrl && !failed ? <img src={logo!} alt="" className="w-full h-full object-cover" onError={() => setFailed(true)} />
+        : isUrl && !failed ? <img src={logo!} alt="" className="w-full h-full object-contain bg-white p-0.5" onError={() => setFailed(true)} />
         : <Building2 className="w-4 h-4 cp-accent-text" />}
     </div>
   );

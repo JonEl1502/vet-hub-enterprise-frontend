@@ -60,7 +60,7 @@ const Logo: React.FC<{ shop: PublicShop; accent: string; className?: string; rou
     className={`${className} ${round ? 'rounded-full' : 'rounded-2xl'} shrink-0 overflow-hidden flex items-center justify-center text-[20px] font-bold`}
     style={isImg(shop.logoUrl) ? { background: '#fff', border: '1px solid #e2e8f0' } : { background: accent, color: '#fff' }}
   >
-    {isImg(shop.logoUrl) ? <img src={shop.logoUrl!} alt="" className="w-full h-full object-cover" /> : <span>{shop.logoUrl || initials(shop.name)}</span>}
+    {isImg(shop.logoUrl) ? <img src={shop.logoUrl!} alt="" className="w-full h-full object-contain p-0.5" /> : <span>{shop.logoUrl || initials(shop.name)}</span>}
   </div>
 );
 

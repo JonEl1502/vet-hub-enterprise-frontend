@@ -102,7 +102,7 @@ const PosTillSlip: React.FC<Props> = ({ id, sale, currency, shop, branch, cashie
               style={showImage ? { border: '1px solid #e2e8f0' } : { background: accent, color: '#fff' }}
             >
               {showImage ? (
-                <img src={shop.logoUrl!} alt="" crossOrigin="anonymous" className="w-full h-full object-cover" onError={() => setLogoBroken(true)} />
+                <img src={shop.logoUrl!} alt="" crossOrigin="anonymous" className="w-full h-full object-contain" onError={() => setLogoBroken(true)} />
               ) : (
                 <span>{(!isImage(shop.logoUrl) && shop.logoUrl) || (shop.name || '?').trim().charAt(0).toUpperCase()}</span>
               )}
