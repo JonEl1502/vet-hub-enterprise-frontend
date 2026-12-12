@@ -3192,8 +3192,8 @@ const App: React.FC<AppProps> = ({ initialAuthView = 'landing' }) => {
               price: 49,
               yearlyPrice: 490,
               billingCycle: 'MONTHLY',
-              features: ['Up to 500 patients', 'Basic analytics', 'Email support'],
-              limits: { patients: 500, staff: 5, storageGb: 10 },
+              features: ['Up to 3 staff', 'Basic analytics', 'Email support'],
+              limits: { patients: -1, staff: 3, storageGb: 10 },
               isActive: true
             },
             {
@@ -3203,7 +3203,7 @@ const App: React.FC<AppProps> = ({ initialAuthView = 'landing' }) => {
               price: 99,
               yearlyPrice: 990,
               billingCycle: 'MONTHLY',
-              features: ['Unlimited patients', 'Advanced analytics', 'Priority support'],
+              features: ['Up to 20 staff', 'Advanced analytics', 'Priority support'],
               limits: { patients: -1, staff: 20, storageGb: 100 },
               isActive: true,
               isPopular: true

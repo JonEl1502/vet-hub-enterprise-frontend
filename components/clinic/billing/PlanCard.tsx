@@ -441,10 +441,9 @@ export const PlanCard: React.FC<PlanCardProps> = ({ pkg, localCurrency, isCurren
       </div>
 
       {/* Limits */}
-      <div className="grid grid-cols-3 gap-2 text-center">
+      <div className="grid grid-cols-2 gap-2 text-center">
         {[
-          // Clients and patients are never limited (2026-11-19); plans differ by features and staff.
-          { label: 'Patients', value: '∞' },
+          // Clients and patients are never limited and not mentioned (user, 2026-12-12); plans differ by features and staff.
           { label: 'Staff', value: pkg.maxStaff >= 9999 ? '∞' : pkg.maxStaff.toLocaleString() },
           // Same unlimited sentinel as the two above it, which storage was
           // missing — Enterprise advertised "999999GB", a number that reads as

@@ -3,6 +3,7 @@ import { motion } from 'framer-motion';
 import { Check, ArrowLeft, Loader2 } from 'lucide-react';
 import { subscriptionPackagesAPI, type SubscriptionPackagePlan } from '../../../services/modules/subscriptionPackages.api';
 import LoadingSpinner from '../common/LoadingSpinner';
+import { planHighlights } from '../../../services/entitlements';
 
 interface PricingPageProps {
   onBack: () => void;
@@ -27,11 +28,23 @@ const formatPrice = (amount: number, currency: string) => {
 // the marketing card and only show human-readable bullet copy.
 const displayFeatures = (features: string[] = []) => features.filter(f => !f.includes(':'));
 
+// Patients and clients are never limited, so the card says nothing about them: the only number is staff.
+// The rest is the plan's ACTUAL feature list (from its entitlement keys), shortened with an expander.
+const staffLine = (max: number) => (max >= 9999 || max <= 0 ? 'Unlimited staff' : `Up to ${max} staff`);
+const branchLine = (max?: number) => ((max ?? 0) >= 9999 ? 'Unlimited branches' : (max ?? 0) > 0 ? `Up to ${max} branches` : null);
+const planBullets = (p: SubscriptionPackagePlan): string[] => {
+  const hl = planHighlights(p.featureKeys, 'CLINIC');
+  const rest = hl === null ? ['Every module included'] : hl.length ? hl : displayFeatures(p.features).filter((f) => !/patient|client|staff/i.test(f));
+  return [staffLine(p.maxStaff), ...(branchLine(p.maxBranches) ? [branchLine(p.maxBranches)!] : []), ...rest];
+};
+const SHOWN = 5;
+
 export default function PricingPage({ onBack, onRegister }: PricingPageProps) {
   const [packages, setPackages] = useState<SubscriptionPackagePlan[]>([]);
   const [currentPackageId, setCurrentPackageId] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [open, setOpen] = useState<Record<string, boolean>>({});
 
   useEffect(() => {
     let cancelled = false;
@@ -112,7 +125,9 @@ export default function PricingPage({ onBack, onRegister }: PricingPageProps) {
             {packages.map((p, i) => {
               const popular = p.id === popularId;
               const isCurrent = currentPackageId != null && p.id === currentPackageId;
-              const features = displayFeatures(p.features);
+              const features = planBullets(p);
+              const expanded = !!open[String(p.id)];
+              const shown = expanded ? features : features.slice(0, SHOWN);
               return (
                 <motion.div
                   key={p.id}
@@ -142,13 +157,22 @@ export default function PricingPage({ onBack, onRegister }: PricingPageProps) {
                     <span className={`text-sm ml-1 ${popular ? 'text-white/50' : 'text-slate-400'}`}>/mo</span>
                   </div>
                   <ul className="space-y-4 mb-8">
-                    {features.map((f, j) => (
+                    {shown.map((f, j) => (
                       <li key={j} className={`flex items-center gap-3 text-sm ${popular ? 'text-white/80' : 'text-slate-600'}`}>
                         <Check size={16} className="text-[#1C7A5B] shrink-0" />
                         {f}
                       </li>
                     ))}
                   </ul>
+                  {features.length > SHOWN && (
+                    <button
+                      type="button"
+                      onClick={() => setOpen((o) => ({ ...o, [String(p.id)]: !expanded }))}
+                      className={`-mt-4 mb-6 text-xs font-bold ${popular ? 'text-white/70 hover:text-white' : 'text-[#1C7A5B] hover:underline'}`}
+                    >
+                      {expanded ? 'Show fewer features' : `+${features.length - SHOWN} more features`}
+                    </button>
+                  )}
                   <button
                     onClick={onRegister}
                     disabled={isCurrent}
