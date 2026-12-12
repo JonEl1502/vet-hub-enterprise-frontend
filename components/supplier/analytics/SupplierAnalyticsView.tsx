@@ -77,9 +77,30 @@ const Panel: React.FC<{
 const SupplierAnalyticsView: React.FC<{ setView?: (v: string) => void }> = ({ setView }) => {
   const { user } = useAuth();
   const { activeBranchIds } = useSupplierBranch();
-  const [days, setDays] = useState<string>('30');
-  /** A custom range from the date picker; beats the presets while set. */
-  const [custom, setCustom] = useState<DateRange | null>(null);
+  /**
+   * ONE range drives everything. The 7/30/90-day/12-month buttons just set it, so the date picker always shows
+   * the dates being reported on. Opens on this month: the 1st to today (user, 2026-12-12).
+   */
+  const [range, setRange] = useState<DateRange>(() => {
+    const end = new Date(); end.setHours(23, 59, 59, 999);
+    const start = new Date(end.getFullYear(), end.getMonth(), 1);
+    return { start, end };
+  });
+  const presetRange = (n: string): DateRange => {
+    const end = new Date(); end.setHours(23, 59, 59, 999);
+    const start = new Date(end);
+    if (n === '365') { start.setFullYear(start.getFullYear() - 1); start.setDate(start.getDate() + 1); } else start.setDate(start.getDate() - (Number(n) - 1));
+    start.setHours(0, 0, 0, 0);
+    return { start, end };
+  };
+  const activePreset = (() => {
+    if (!range.start || !range.end) return null;
+    const today = new Date(); today.setHours(0, 0, 0, 0);
+    const e = new Date(range.end); e.setHours(0, 0, 0, 0);
+    if (e.getTime() !== today.getTime()) return null;
+    const st = new Date(range.start); st.setHours(0, 0, 0, 0);
+    return RANGES.find((x) => { const p = presetRange(x.id).start!; return p.getTime() === st.getTime(); })?.id ?? null;
+  })();
   const [data, setData] = useState<SupplierBiReport | null>(null);
   const [loading, setLoading] = useState(true);
   const [locked, setLocked] = useState(false);
@@ -100,13 +121,9 @@ const SupplierAnalyticsView: React.FC<{ setView?: (v: string) => void }> = ({ se
 
   const load = useCallback(async () => {
     setLoading(true);
-    let to = new Date();
-    let from = new Date(to.getTime() - Number(days) * DAY);
-    if (custom?.start) {
-      from = new Date(custom.start); from.setHours(0, 0, 0, 0);
-      to = custom.end ? new Date(custom.end) : new Date(custom.start);
-      to.setHours(23, 59, 59, 999);
-    }
+    const from = new Date(range.start!); from.setHours(0, 0, 0, 0);
+    const to = range.end ? new Date(range.end) : new Date(range.start!);
+    to.setHours(23, 59, 59, 999);
     const r = await supplierBiAPI.report({
       from: from.toISOString(),
       to: to.toISOString(),
@@ -118,7 +135,7 @@ const SupplierAnalyticsView: React.FC<{ setView?: (v: string) => void }> = ({ se
     setLocked(false);
     if (r.success && r.data) setData(r.data);
     setLoading(false);
-  }, [days, custom, activeBranchIds]);
+  }, [range, activeBranchIds]);
 
   useEffect(() => { load(); }, [load]);
 
@@ -182,14 +199,14 @@ const SupplierAnalyticsView: React.FC<{ setView?: (v: string) => void }> = ({ se
           </p>
         </div>
         <div className="flex items-center gap-2 flex-wrap">
-          <DateRangePicker value={custom} onChange={setCustom} />
+          <DateRangePicker value={range} onChange={(v) => v?.start && setRange(v)} />
           <div className="inline-flex bg-slate-100 dark:bg-zinc-900 p-1 rounded-xl border border-slate-200 dark:border-zinc-800">
             {RANGES.map((r) => (
               <button
                 key={r.id}
-                onClick={() => { setCustom(null); setDays(r.id); }}
+                onClick={() => setRange(presetRange(r.id))}
                 className={`px-3 py-1.5 rounded-lg text-[9px] font-black uppercase tracking-widest transition-all ${
-                  !custom && days === r.id
+                  activePreset === r.id
                     ? 'bg-white dark:bg-zinc-800 text-pine dark:text-zinc-100 shadow-sm'
                     : 'text-slate-400'
                 }`}

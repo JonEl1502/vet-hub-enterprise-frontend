@@ -341,12 +341,13 @@ const SupplierDashboard: React.FC<SupplierDashboardProps> = ({ setView }) => {
   };
 
   // Filtered orders by active branches + date range
-  // Everything on this page follows the date picker. It opens on the last 30 days (the platform
+  // Everything on this page follows the date picker. It opens on today (the platform
   // admin's view keeps its all-time default).
   useEffect(() => {
     if (isAdmin) return;
     const end = new Date(); end.setHours(23, 59, 59, 999);
-    const start = new Date(); start.setDate(start.getDate() - 29); start.setHours(0, 0, 0, 0);
+    // Always opens on TODAY (user, 2026-12-12); the picker widens it.
+    const start = new Date(); start.setHours(0, 0, 0, 0);
     setDateRange((cur) => cur ?? { start, end });
   }, [isAdmin]);
   const rangeKey = `${dateRange?.start?.getTime() ?? ''}-${dateRange?.end?.getTime() ?? ''}`;
