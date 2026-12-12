@@ -164,13 +164,13 @@ export const clinicShopAPI = {
 
 export interface ShopOrder {
   id: string; orderNumber: string; customerName: string; customerPhone: string | null; note: string | null;
-  total: number; currency: string; fulfilmentStatus: 'PENDING' | 'FULFILLED' | 'CANCELLED'; paymentStatus: 'UNPAID' | 'PAID';
+  total: number; currency: string; channel?: string; fulfilmentStatus: 'PENDING' | 'FULFILLED' | 'CANCELLED'; paymentStatus: 'UNPAID' | 'PAID';
   fulfilledAt: string | null; paidAt: string | null; createdAt: string; branchId: string | null;
   items: { id: string; name: string; sku: string | null; quantity: number; unitPrice: number; lineTotal: number }[];
 }
 
 export interface SupplierTransaction {
-  key: string; id: string; source: 'TILL' | 'SHOP' | 'CLINIC'; reference: string; date: string; customer: string; phone?: string | null;
+  key: string; id: string; source: 'TILL' | 'SHOP' | 'CLINIC'; channel?: string; reference: string; date: string; customer: string; phone?: string | null;
   branch: string | null; items: number; total: number; currency: string;
   fulfilment: 'PENDING' | 'FULFILLED' | 'CANCELLED' | 'VOIDED'; payment: 'UNPAID' | 'PAID' | 'VOID'; method?: string | null; status?: string;
   lines?: { name: string; quantity: number; lineTotal: number }[];

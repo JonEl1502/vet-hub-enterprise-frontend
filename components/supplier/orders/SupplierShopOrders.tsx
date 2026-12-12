@@ -63,7 +63,7 @@ const SupplierShopOrders: React.FC<{ currency?: string }> = ({ currency = 'KES' 
             <div key={o.id} className="rounded-2xl border border-slate-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-4">
               <div className="flex flex-wrap items-start justify-between gap-2">
                 <div className="min-w-0">
-                  <p className="text-[13px] font-black text-pine dark:text-zinc-100">{o.orderNumber} · {o.customerName}</p>
+                  <p className="text-[13px] font-black text-pine dark:text-zinc-100">{o.orderNumber} · {o.customerName} <span className="ml-1 px-1.5 py-0.5 rounded-md text-[9px] font-black uppercase bg-violet-100 text-violet-700">{o.channel === 'WEBSITE' ? 'Own website' : 'VetHubCore shop'}</span></p>
                   <p className="text-[11px] text-slate-400 flex items-center gap-2">
                     {new Date(o.createdAt).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' })}
                     {o.customerPhone && <a href={`tel:${o.customerPhone}`} className="inline-flex items-center gap-1 text-seafoam"><Phone size={10} />{o.customerPhone}</a>}

@@ -9,7 +9,7 @@ import LoadingSpinner from '../../shared/common/LoadingSpinner';
 
 const SOURCES = [
   { id: 'ALL', label: 'All' },
-  { id: 'SHOP', label: 'Shop page orders' },
+  { id: 'SHOP', label: 'Shop & website orders' },
   { id: 'TILL', label: 'Till (POS)' },
   { id: 'CLINIC', label: 'Clinic orders' },
 ] as const;
@@ -19,7 +19,7 @@ const SRC_BADGE: Record<string, string> = {
   TILL: 'bg-emerald-100 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300',
   CLINIC: 'bg-sky-100 text-sky-700 dark:bg-sky-500/15 dark:text-sky-300',
 };
-const SRC_LABEL: Record<string, string> = { SHOP: 'Shop page', TILL: 'Till', CLINIC: 'Clinic order' };
+const SRC_LABEL: Record<string, string> = { SHOP: 'VetHubCore shop', WEBSITE: 'Own website', TILL: 'Till', CLINIC: 'Clinic order' };
 
 /** Every sale in one list: till, shop-page orders and clinic orders, filterable by where it came from. */
 const SupplierTransactions: React.FC = () => {
@@ -104,7 +104,7 @@ const SupplierTransactions: React.FC = () => {
                   <span className="text-[12px] text-slate-500 tabular-nums">{new Date(r.date).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: '2-digit' })}<span className="text-slate-300"> · {new Date(r.date).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span></span>
                   <span className="text-[12px] font-mono font-bold text-pine dark:text-zinc-100 truncate">{r.reference}</span>
                   <span className="min-w-0 text-[13px] font-semibold truncate">{r.customer}{r.branch ? <span className="text-slate-400 font-normal"> · {r.branch}</span> : null}</span>
-                  <span><span className={`px-2 py-0.5 rounded-md text-[9px] font-black uppercase tracking-wider ${SRC_BADGE[r.source]}`}>{SRC_LABEL[r.source]}</span></span>
+                  <span><span className={`px-2 py-0.5 rounded-md text-[9px] font-black uppercase tracking-wider ${SRC_BADGE[r.source]}`}>{SRC_LABEL[r.channel === 'WEBSITE' ? 'WEBSITE' : r.source]}</span></span>
                   <span className="text-right text-[12px] text-slate-500 tabular-nums">{r.items}</span>
                   <span className="text-right text-[13px] font-black tabular-nums">{money(r.total)}</span>
                 </div>
