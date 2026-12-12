@@ -74,7 +74,8 @@ const PanelHead: React.FC<{ icon: React.ElementType; tone: string; title: string
     </div>
   );
 const CARD = 'bg-white dark:bg-zinc-900 border border-slate-200/80 dark:border-zinc-800 rounded-3xl p-5 shadow-sm';
-const ringDot = (color: string) => ({ r: 3.5, fill: '#fff', stroke: color, strokeWidth: 2 });
+// Rings only while the series is sparse; 90 days of rings is a solid bar.
+const ringDot = (color: string, n = 0): any => (n > 31 ? false : { r: 3.5, fill: '#fff', stroke: color, strokeWidth: 2 });
 const activeRing = (color: string) => ({ r: 6, fill: color, stroke: '#fff', strokeWidth: 2 });
 const GradDefs: React.FC<{ id: string; colors: Record<string, string> }> = ({ id, colors }) => (
   <defs>
@@ -684,9 +685,9 @@ const ReportsAnalyticsView: React.FC<Props> = ({ clinicId, onNavigate }) => {
                     <XAxis dataKey="label" {...axisProps} minTickGap={24} />
                     <YAxis {...axisProps} tickFormatter={moneyShort} width={44} />
                     <Tooltip {...tooltipStyle} labelFormatter={cmpTooltipLabel} />
-                    <Area type="monotone" dataKey="revenue" name="Revenue" stroke={C.green} strokeWidth={3} fill="url(#perf-revenue)" dot={ringDot(C.green)} activeDot={activeRing(C.green)} />
-                    <Area type="monotone" dataKey="expenses" name="Expenses" stroke={C.red} strokeWidth={3} fill="url(#perf-expenses)" dot={ringDot(C.red)} activeDot={activeRing(C.red)} />
-                    <Area type="monotone" dataKey="netProfit" name="Profit" stroke={C.purple} strokeWidth={3} fill="url(#perf-netProfit)" dot={ringDot(C.purple)} activeDot={activeRing(C.purple)} />
+                    <Area type="monotone" dataKey="revenue" name="Revenue" stroke={C.green} strokeWidth={3} fill="url(#perf-revenue)" dot={ringDot(C.green, perfData.length)} activeDot={activeRing(C.green)} />
+                    <Area type="monotone" dataKey="expenses" name="Expenses" stroke={C.red} strokeWidth={3} fill="url(#perf-expenses)" dot={ringDot(C.red, perfData.length)} activeDot={activeRing(C.red)} />
+                    <Area type="monotone" dataKey="netProfit" name="Profit" stroke={C.purple} strokeWidth={3} fill="url(#perf-netProfit)" dot={ringDot(C.purple, perfData.length)} activeDot={activeRing(C.purple)} />
                     {/* Comparison window, dashed and thinner so the current
                         period stays the subject of the chart. */}
                     {compareOn && (
@@ -776,9 +777,9 @@ const ReportsAnalyticsView: React.FC<Props> = ({ clinicId, onNavigate }) => {
                       formatter={docMode === 'value' ? tooltipStyle.formatter : ((v: any, n: any) => [String(Math.round(Number(v))), n]) as any}
                       labelFormatter={cmpTooltipLabel}
                     />
-                    <Area type="monotone" dataKey="bills" name="Bills" stroke={C.amber} strokeWidth={3} fill="url(#docs-bills)" dot={ringDot(C.amber)} activeDot={activeRing(C.amber)} />
-                    <Area type="monotone" dataKey="invoices" name="Invoices" stroke={C.sky} strokeWidth={3} fill="url(#docs-invoices)" dot={ringDot(C.sky)} activeDot={activeRing(C.sky)} />
-                    <Area type="monotone" dataKey="receipts" name="Receipts" stroke={C.green} strokeWidth={3} fill="url(#docs-receipts)" dot={ringDot(C.green)} activeDot={activeRing(C.green)} />
+                    <Area type="monotone" dataKey="bills" name="Bills" stroke={C.amber} strokeWidth={3} fill="url(#docs-bills)" dot={ringDot(C.amber, docData.length)} activeDot={activeRing(C.amber)} />
+                    <Area type="monotone" dataKey="invoices" name="Invoices" stroke={C.sky} strokeWidth={3} fill="url(#docs-invoices)" dot={ringDot(C.sky, docData.length)} activeDot={activeRing(C.sky)} />
+                    <Area type="monotone" dataKey="receipts" name="Receipts" stroke={C.green} strokeWidth={3} fill="url(#docs-receipts)" dot={ringDot(C.green, docData.length)} activeDot={activeRing(C.green)} />
                     {compareOn && (
                       <>
                         <Line type="monotone" dataKey="cmpBills" name={`Bills · ${cmpLabel}`} stroke={C.amber} strokeWidth={1.5} strokeDasharray="4 3" dot={false} strokeOpacity={0.55} connectNulls />
@@ -820,7 +821,7 @@ const ReportsAnalyticsView: React.FC<Props> = ({ clinicId, onNavigate }) => {
                     <Tooltip {...tooltipStyle} labelFormatter={cmpTooltipLabel} />
                     <Bar dataKey="revenue" name="Money In" fill={C.green} fillOpacity={0.85} radius={[6, 6, 0, 0]} maxBarSize={10} />
                     <Bar dataKey="out" name="Money Out" fill={C.red} fillOpacity={0.85} radius={[6, 6, 0, 0]} maxBarSize={10} />
-                    <Line type="monotone" dataKey="netProfit" name="Net Cash Flow" stroke={C.purple} strokeWidth={3} dot={ringDot(C.purple)} activeDot={activeRing(C.purple)} />
+                    <Line type="monotone" dataKey="netProfit" name="Net Cash Flow" stroke={C.purple} strokeWidth={3} dot={ringDot(C.purple, cashData.length)} activeDot={activeRing(C.purple)} />
                     {/* Bars are already two series; a third and fourth bar set
                         would be unreadable, so the comparison rides as a single
                         dashed net line. */}
