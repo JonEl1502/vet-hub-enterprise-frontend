@@ -61,6 +61,7 @@ const BASE_CATEGORIES = [
   'Emergency & Critical Care', 'Chemotherapy & Immunosuppressants',
   'Behavioral', 'Urinary', 'Surgical Supplies', 'Diagnostics',
   'Food & Nutrition', 'Grooming', 'Equipment', 'Lab Supplies',
+  'Pet Toys', 'Pet Accessories', 'Feeders & Bowls', 'Animal Restraints',
   'Consumables', 'Other',
 ];
 
