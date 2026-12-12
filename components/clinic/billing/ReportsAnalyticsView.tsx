@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import ContactDialog from '../../shared/common/ContactDialog';
 import toast from 'react-hot-toast';
 import {
-  ResponsiveContainer, LineChart, Line, CartesianGrid, XAxis, YAxis, Tooltip, Brush,
+  ResponsiveContainer, AreaChart, Area, Line, CartesianGrid, XAxis, YAxis, Tooltip, Brush,
   ComposedChart, Bar, PieChart, Pie, Cell,
 } from 'recharts';
 import {
@@ -53,6 +53,40 @@ const rangeFor = (key: RangeKey): { from: Date; to: Date } => {
   return { from: new Date(now.getTime() - (days - 1) * 86_400_000), to: now };
 };
 
+// Supplier-side chart look (SupplierDashboard / SupplierAnalyticsView): icon-badge
+// panel headers, gradient fills, ring markers.
+const PANEL_TONES: Record<string, string> = {
+  green: 'bg-emerald-50 text-emerald-600 dark:bg-emerald-500/10 dark:text-emerald-400',
+  sky: 'bg-sky-50 text-sky-600 dark:bg-sky-500/10 dark:text-sky-400',
+  violet: 'bg-violet-50 text-violet-600 dark:bg-violet-500/10 dark:text-violet-400',
+  amber: 'bg-amber-50 text-amber-600 dark:bg-amber-500/10 dark:text-amber-400',
+  indigo: 'bg-indigo-50 text-indigo-600 dark:bg-indigo-500/10 dark:text-indigo-400',
+};
+const PanelHead: React.FC<{ icon: React.ElementType; tone: string; title: string; subtitle?: string; action?: React.ReactNode }> =
+  ({ icon: Icon, tone, title, subtitle, action }) => (
+    <div className="flex items-center gap-3 mb-3">
+      <span className={`w-9 h-9 rounded-xl grid place-items-center shrink-0 ${PANEL_TONES[tone] || PANEL_TONES.green}`}><Icon size={16} /></span>
+      <div className="min-w-0 flex-1">
+        <h3 className="text-[15px] font-black tracking-tight text-pine dark:text-zinc-100">{title}</h3>
+        {subtitle && <p className="text-[10px] font-bold text-slate-400">{subtitle}</p>}
+      </div>
+      {action}
+    </div>
+  );
+const CARD = 'bg-white dark:bg-zinc-900 border border-slate-200/80 dark:border-zinc-800 rounded-3xl p-5 shadow-sm';
+const ringDot = (color: string) => ({ r: 3.5, fill: '#fff', stroke: color, strokeWidth: 2 });
+const activeRing = (color: string) => ({ r: 6, fill: color, stroke: '#fff', strokeWidth: 2 });
+const GradDefs: React.FC<{ id: string; colors: Record<string, string> }> = ({ id, colors }) => (
+  <defs>
+    {Object.entries(colors).map(([k, c]) => (
+      <linearGradient key={k} id={`${id}-${k}`} x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stopColor={c} stopOpacity={0.28} />
+        <stop offset="100%" stopColor={c} stopOpacity={0.02} />
+      </linearGradient>
+    ))}
+  </defs>
+);
+
 const pctDelta = (cur: number, prev: number): number | null =>
   prev > 0 ? Math.round(((cur - prev) / prev) * 1000) / 10 : null;
 
@@ -84,14 +118,19 @@ const ReportsAnalyticsView: React.FC<Props> = ({ clinicId, onNavigate }) => {
   const [docFlow, setDocFlow] = useState<any>(null);
   const [docFlowPrev, setDocFlowPrev] = useState<any>(null);
   const [docMode, setDocMode] = useState<'value' | 'count'>('value');
-  const [rangeKey] = useState<RangeKey>('this-month');
-  // An explicit pick from the shared DateRangePicker wins over the default
-  // window; clearing it (null) falls back to `rangeKey`.
-  const [customRange, setCustomRange] = useState<DateRange | null>(null);
-  const { from, to } = useMemo(() => {
-    if (customRange?.start && customRange?.end) return { from: customRange.start, to: customRange.end };
-    return rangeFor(rangeKey);
-  }, [customRange, rangeKey]);
+  // ONE range state (same as the supplier BI): opens on this month (1st → today).
+  // The presets and the shared DateRangePicker both write it; clearing the
+  // picker snaps back to this month.
+  const [range, setRange] = useState<DateRange>(() => { const r = rangeFor('this-month'); return { start: r.from, end: r.to }; });
+  const [presetDays, setPresetDays] = useState<string | null>(null);
+  const applyPreset = (days: number) => {
+    const end = new Date();
+    const start = new Date(end.getTime() - (days - 1) * 86_400_000);
+    setRange({ start, end }); setPresetDays(String(days));
+  };
+  const { from, to } = useMemo(() => ({
+    from: range.start ?? rangeFor('this-month').from, to: range.end ?? rangeFor('this-month').to,
+  }), [range]);
   const spanMs = to.getTime() - from.getTime();
   // Compared-to is a PICKER too (user, 2026-08-03): an explicit pick wins;
   // clearing it falls back to the equal-length window ending just before `from`.
@@ -431,7 +470,7 @@ const ReportsAnalyticsView: React.FC<Props> = ({ clinicId, onNavigate }) => {
   const catRows = (bi?.revenueByCategory ?? []).slice(0, 6);
   const growth = bi?.clientGrowth;
 
-  const axisProps = { tick: { fontSize: 10, fill: C.slate }, axisLine: false as const, tickLine: false as const };
+  const axisProps = { tick: { fontSize: 11, fontWeight: 700, fill: '#64748b' }, axisLine: false as const, tickLine: false as const };
   /**
    * Recharts labels the X point with the CURRENT window's date. A dashed point
    * belongs to a different day entirely, so without this the reader has no way
@@ -444,7 +483,8 @@ const ReportsAnalyticsView: React.FC<Props> = ({ clinicId, onNavigate }) => {
   };
 
   const tooltipStyle = {
-    contentStyle: { borderRadius: 12, border: '1px solid #e2e8f0', fontSize: 11, fontWeight: 700 },
+    contentStyle: { borderRadius: 14, border: 'none', fontSize: 12, fontWeight: 700, boxShadow: '0 10px 30px rgba(15,23,42,0.12)' },
+    cursor: { stroke: '#94a3b8', strokeDasharray: '4 4' },
     formatter: (v: any, n: any) => [money(Math.abs(Number(v))), n],
   };
 
@@ -473,9 +513,22 @@ const ReportsAnalyticsView: React.FC<Props> = ({ clinicId, onNavigate }) => {
             {/* The app's shared range picker (user, 2026-08-02) — same control
                 as Visits/Clients/Inpatient, instead of this page's own select.
                 Clearing it falls back to the default This-Month window. */}
+            <div className="inline-flex bg-slate-100 dark:bg-zinc-900 p-1 rounded-xl border border-slate-200 dark:border-zinc-800">
+              {([['7', '7 days', 7], ['30', '30 days', 30], ['90', '90 days', 90], ['365', '12 months', 365]] as const).map(([id, label, d]) => (
+                <button key={id} onClick={() => applyPreset(d)}
+                  className={`px-2.5 py-1.5 rounded-lg text-[9px] font-black uppercase tracking-widest transition-all ${
+                    presetDays === id ? 'bg-white dark:bg-zinc-800 text-pine dark:text-zinc-100 shadow-sm' : 'text-slate-400'}`}>
+                  {label}
+                </button>
+              ))}
+            </div>
             <DateRangePicker
-              value={customRange}
-              onChange={r => setCustomRange(r && r.start && r.end ? r : null)}
+              value={range}
+              onChange={r => {
+                setPresetDays(null);
+                if (r && r.start && r.end) setRange(r);
+                else { const d = rangeFor('this-month'); setRange({ start: d.from, end: d.to }); }
+              }}
             />
             {/* Comparison is OPT-IN (user, 2026-08-22).
                 Two date pickers side by side, both pre-filled, read as "which
@@ -598,17 +651,14 @@ const ReportsAnalyticsView: React.FC<Props> = ({ clinicId, onNavigate }) => {
               the health score, which now sits below. */}
           <div className="grid grid-cols-1 xl:grid-cols-3 gap-4 items-stretch">
             <div className="xl:col-span-2 flex flex-col gap-4">
-            <div className="bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800 rounded-2xl p-4">
-              <div className="flex items-start justify-between gap-2 mb-2">
-                <div>
-                  <h3 className="text-sm font-black text-pine dark:text-zinc-100 tracking-tight">Financial Performance</h3>
-                  <p className="text-[10px] font-bold text-slate-400">Revenue, Expenses & Profit Over Time</p>
-                </div>
-                <select value={granularity} onChange={e => setGranularity(e.target.value as any)}
-                  className="px-2 py-1.5 rounded-lg border border-slate-200 dark:border-zinc-800 bg-white dark:bg-zinc-950 text-[9px] font-black uppercase tracking-widest text-slate-500 outline-none">
-                  <option>Daily</option><option>Weekly</option>
-                </select>
-              </div>
+            <div className={CARD}>
+              <PanelHead icon={TrendingUp} tone="green" title="Financial Performance" subtitle="Revenue, Expenses & Profit Over Time"
+                action={(
+                  <select value={granularity} onChange={e => setGranularity(e.target.value as any)}
+                    className="px-2 py-1.5 rounded-lg border border-slate-200 dark:border-zinc-800 bg-white dark:bg-zinc-950 text-[9px] font-black uppercase tracking-widest text-slate-500 outline-none">
+                    <option>Daily</option><option>Weekly</option>
+                  </select>
+                )} />
               <div className="flex items-center gap-4 mb-1 flex-wrap">
                 {[['Revenue', C.green], ['Expenses', C.red], ['Profit', C.purple]].map(([l, c]) => (
                   <span key={l} className="inline-flex items-center gap-1.5 text-[9px] font-black uppercase tracking-widest text-slate-500">
@@ -628,14 +678,15 @@ const ReportsAnalyticsView: React.FC<Props> = ({ clinicId, onNavigate }) => {
               )}
               <div className="h-64">
                 <ResponsiveContainer width="100%" height="100%">
-                  <LineChart data={perfData} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
-                    <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" strokeOpacity={0.5} vertical={false} />
+                  <AreaChart data={perfData} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
+                    <GradDefs id="perf" colors={{ revenue: C.green, expenses: C.red, netProfit: C.purple }} />
+                    <CartesianGrid strokeDasharray="4 6" stroke="#e2e8f0" vertical={false} />
                     <XAxis dataKey="label" {...axisProps} minTickGap={24} />
                     <YAxis {...axisProps} tickFormatter={moneyShort} width={44} />
                     <Tooltip {...tooltipStyle} labelFormatter={cmpTooltipLabel} />
-                    <Line type="monotone" dataKey="revenue" name="Revenue" stroke={C.green} strokeWidth={2} dot={{ r: 2 }} />
-                    <Line type="monotone" dataKey="expenses" name="Expenses" stroke={C.red} strokeWidth={2} dot={{ r: 2 }} />
-                    <Line type="monotone" dataKey="netProfit" name="Profit" stroke={C.purple} strokeWidth={2} dot={{ r: 2 }} />
+                    <Area type="monotone" dataKey="revenue" name="Revenue" stroke={C.green} strokeWidth={3} fill="url(#perf-revenue)" dot={ringDot(C.green)} activeDot={activeRing(C.green)} />
+                    <Area type="monotone" dataKey="expenses" name="Expenses" stroke={C.red} strokeWidth={3} fill="url(#perf-expenses)" dot={ringDot(C.red)} activeDot={activeRing(C.red)} />
+                    <Area type="monotone" dataKey="netProfit" name="Profit" stroke={C.purple} strokeWidth={3} fill="url(#perf-netProfit)" dot={ringDot(C.purple)} activeDot={activeRing(C.purple)} />
                     {/* Comparison window, dashed and thinner so the current
                         period stays the subject of the chart. */}
                     {compareOn && (
@@ -654,7 +705,7 @@ const ReportsAnalyticsView: React.FC<Props> = ({ clinicId, onNavigate }) => {
                       <Brush dataKey="label" height={22} travellerWidth={8} stroke={C.green}
                         fill="transparent" tickFormatter={() => ''} />
                     )}
-                  </LineChart>
+                  </AreaChart>
                 </ResponsiveContainer>
               </div>
             </div>
@@ -666,17 +717,14 @@ const ReportsAnalyticsView: React.FC<Props> = ({ clinicId, onNavigate }) => {
                 invoiced. Toggle value/count because the two answer different
                 questions: value shows the shillings at stake, count shows
                 whether the paperwork itself is keeping up. */}
-            <div className="bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800 rounded-2xl p-4">
-              <div className="flex items-start justify-between gap-2 mb-2">
-                <div>
-                  <h3 className="text-sm font-black text-pine dark:text-zinc-100 tracking-tight">Bills → Invoices → Receipts</h3>
-                  <p className="text-[10px] font-bold text-slate-400">Documents raised over time</p>
-                </div>
-                <select value={docMode} onChange={e => setDocMode(e.target.value as any)}
-                  className="px-2 py-1.5 rounded-lg border border-slate-200 dark:border-zinc-800 bg-white dark:bg-zinc-950 text-[9px] font-black uppercase tracking-widest text-slate-500 outline-none">
-                  <option value="value">Value</option><option value="count">Count</option>
-                </select>
-              </div>
+            <div className={CARD}>
+              <PanelHead icon={FileText} tone="sky" title="Bills → Invoices → Receipts" subtitle="Documents raised over time"
+                action={(
+                  <select value={docMode} onChange={e => setDocMode(e.target.value as any)}
+                    className="px-2 py-1.5 rounded-lg border border-slate-200 dark:border-zinc-800 bg-white dark:bg-zinc-950 text-[9px] font-black uppercase tracking-widest text-slate-500 outline-none">
+                    <option value="value">Value</option><option value="count">Count</option>
+                  </select>
+                )} />
               <div className="flex items-center gap-4 mb-1">
                 {[['Bills', C.amber], ['Invoices', C.sky], ['Receipts', C.green]].map(([l, c]) => (
                   <span key={l} className="inline-flex items-center gap-1.5 text-[9px] font-black uppercase tracking-widest text-slate-500">
@@ -717,8 +765,9 @@ const ReportsAnalyticsView: React.FC<Props> = ({ clinicId, onNavigate }) => {
                   </div>
                 ) : (
                 <ResponsiveContainer width="100%" height="100%">
-                  <LineChart data={docData} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
-                    <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" strokeOpacity={0.5} vertical={false} />
+                  <AreaChart data={docData} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
+                    <GradDefs id="docs" colors={{ bills: C.amber, invoices: C.sky, receipts: C.green }} />
+                    <CartesianGrid strokeDasharray="4 6" stroke="#e2e8f0" vertical={false} />
                     <XAxis dataKey="label" {...axisProps} minTickGap={24} />
                     <YAxis {...axisProps} tickFormatter={docMode === 'value' ? moneyShort : undefined} width={44} allowDecimals={false} />
                     {/* Count mode must not render "5 bills" as "KES 5.00". */}
@@ -727,9 +776,9 @@ const ReportsAnalyticsView: React.FC<Props> = ({ clinicId, onNavigate }) => {
                       formatter={docMode === 'value' ? tooltipStyle.formatter : ((v: any, n: any) => [String(Math.round(Number(v))), n]) as any}
                       labelFormatter={cmpTooltipLabel}
                     />
-                    <Line type="monotone" dataKey="bills" name="Bills" stroke={C.amber} strokeWidth={2} dot={{ r: 2 }} />
-                    <Line type="monotone" dataKey="invoices" name="Invoices" stroke={C.sky} strokeWidth={2} dot={{ r: 2 }} />
-                    <Line type="monotone" dataKey="receipts" name="Receipts" stroke={C.green} strokeWidth={2} dot={{ r: 2 }} />
+                    <Area type="monotone" dataKey="bills" name="Bills" stroke={C.amber} strokeWidth={3} fill="url(#docs-bills)" dot={ringDot(C.amber)} activeDot={activeRing(C.amber)} />
+                    <Area type="monotone" dataKey="invoices" name="Invoices" stroke={C.sky} strokeWidth={3} fill="url(#docs-invoices)" dot={ringDot(C.sky)} activeDot={activeRing(C.sky)} />
+                    <Area type="monotone" dataKey="receipts" name="Receipts" stroke={C.green} strokeWidth={3} fill="url(#docs-receipts)" dot={ringDot(C.green)} activeDot={activeRing(C.green)} />
                     {compareOn && (
                       <>
                         <Line type="monotone" dataKey="cmpBills" name={`Bills · ${cmpLabel}`} stroke={C.amber} strokeWidth={1.5} strokeDasharray="4 3" dot={false} strokeOpacity={0.55} connectNulls />
@@ -741,23 +790,20 @@ const ReportsAnalyticsView: React.FC<Props> = ({ clinicId, onNavigate }) => {
                       <Brush dataKey="label" height={22} travellerWidth={8} stroke={C.green}
                         fill="transparent" tickFormatter={() => ''} />
                     )}
-                  </LineChart>
+                  </AreaChart>
                 </ResponsiveContainer>
                 )}
               </div>
             </div>
 
-            <div className="bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800 rounded-2xl p-4">
-              <div className="flex items-start justify-between gap-2 mb-2">
-                <div>
-                  <h3 className="text-sm font-black text-pine dark:text-zinc-100 tracking-tight">Cash Flow</h3>
-                  <p className="text-[10px] font-bold text-slate-400">Money In vs Money Out</p>
-                </div>
-                <select value={cfGranularity} onChange={e => setCfGranularity(e.target.value as any)}
-                  className="px-2 py-1.5 rounded-lg border border-slate-200 dark:border-zinc-800 bg-white dark:bg-zinc-950 text-[9px] font-black uppercase tracking-widest text-slate-500 outline-none">
-                  <option>Daily</option><option>Weekly</option>
-                </select>
-              </div>
+            <div className={CARD}>
+              <PanelHead icon={Wallet} tone="violet" title="Cash Flow" subtitle="Money In vs Money Out"
+                action={(
+                  <select value={cfGranularity} onChange={e => setCfGranularity(e.target.value as any)}
+                    className="px-2 py-1.5 rounded-lg border border-slate-200 dark:border-zinc-800 bg-white dark:bg-zinc-950 text-[9px] font-black uppercase tracking-widest text-slate-500 outline-none">
+                    <option>Daily</option><option>Weekly</option>
+                  </select>
+                )} />
               <div className="flex items-center gap-3 mb-1">
                 {[['Money In', C.green], ['Money Out', C.red], ['Net Cash Flow', C.purple]].map(([l, c]) => (
                   <span key={l} className="inline-flex items-center gap-1.5 text-[9px] font-black uppercase tracking-widest text-slate-500">
@@ -768,13 +814,13 @@ const ReportsAnalyticsView: React.FC<Props> = ({ clinicId, onNavigate }) => {
               <div className="h-64">
                 <ResponsiveContainer width="100%" height="100%">
                   <ComposedChart data={cashData} margin={{ top: 8, right: 8, left: 0, bottom: 0 }} stackOffset="sign">
-                    <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" strokeOpacity={0.5} vertical={false} />
+                    <CartesianGrid strokeDasharray="4 6" stroke="#e2e8f0" vertical={false} />
                     <XAxis dataKey="label" {...axisProps} minTickGap={24} />
                     <YAxis {...axisProps} tickFormatter={moneyShort} width={44} />
                     <Tooltip {...tooltipStyle} labelFormatter={cmpTooltipLabel} />
-                    <Bar dataKey="revenue" name="Money In" fill={C.green} radius={[2, 2, 0, 0]} maxBarSize={8} />
-                    <Bar dataKey="out" name="Money Out" fill={C.red} radius={[2, 2, 0, 0]} maxBarSize={8} />
-                    <Line type="monotone" dataKey="netProfit" name="Net Cash Flow" stroke={C.purple} strokeWidth={2} dot={false} />
+                    <Bar dataKey="revenue" name="Money In" fill={C.green} fillOpacity={0.85} radius={[6, 6, 0, 0]} maxBarSize={10} />
+                    <Bar dataKey="out" name="Money Out" fill={C.red} fillOpacity={0.85} radius={[6, 6, 0, 0]} maxBarSize={10} />
+                    <Line type="monotone" dataKey="netProfit" name="Net Cash Flow" stroke={C.purple} strokeWidth={3} dot={ringDot(C.purple)} activeDot={activeRing(C.purple)} />
                     {/* Bars are already two series; a third and fourth bar set
                         would be unreadable, so the comparison rides as a single
                         dashed net line. */}
@@ -800,19 +846,16 @@ const ReportsAnalyticsView: React.FC<Props> = ({ clinicId, onNavigate }) => {
                 a card out of here, put something else in. */}
             <div className="flex flex-col gap-4">
               {/* Revenue by Department */}
-              <div id="revenue-by-department-card" className="bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800 rounded-2xl p-4">
-                <div className="mb-2">
-                  <h3 className="text-sm font-black text-pine dark:text-zinc-100 tracking-tight">Revenue by Department</h3>
-                  <p className="text-[10px] font-bold text-slate-400">Breakdown of income sources</p>
-                </div>
+              <div id="revenue-by-department-card" className={CARD}>
+                <PanelHead icon={PiggyBank} tone="amber" title="Revenue by Department" subtitle="Breakdown of income sources" />
                 {catRows.length === 0 ? (
                   <p className="py-10 text-center text-[10px] font-black uppercase tracking-widest text-slate-300 dark:text-zinc-600">No revenue in this period</p>
                 ) : (
                   <div className="flex items-center gap-3">
-                    <div className="relative w-28 h-28 shrink-0">
+                    <div className="relative w-32 h-32 shrink-0">
                       <ResponsiveContainer width="100%" height="100%">
                         <PieChart>
-                          <Pie data={catRows} dataKey="amount" nameKey="category" innerRadius={34} outerRadius={52} paddingAngle={2} strokeWidth={0}>
+                          <Pie data={catRows} dataKey="amount" nameKey="category" innerRadius={38} outerRadius={56} paddingAngle={3} cornerRadius={6} strokeWidth={0}>
                             {catRows.map((_, i) => <Cell key={i} fill={DONUT_COLORS[i % DONUT_COLORS.length]} />)}
                           </Pie>
                           <Tooltip {...tooltipStyle} />
@@ -838,16 +881,16 @@ const ReportsAnalyticsView: React.FC<Props> = ({ clinicId, onNavigate }) => {
               </div>
 
               {/* Payment Methods */}
-              <div className="bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800 rounded-2xl p-4">
-                <h3 className="text-sm font-black text-pine dark:text-zinc-100 tracking-tight mb-2">Payment Methods</h3>
+              <div className={CARD}>
+                <PanelHead icon={CreditCard} tone="indigo" title="Payment Methods" subtitle="How money came in" />
                 {(bi?.paymentMethods?.length ?? 0) === 0 ? (
                   <p className="py-10 text-center text-[10px] font-black uppercase tracking-widest text-slate-300 dark:text-zinc-600">No payments in this period</p>
                 ) : (
                   <div className="flex items-center gap-3">
-                    <div className="relative w-28 h-28 shrink-0">
+                    <div className="relative w-32 h-32 shrink-0">
                       <ResponsiveContainer width="100%" height="100%">
                         <PieChart>
-                          <Pie data={bi!.paymentMethods} dataKey="amount" nameKey="method" innerRadius={34} outerRadius={52} paddingAngle={2} strokeWidth={0}>
+                          <Pie data={bi!.paymentMethods} dataKey="amount" nameKey="method" innerRadius={38} outerRadius={56} paddingAngle={3} cornerRadius={6} strokeWidth={0}>
                             {bi!.paymentMethods.map((_, i) => <Cell key={i} fill={[C.green, C.sky, C.purple, C.amber, C.pink, C.slate][i % 6]} />)}
                           </Pie>
                           <Tooltip {...tooltipStyle} />
@@ -915,14 +958,17 @@ const ReportsAnalyticsView: React.FC<Props> = ({ clinicId, onNavigate }) => {
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4 items-stretch">
 
             {/* Top Veterinarians */}
-            <div id="top-vets-card" className="bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800 rounded-2xl p-4">
-              <h3 className="text-sm font-black text-pine dark:text-zinc-100 tracking-tight mb-3">Top Veterinarians <span className="text-[9px] font-bold text-slate-400">(By Revenue)</span></h3>
+            <div id="top-vets-card" className={CARD}>
+              <PanelHead icon={Star} tone="sky" title="Top Veterinarians" subtitle="By revenue" />
               {(bi?.topStaff?.length ?? 0) === 0 ? (
                 <p className="py-10 text-center text-[10px] font-black uppercase tracking-widest text-slate-300 dark:text-zinc-600">No attributed visits yet</p>
               ) : (
-                <div className="space-y-3">
-                  {bi!.topStaff.slice(0, 5).map(s => (
-                    <div key={s.userId} className="flex items-center gap-2.5">
+                <div className="space-y-3.5">
+                  {bi!.topStaff.slice(0, 5).map((s, si, arr) => {
+                    const maxRev = Math.max(...arr.map(x => x.revenue), 1);
+                    return (
+                    <div key={s.userId}>
+                    <div className="flex items-center gap-2.5 mb-1.5">
                       {s.avatarUrl
                         ? <img src={s.avatarUrl} className="w-8 h-8 rounded-full object-cover shrink-0" alt="" />
                         : <span className="w-8 h-8 rounded-full bg-seafoam/10 text-seafoam text-[10px] font-black flex items-center justify-center shrink-0">{s.name.split(' ').map(p => p[0]).slice(0, 2).join('')}</span>}
@@ -934,13 +980,18 @@ const ReportsAnalyticsView: React.FC<Props> = ({ clinicId, onNavigate }) => {
                         </span>
                       )}
                     </div>
-                  ))}
+                    <div className="h-2.5 bg-slate-100 dark:bg-zinc-800 rounded-full overflow-hidden">
+                      <div className="h-full rounded-full" style={{ width: `${(s.revenue / maxRev) * 100}%`, background: `linear-gradient(90deg, ${DONUT_COLORS[si % DONUT_COLORS.length]}, ${DONUT_COLORS[(si + 1) % DONUT_COLORS.length]})` }} />
+                    </div>
+                    </div>
+                    );
+                  })}
                 </div>
               )}
             </div>
 
-            <div className="bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800 rounded-2xl p-4">
-              <h3 className="text-sm font-black text-pine dark:text-zinc-100 tracking-tight mb-3">Client Growth</h3>
+            <div className={CARD}>
+              <PanelHead icon={Users} tone="green" title="Client Growth" />
               <div className="space-y-2.5">
                 {[
                   { label: 'New Clients', value: growth?.newClients ?? 0, icon: UserPlus, chip: 'bg-sky-500/10 text-sky-500', delta: pctDelta(growth?.newClients ?? 0, growth?.newClientsPrev ?? 0) },
