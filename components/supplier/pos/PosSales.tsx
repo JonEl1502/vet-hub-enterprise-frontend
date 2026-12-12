@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { RefreshCw, ChevronRight, Search, Banknote, Smartphone, CreditCard, Landmark, HandCoins, Receipt } from 'lucide-react';
+import { RefreshCw, ChevronRight, Search, TrendingUp, ShoppingBag, Banknote, Smartphone, CreditCard, Landmark, HandCoins, Receipt } from 'lucide-react';
 import { supplierPosAPI, toast, type PosSaleSummary, type PosPaymentMethod } from '../../../services';
 import type { PosController } from './usePos';
 import { useIsDesktop } from './useIsDesktop';
@@ -125,9 +125,9 @@ const PosSales: React.FC<{ pos: PosController; onOpenSale: (id: string) => void;
 
       {/* The day at a glance. */}
       <div className="grid grid-cols-3 gap-2.5 px-4 lg:px-5 pb-3 shrink-0">
-        <Stat label="Takings" value={money(summary.total, summary.currency)} strong />
-        <Stat label="Sales" value={String(summary.count)} sub={summary.voided ? `${summary.voided} voided` : undefined} />
-        <Stat label="Average sale" value={money(summary.average, summary.currency)} />
+        <Stat icon={Banknote} label="Takings" value={money(summary.total, summary.currency)} strong />
+        <Stat icon={ShoppingBag} label="Sales" value={String(summary.count)} sub={summary.voided ? `${summary.voided} voided` : undefined} />
+        <Stat icon={TrendingUp} label="Average sale" value={money(summary.average, summary.currency)} />
       </div>
 
       <div className="flex-1 min-h-0 overflow-y-auto px-4 lg:px-5 pb-4">
@@ -135,7 +135,8 @@ const PosSales: React.FC<{ pos: PosController; onOpenSale: (id: string) => void;
           <div className="flex flex-col items-center text-center py-16">
             <span className="sp-empty-icon"><Receipt size={28} strokeWidth={1.8} /></span>
             <p className="text-[15px] font-black mt-4">Nothing rung up yet today</p>
-            <p className="text-[12px] sp-muted mt-1">Sales appear here the moment they are completed.</p>
+            <p className="text-[12px] sp-muted mt-1 max-w-xs">Sales appear here the moment they are completed, with who paid how and what was sold.</p>
+            <p className="text-[11px] font-bold mt-3" style={{ color: 'var(--sp-accent)' }}>Open Sell to ring up the first one</p>
           </div>
         ) : isDesktop ? (
           <div className="sp-card overflow-hidden">
@@ -222,11 +223,16 @@ const PosSales: React.FC<{ pos: PosController; onOpenSale: (id: string) => void;
   );
 };
 
-const Stat: React.FC<{ label: string; value: string; sub?: string; strong?: boolean }> = ({ label, value, sub, strong }) => (
-  <div className={`sp-card px-3.5 py-3 ${strong ? 'sp-stat-strong' : ''}`}>
-    <p className="text-[10px] font-black uppercase tracking-wider sp-stat-label">{label}</p>
-    <p className="text-[17px] lg:text-[20px] font-black sp-num leading-tight mt-1 truncate">{value}</p>
-    {sub && <p className="text-[11px] font-bold sp-bad mt-0.5">{sub}</p>}
+const Stat: React.FC<{ icon: React.ComponentType<{ size?: number }>; label: string; value: string; sub?: string; strong?: boolean }> = ({ icon: Icon, label, value, sub, strong }) => (
+  <div className={`sp-card px-4 py-3.5 flex items-center gap-3.5 ${strong ? 'sp-stat-strong' : ''}`}>
+    <span className="w-11 h-11 rounded-2xl flex items-center justify-center shrink-0" style={{ background: strong ? 'rgba(255,255,255,0.18)' : 'var(--sp-accent-soft)', color: strong ? 'inherit' : 'var(--sp-accent)' }}>
+      <Icon size={20} />
+    </span>
+    <div className="min-w-0">
+      <p className="text-[10px] font-black uppercase tracking-wider sp-stat-label">{label}</p>
+      <p className="text-[19px] lg:text-[24px] font-black sp-num leading-tight mt-0.5 truncate">{value}</p>
+      {sub && <p className="text-[11px] font-bold sp-bad mt-0.5">{sub}</p>}
+    </div>
   </div>
 );
 

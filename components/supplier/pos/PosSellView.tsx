@@ -181,11 +181,11 @@ const PosSellView: React.FC<Props> = ({ pos }) => {
             <button
               type="button"
               onClick={() => setScannerOpen(true)}
-              className="sp-scan-btn absolute right-2 top-1/2 -translate-y-1/2"
+              className="sp-scan-btn absolute right-2 top-1/2 -translate-y-1/2 gap-1.5 !w-auto px-3.5"
               aria-label="Scan with the camera"
               title="Scan with the camera"
             >
-              <ScanLine size={18} />
+              <ScanLine size={18} /> <span className="text-[12px] font-black uppercase tracking-wide">Scan</span>
             </button>
           )}
         </form>

@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { ShoppingBag, Receipt, LogOut, ChevronDown, ShoppingCart, LayoutGrid, Lock } from 'lucide-react';
+import { ShoppingBag, Receipt, ChevronDown, ShoppingCart, LayoutGrid, Lock } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../../../contexts/AuthContext';
 import { supplierPosAPI, type PosShift } from '../../../services';
@@ -12,6 +12,7 @@ import PosTender from './PosTender';
 import PosReceipt from './PosReceipt';
 import PosSales from './PosSales';
 import PosSaleDetail from './PosSaleDetail';
+import { isImage } from './PosReceiptDocument';
 import LoadingSpinner from '../../shared/common/LoadingSpinner';
 
 /**
@@ -67,7 +68,7 @@ const initialsOf = (name?: string | null) =>
 
 const SupplierPosApp: React.FC = () => {
   const pos = usePos();
-  const { user, logout } = useAuth();
+  const { user } = useAuth();
   // Who the receipt is FROM. `user.supplier` is the till's own shop — the POS
   // route is outside SupplierBranchProvider, so there is no branch object here
   // and the head office is the right name on a receipt anyway.
@@ -229,34 +230,35 @@ const SupplierPosApp: React.FC = () => {
    * subscription is `requireSupplierRole` on those routes, which is where it
    * belongs.
    */
+  // One way out: back to the supplier portal. No sign-out on the till (user, 2026-12-12).
   const identity = (
     <>
-      <button
-        onClick={() => navigate('/')}
-        className="w-9 h-9 rounded-xl flex items-center justify-center shrink-0"
-        style={{ color: 'rgba(242,245,249,0.55)' }}
-        aria-label="Back to the supplier portal"
-        title="Back to the supplier portal"
-      >
-        <LayoutGrid size={16} />
-      </button>
       <div
         className="w-9 h-9 rounded-full flex items-center justify-center text-[11px] font-black shrink-0"
         style={{ background: 'var(--sp-accent)', color: 'var(--sp-accent-ink)' }}
-        title={`${user?.name || user?.email}${isOwner ? ' — owner' : ''}`}
+        title={user?.name || user?.email || ''}
       >
         {initialsOf(user?.name || user?.email)}
       </div>
       <button
-        onClick={() => logout()}
-        className="w-9 h-9 rounded-xl flex items-center justify-center shrink-0"
-        style={{ color: 'rgba(242,245,249,0.55)' }}
-        aria-label="Sign out"
+        onClick={() => navigate('/')}
+        className="h-9 px-3 rounded-xl flex items-center gap-1.5 shrink-0 text-[11px] font-black uppercase tracking-wide"
+        style={{ color: 'rgba(242,245,249,0.8)', background: 'rgba(255,255,255,0.08)' }}
+        aria-label="Back to the supplier portal"
+        title="Back to the supplier portal"
       >
-        <LogOut size={16} />
+        <LayoutGrid size={15} /> <span className="hidden sm:inline">Portal</span>
       </button>
     </>
   );
+
+  // The shop's mark: an image when the logo is a URL, the emoji when it is one
+  // (a Brand Appearance icon is an emoji, which an <img> shows as a broken image).
+  const rawLogo = (pos.shop?.logoUrl || shopLogo) as string | null;
+  const logoMark = isImage(rawLogo)
+    ? <img src={rawLogo!} alt="" onError={(e) => { (e.currentTarget as HTMLImageElement).style.display = 'none'; }} />
+    : <span className="text-[20px] leading-none">{rawLogo || initialsOf(pos.shop?.name || shopName || 'Till')}</span>;
+  const personName = (user?.name || user?.email?.split('@')[0] || 'Signed in').trim();
 
   const clock = now.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' });
   const dateText = now.toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' });
@@ -326,23 +328,38 @@ const SupplierPosApp: React.FC = () => {
   // ═══════════════════════════════════════════════════════════════════════
   if (isDesktop) {
     return (
-      <div className="supplier-pos sp-root flex overflow-hidden" style={{ height: '100dvh' }}>
+      <div className="supplier-pos sp-root flex flex-col overflow-hidden" style={{ height: '100dvh' }}>
+        {/* Top bar, edge to edge: shop on the left, the day and the person on the right. */}
+        <header
+          className="sp-chrome shrink-0 flex items-center gap-4 px-5 border-b"
+          style={{ borderColor: 'rgba(255,255,255,0.06)', height: '4rem' }}
+        >
+          <div className="sp-logo" title={pos.shop?.name ?? 'Till'}>{logoMark}</div>
+          <div className="min-w-0">
+            <p className="text-[16px] font-black leading-tight truncate">{pos.shop?.name ?? 'Till'}</p>
+            {branchLine}
+          </div>
+          <div className="ml-auto flex items-center gap-2">
+            {todayPill}
+            <span className="sp-hpill hidden xl:inline-flex" title="The barcode scanner types straight into the search">
+              <span className="sp-dot" style={{ background: pos.online ? '#3fbf90' : '#e0a458' }} />
+              {pos.online ? 'Online · scanner ready' : 'Offline · last catalogue'}
+            </span>
+            <span className="sp-hpill">
+              <b className="sp-num">{clock}</b>
+              <span className="hidden lg:inline">{dateText}</span>
+            </span>
+            <span className="sp-hpill" title={user?.email || ''}>{personName}</span>
+            {identity}
+          </div>
+        </header>
+        <div className="flex flex-1 min-h-0">
         {/* Nav rail. Vertical, narrow, and out of the way — the catalogue is
             what the screen is for. */}
         <nav
-          className="sp-chrome shrink-0 flex flex-col items-center gap-1 pb-3 w-[4.5rem] border-r"
+          className="sp-chrome shrink-0 flex flex-col items-center gap-1 py-3 w-[4.5rem] border-r"
           style={{ borderColor: 'rgba(255,255,255,0.06)' }}
         >
-          <div className="flex items-center justify-center shrink-0" style={{ height: '4rem' }}>
-            <div className="sp-logo" title={pos.shop?.name ?? 'Till'}>
-              {pos.shop?.logoUrl || shopLogo ? (
-                <img src={(pos.shop?.logoUrl || shopLogo) as string} alt="" />
-              ) : (
-                initialsOf(pos.shop?.name || shopName || 'Till')
-              )}
-            </div>
-          </div>
-
           {TABS.map((t) => {
             const on = tab === t.id;
             return (
@@ -362,39 +379,10 @@ const SupplierPosApp: React.FC = () => {
             );
           })}
 
-          <div className="mt-auto flex flex-col items-center gap-1.5">{identity}</div>
         </nav>
 
         {/* Catalogue */}
         <main className="flex-1 min-w-0 flex flex-col">
-          <header
-            className="sp-chrome shrink-0 flex items-center gap-4 px-5 border-b"
-            /* h matched to the rail header — a stepped top edge where the two
-               panes meet is the sort of thing you cannot un-see. */
-            style={{ borderColor: 'rgba(255,255,255,0.06)', height: '4rem' }}
-          >
-            <div className="min-w-0">
-              <p className="text-[16px] font-black leading-tight truncate">
-                {pos.shop?.name ?? 'Till'}
-              </p>
-              {branchLine}
-            </div>
-            <div className="ml-auto flex items-center gap-2">
-              {todayPill}
-              <span className="sp-hpill hidden xl:inline-flex" title="The barcode scanner types straight into the search">
-                <span className="sp-dot" style={{ background: pos.online ? '#3fbf90' : '#e0a458' }} />
-                {pos.online ? 'Online · scanner ready' : 'Offline · last catalogue'}
-              </span>
-              <span className="sp-hpill">
-                <b className="sp-num">{clock}</b>
-                <span className="hidden lg:inline">{dateText}</span>
-              </span>
-              <span className="sp-hpill" title={user?.name || user?.email || ''}>
-                {user?.name?.split(' ')[0] || user?.email?.split('@')[0] || 'Signed in'}
-                {isOwner && <span style={{ opacity: 0.6 }}>· owner</span>}
-              </span>
-            </div>
-          </header>
 
           {tab === 'sell' && <PosSellView pos={pos} />}
           {tab === 'sales' && salesTab}
@@ -448,6 +436,7 @@ const SupplierPosApp: React.FC = () => {
             )}
           </aside>
         )}
+        </div>
       </div>
     );
   }
