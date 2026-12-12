@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { ArrowLeft, MessageCircle, ShoppingBasket } from 'lucide-react';
-import type { PublicShop, PublicShopProduct } from '../../services/modules/supplierShop.api';
+import { supplierShopAPI, type PublicShop, type PublicShopProduct } from '../../services/modules/supplierShop.api';
 import { orderMessage, shopMoney, unitPriceOf, whatsappNumber } from './useShopBasket';
 import { AddControl, ProductArt, lowerUnit } from './ShopParts';
 
@@ -31,10 +31,25 @@ const BasketPage: React.FC<Props> = ({ shop, lines, total, accent, onSet, onClea
   const [name, setName] = useState('');
   const [branch, setBranch] = useState(shop.branches.length === 1 ? shop.branches[0].name : '');
   const [note, setNote] = useState('');
+  const [phone, setPhone] = useState('');
+  const sentAt = React.useRef(0);
   const number = whatsappNumber(shop.whatsapp, shop.currency);
   const href = number
     ? `https://wa.me/${number}?text=${encodeURIComponent(orderMessage(shop, lines, total, { name, branch, note }))}`
     : null;
+  // Saved as a shop order the moment the customer sends it, so the shop sees it in its system (not only in WhatsApp).
+  // Fire and forget: WhatsApp opens regardless, and a failed save must never stop the order.
+  const record = () => {
+    if ((shop as any).kind === 'clinic' || Date.now() - sentAt.current < 15000) return;
+    sentAt.current = Date.now();
+    supplierShopAPI.placeOrder((shop as any).slug, {
+      customerName: name.trim() || 'Customer',
+      customerPhone: phone.trim() || undefined,
+      note: note.trim() || undefined,
+      branchId: shop.branches.find((b) => b.name === branch)?.id,
+      items: lines.map((l) => ({ productId: String(l.product.id), quantity: l.qty })),
+    }).catch(() => {});
+  };
   const units = lines.reduce((t, l) => t + l.qty, 0);
   const saved = lines.reduce((t, l) => t + l.qty * (l.product.price - unitPriceOf(l.product)), 0);
 
@@ -118,6 +133,10 @@ const BasketPage: React.FC<Props> = ({ shop, lines, total, accent, onSet, onClea
                   <span className="text-[12.5px] font-semibold text-slate-600">Your name (optional)</span>
                   <input value={name} onChange={(e) => setName(e.target.value)} className={input} placeholder="So the shop knows who is ordering" autoComplete="name" />
                 </label>
+                <label className="block">
+                  <span className="text-[12.5px] font-semibold text-slate-600">Phone (optional)</span>
+                  <input value={phone} onChange={(e) => setPhone(e.target.value)} className={input} placeholder="So the shop can reach you" inputMode="tel" autoComplete="tel" />
+                </label>
                 {shop.branches.length > 1 && (
                   <label className="block">
                     <span className="text-[12.5px] font-semibold text-slate-600">Collect from</span>
@@ -136,6 +155,7 @@ const BasketPage: React.FC<Props> = ({ shop, lines, total, accent, onSet, onClea
               {href ? (
                 <a
                   href={href}
+                  onClick={record}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="hidden lg:flex mt-5 w-full py-3.5 rounded-2xl items-center justify-center gap-2 text-white text-[16px] font-semibold active:scale-[0.98] transition-transform"
@@ -147,7 +167,7 @@ const BasketPage: React.FC<Props> = ({ shop, lines, total, accent, onSet, onClea
                 <p className="mt-5 text-center text-[13px] text-slate-500">This shop has not added a WhatsApp number yet. Please call or visit them.</p>
               )}
               <p className="text-center text-[12px] text-slate-400 mt-2.5 leading-snug">
-                WhatsApp opens with your order typed out. The shop confirms the price and how you pay.
+                Your order is sent to the shop and WhatsApp opens with it typed out. The shop confirms the price and how you pay.
               </p>
             </aside>
           </div>
@@ -159,6 +179,7 @@ const BasketPage: React.FC<Props> = ({ shop, lines, total, accent, onSet, onClea
         <div className="lg:hidden fixed bottom-0 inset-x-0 z-40 bg-white/95 backdrop-blur border-t border-slate-200 px-4 pt-3" style={{ paddingBottom: 'calc(0.75rem + env(safe-area-inset-bottom))' }}>
           <a
             href={href}
+            onClick={record}
             target="_blank"
             rel="noopener noreferrer"
             className="w-full h-14 rounded-2xl flex items-center justify-between px-5 text-white text-[16px] font-semibold active:scale-[0.98] transition-transform"

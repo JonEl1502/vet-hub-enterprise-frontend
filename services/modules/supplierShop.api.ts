@@ -1,4 +1,4 @@
-import { get, patch as patch_, put } from '../api/client';
+import { get, patch as patch_, post, put } from '../api/client';
 import { ApiResponse, RequestOptions } from '../api/types';
 
 /**
@@ -97,6 +97,27 @@ export const supplierShopAPI = {
   getSettings: (options?: RequestOptions): Promise<ApiResponse<ShopSettings>> =>
     get('/supplier-shop/settings', { cache: false, ...options }),
 
+  /** A customer sends their basket from the public shop page (no login). Saved as a shop order. */
+  placeOrder: (
+    slug: string,
+    data: { customerName: string; customerPhone?: string; note?: string; branchId?: string; items: { productId: string; quantity: number }[] },
+    options?: RequestOptions,
+  ): Promise<ApiResponse<{ order: { orderNumber: string; total: number; currency: string } }>> =>
+    post(`/public/shop/${encodeURIComponent(slug)}/orders`, data, { silent: true, ...options }),
+
+  /** The supplier's shop-page orders. */
+  listShopOrders: (params: { fulfilment?: string; payment?: string; from?: string; to?: string; q?: string } = {}, options?: RequestOptions): Promise<ApiResponse<{ orders: ShopOrder[] }>> => {
+    const qs = new URLSearchParams(Object.entries(params).filter(([, v]) => v) as [string, string][]).toString();
+    return get(`/supplier-shop/orders${qs ? `?${qs}` : ''}`, { cache: false, ...options });
+  },
+  updateShopOrder: (id: string, data: { fulfilmentStatus?: 'PENDING' | 'FULFILLED' | 'CANCELLED'; paymentStatus?: 'UNPAID' | 'PAID' }, options?: RequestOptions): Promise<ApiResponse<{ order: ShopOrder }>> =>
+    patch_(`/supplier-shop/orders/${id}`, data, { showError: true, ...options }),
+  /** Till sales, shop-page orders and clinic orders in one list. */
+  transactions: (params: { source?: string; from?: string; to?: string; q?: string; branchIds?: string } = {}, options?: RequestOptions): Promise<ApiResponse<{ transactions: SupplierTransaction[] }>> => {
+    const qs = new URLSearchParams(Object.entries(params).filter(([, v]) => v) as [string, string][]).toString();
+    return get(`/supplier-shop/transactions${qs ? `?${qs}` : ''}`, { cache: false, ...options });
+  },
+
   updateSettings: (
     patch: Partial<Pick<ShopSettings, 'slug' | 'template' | 'tagline' | 'coverUrl' | 'whatsapp' | 'enabled' | 'primaryColor' | 'headline' | 'intro' | 'hours' | 'deliveryNote' | 'pickup'>>,
     options?: RequestOptions,
@@ -139,3 +160,18 @@ export const clinicShopAPI = {
     options?: RequestOptions,
   ): Promise<ApiResponse<{ product: ClinicShopProduct }>> => patch_(`/clinic-shop/products/${id}`, patch, options),
 };
+
+
+export interface ShopOrder {
+  id: string; orderNumber: string; customerName: string; customerPhone: string | null; note: string | null;
+  total: number; currency: string; fulfilmentStatus: 'PENDING' | 'FULFILLED' | 'CANCELLED'; paymentStatus: 'UNPAID' | 'PAID';
+  fulfilledAt: string | null; paidAt: string | null; createdAt: string; branchId: string | null;
+  items: { id: string; name: string; sku: string | null; quantity: number; unitPrice: number; lineTotal: number }[];
+}
+
+export interface SupplierTransaction {
+  key: string; id: string; source: 'TILL' | 'SHOP' | 'CLINIC'; reference: string; date: string; customer: string; phone?: string | null;
+  branch: string | null; items: number; total: number; currency: string;
+  fulfilment: 'PENDING' | 'FULFILLED' | 'CANCELLED' | 'VOIDED'; payment: 'UNPAID' | 'PAID' | 'VOID'; method?: string | null; status?: string;
+  lines?: { name: string; quantity: number; lineTotal: number }[];
+}

@@ -16,6 +16,7 @@ import { toast } from '../../../services/utils/toast';
 import { cache } from '../../../services/utils/cache';
 import { useAuth } from '../../../contexts/AuthContext';
 import { useSupplier } from '../../../contexts/SupplierContext';
+import SupplierShopOrders from './SupplierShopOrders';
 
 const STATUS_COLORS: Record<string, { bg: string; text: string }> = {
   DRAFT:              { bg: 'bg-slate-100 dark:bg-slate-800/60',     text: 'text-slate-500 dark:text-zinc-400' },
@@ -53,6 +54,8 @@ interface SupplierOrdersViewProps {
 }
 
 const SupplierOrdersView: React.FC<SupplierOrdersViewProps> = ({ setView }) => {
+  // Two kinds of order, side by side: clinics ordering from you, and customers ordering from your shop page.
+  const [ordersTab, setOrdersTab] = useState<'CLINIC' | 'SHOP'>('CLINIC');
   const { user } = useAuth();
   const role = user?.role;
   const isAdmin = role === 'SUPER_ADMIN' || role === 'MERCHANT_ADMIN';
@@ -227,8 +230,20 @@ const SupplierOrdersView: React.FC<SupplierOrdersViewProps> = ({ setView }) => {
 
   const hasActiveFilters = search || (dateRange?.start || dateRange?.end) || statusFilter !== 'ALL' || branchFilter !== 'ALL';
 
+  const tabs = !isAdmin && (
+    <div className="inline-flex bg-slate-100 dark:bg-zinc-900 p-1 rounded-xl border border-slate-200 dark:border-zinc-800">
+      {([['CLINIC', 'Clinic orders'], ['SHOP', 'Shop page orders']] as const).map(([id, label]) => (
+        <button key={id} onClick={() => setOrdersTab(id)} className={`px-4 py-2 rounded-lg text-[10px] font-black uppercase tracking-widest transition-all ${ordersTab === id ? 'bg-white dark:bg-zinc-800 text-pine dark:text-zinc-100 shadow-sm' : 'text-slate-400'}`}>{label}</button>
+      ))}
+    </div>
+  );
+  if (!isAdmin && ordersTab === 'SHOP') {
+    return <div className="space-y-4">{tabs}<SupplierShopOrders currency={(user?.supplier as any)?.currency || 'KES'} /></div>;
+  }
+
   return (
     <div className="space-y-4">
+      {tabs}
       {/* Filter card */}
       <div className="bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800 rounded-2xl p-4 shadow-sm space-y-3">
 
