@@ -354,7 +354,8 @@ const App: React.FC<AppProps> = ({ initialAuthView = 'landing' }) => {
     // URL takes precedence — lets the back button and shareable links work
     const urlView = typeof window !== 'undefined' ? pathToView(window.location.pathname) : null;
     if (user.role === UserRole.SUPPLIER) {
-      if (urlView && urlView.startsWith('supplier-')) return urlView;
+      // Community is shared by every account, so a supplier's new Community tab must open it, not the dashboard.
+      if (urlView && (urlView.startsWith('supplier-') || urlView === 'community')) return urlView;
       const saved = localStorage.getItem(VIEW_STORAGE_KEY);
       if (saved && saved.startsWith('supplier-') && PERSIST_VIEWS.has(saved)) return saved;
       return 'supplier-dashboard';
