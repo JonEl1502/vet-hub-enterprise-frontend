@@ -4,6 +4,7 @@ import {
 } from 'lucide-react';
 import ProductStructureFields, { type MainCategory } from '../../shared/common/ProductStructureFields';
 import PageHeader from '../../shared/common/PageHeader';
+import AnimalPicker from './AnimalPicker';
 import { unitMath } from '../../../utils/pricing';
 import { useAuth } from '../../../contexts/AuthContext';
 import { useReferenceData } from '../../../contexts/ReferenceDataContext';
@@ -89,6 +90,8 @@ interface ProductFormData {
   // Shared product structure (155) — carried onto clinic stock on PO receive.
   mainCategory: MainCategory;
   subcategories: string[];
+  /** Which animals it is for; empty = any. Saved in metadata.species. */
+  species: string[];
   packSize: string;
   /** What the SUPPLIER suggests clinics resell at. Advisory — they may inherit it. */
   suggestedSellPrice: string;
@@ -125,6 +128,7 @@ const emptyForm = (defaultCurrency = 'KES'): ProductFormData => ({
   manufacturer: '',
   mainCategory: 'MEDICINE' as MainCategory,
   subcategories: [] as string[],
+  species: [] as string[],
   packSize: '',
   suggestedSellPrice: '',
   websitePrice: '',
@@ -220,7 +224,8 @@ interface Props {
 
 const SupplierProductFormPage: React.FC<Props> = ({ productId, setView }) => {
   const { user } = useAuth();
-  const { searchDrugs, drugCategories } = useReferenceData();
+  const { searchDrugs, drugCategories, species: refSpecies } = useReferenceData();
+  const speciesNames = useMemo(() => (refSpecies || []).map((x: any) => x.name).filter(Boolean), [refSpecies]);
   const supplierCurrency = (user?.supplier as any)?.currency || 'KES';
 
   const isEdit = !!productId;
@@ -274,6 +279,7 @@ const SupplierProductFormPage: React.FC<Props> = ({ productId, setView }) => {
           manufacturer: p.manufacturer ?? '',
           mainCategory: ((p as any).metadata?.mainCategory === 'CONSUMABLE' ? 'CONSUMABLE' : 'MEDICINE') as MainCategory,
           subcategories: (p as any).metadata?.subcategories ?? [],
+          species: (p as any).metadata?.species ?? [],
           packSize: (p as any).packSize != null ? String((p as any).packSize) : '',
           suggestedSellPrice: (p as any).suggestedSellPrice != null ? String((p as any).suggestedSellPrice) : '',
           websitePrice: (p as any).websitePrice != null ? String((p as any).websitePrice) : '',
@@ -477,6 +483,7 @@ const SupplierProductFormPage: React.FC<Props> = ({ productId, setView }) => {
         metadata: {
           mainCategory: form.mainCategory,
           subcategories: form.subcategories,
+          species: form.species,
           sellUnit: form.sellUnit || form.unit,
           costUnit: form.costUnit || form.unit,
           sellQty: Number(form.sellQty) || 1,
@@ -633,6 +640,13 @@ const SupplierProductFormPage: React.FC<Props> = ({ productId, setView }) => {
         {/* ── MONEY, GROUPED (user, 2026-12-12: "group the things that are related"):
             what you PAY and how many you hold on the left, what clinics PAY YOU and
             the smallest order on the right, profit under both. ── */}
+        <div className="space-y-2">
+          <FieldLabel hint="Pick every animal this product is for. Leave all unpicked if it suits any animal. Use More animals at the end for the rest of the list.">
+            Which animals is it for?
+          </FieldLabel>
+          <AnimalPicker value={form.species} onChange={(species) => setForm({ ...form, species })} extraOptions={speciesNames} />
+        </div>
+
         <p className="flex items-center gap-2 text-[10px] font-black uppercase tracking-widest text-pine dark:text-zinc-100 pt-2 border-t border-slate-100 dark:border-zinc-800">
           <span className="w-4 h-4 rounded-md bg-seafoam/15 text-seafoam flex items-center justify-center text-[9px]">2</span> Buying &amp; selling
         </p>

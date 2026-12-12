@@ -31,7 +31,7 @@ export interface SupplierProduct {
    * `InventoryItem.metadata`, so a listing carries its category, subcategories
    * and units onto clinic stock on PO receive instead of being retyped.
    */
-  metadata?: { mainCategory?: 'MEDICINE' | 'CONSUMABLE'; subcategories?: string[]; sellUnit?: string; costUnit?: string } | null;
+  metadata?: { mainCategory?: 'MEDICINE' | 'CONSUMABLE'; subcategories?: string[]; species?: string[]; sellUnit?: string; costUnit?: string } | null;
   /** Units in a pack — what lets a clinic reselling per tablet price correctly. */
   packSize?: number | null;
   /** What the supplier suggests clinics resell at. Advisory; may be inherited. */
@@ -72,7 +72,7 @@ export interface CreateSupplierProductData {
    * `InventoryItem.metadata`, so a listing carries its category, subcategories
    * and units onto clinic stock on PO receive instead of being retyped.
    */
-  metadata?: { mainCategory?: 'MEDICINE' | 'CONSUMABLE'; subcategories?: string[]; sellUnit?: string; costUnit?: string } | null;
+  metadata?: { mainCategory?: 'MEDICINE' | 'CONSUMABLE'; subcategories?: string[]; species?: string[]; sellUnit?: string; costUnit?: string } | null;
   /** Units in a pack — what lets a clinic reselling per tablet price correctly. */
   packSize?: number | null;
   /** What the supplier suggests clinics resell at. Advisory; may be inherited. */
@@ -104,7 +104,7 @@ export interface UpdateSupplierProductData {
    * `InventoryItem.metadata`, so a listing carries its category, subcategories
    * and units onto clinic stock on PO receive instead of being retyped.
    */
-  metadata?: { mainCategory?: 'MEDICINE' | 'CONSUMABLE'; subcategories?: string[]; sellUnit?: string; costUnit?: string } | null;
+  metadata?: { mainCategory?: 'MEDICINE' | 'CONSUMABLE'; subcategories?: string[]; species?: string[]; sellUnit?: string; costUnit?: string } | null;
   /** Units in a pack — what lets a clinic reselling per tablet price correctly. */
   packSize?: number | null;
   /** What the supplier suggests clinics resell at. Advisory; may be inherited. */
