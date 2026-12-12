@@ -55,6 +55,8 @@ const PosTender: React.FC<Props> = ({ pos, onDone, onBack, customerPhone }) => {
   const [phone, setPhone] = useState(known);
   const [phoneLocked, setPhoneLocked] = useState(!!known);
   const [busy, setBusy] = useState(false);
+  /** Ask "complete this sale?" first (user, 2026-12-12) — a sale cannot be un-rung without a void. */
+  const [confirming, setConfirming] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   // An empty keypad means "the customer paid it exactly" — the overwhelmingly
@@ -93,11 +95,20 @@ const PosTender: React.FC<Props> = ({ pos, onDone, onBack, customerPhone }) => {
     });
   };
 
+  const askConfirm = () => {
+    if (short) {
+      setError('That does not cover the total');
+      return;
+    }
+    setConfirming(true);
+  };
+
   const submit = async () => {
     if (short) {
       setError('That does not cover the total');
       return;
     }
+    setConfirming(false);
     setBusy(true);
     setError(null);
     try {
@@ -303,7 +314,7 @@ const PosTender: React.FC<Props> = ({ pos, onDone, onBack, customerPhone }) => {
           paddingBottom: 'calc(0.75rem + var(--sp-safe-bottom))',
         }}
       >
-        <button onClick={submit} disabled={busy || short} className="sp-btn sp-charge">
+        <button onClick={askConfirm} disabled={busy || short} className="sp-btn sp-charge">
           {busy ? (
             <span className="mx-auto">Completing…</span>
           ) : (
@@ -314,6 +325,43 @@ const PosTender: React.FC<Props> = ({ pos, onDone, onBack, customerPhone }) => {
           )}
         </button>
       </div>
+
+      {confirming && (
+        <div
+          className="fixed inset-0 z-[80] flex items-center justify-center p-4"
+          style={{ background: 'rgba(8,12,18,0.55)' }}
+          role="dialog"
+          aria-modal="true"
+          aria-label="Confirm sale"
+          onClick={() => setConfirming(false)}
+        >
+          <div
+            className="w-full max-w-sm rounded-3xl p-5 shadow-2xl"
+            style={{ background: 'var(--sp-surface)', color: 'var(--sp-text, inherit)' }}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <p className="text-[17px] font-black">Complete this sale?</p>
+            <p className="text-[12px] sp-muted mt-1">
+              {units} item{units === 1 ? '' : 's'} · {lines} line{lines === 1 ? '' : 's'} · {method === 'CASH' ? 'Cash' : method === 'MPESA' ? 'M-Pesa' : method === 'CARD' ? 'Card' : method}
+            </p>
+            <div className="mt-4 rounded-2xl p-4 space-y-2" style={{ background: 'var(--sp-bg)' }}>
+              <div className="flex items-center justify-between text-[13px]"><span className="sp-muted">Total</span><b className="sp-num text-[18px]">{money(total, currency)}</b></div>
+              {method === 'CASH' && (
+                <>
+                  <div className="flex items-center justify-between text-[13px]"><span className="sp-muted">Cash received</span><b className="sp-num">{money(tendered, currency)}</b></div>
+                  <div className="flex items-center justify-between text-[13px]"><span className="sp-muted">Change to give</span><b className="sp-num">{money(change, currency)}</b></div>
+                </>
+              )}
+            </div>
+            <div className="grid grid-cols-2 gap-2.5 mt-4">
+              <button type="button" onClick={() => setConfirming(false)} className="sp-btn sp-btn-quiet py-3 text-[13px] font-black">Go back</button>
+              <button type="button" onClick={submit} className="sp-btn sp-charge !py-3 justify-center" autoFocus>
+                <span className="flex items-center gap-2 mx-auto"><Check size={17} strokeWidth={2.8} /> Yes, complete</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };
