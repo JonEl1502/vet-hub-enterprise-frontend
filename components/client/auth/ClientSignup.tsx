@@ -158,7 +158,9 @@ const ClientSignup: React.FC = () => {
               return;
             } catch { toast('Pick your clinic to finish setting up.'); }
           }
-          setStep(2);
+          // Google sign-ups go straight to the portal, where the first question is pets, farm or both.
+          // Connecting a clinic is optional and lives in Settings.
+          navigate('/client', { replace: true });
         }}
       />
     </ClientAuthShell>

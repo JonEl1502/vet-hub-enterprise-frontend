@@ -10,7 +10,7 @@
  * the common case. The server's `suggestedMode` seeds the first visit; after
  * that we remember whichever mode they last used.
  */
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { clientPortalAPI } from '../../services/modules/clientPortal.api';
 
 export type PortalMode = 'PETS' | 'FARM';
@@ -67,6 +67,18 @@ export const usePortalMode = () => {
   const [loading, setLoading] = useState(true);
   /** The first-run question was answered in this session, even if the server had no row to keep it on. */
   const [answeredHere, setAnsweredHere] = useState(false);
+  /**
+   * A look at the OTHER side, for 3 minutes (user, 2026-12-12). Someone who chose pets can open the
+   * farm side for a few minutes, someone who chose farm can open pets, and then it goes back to their
+   * own side. Nothing is activated and nothing is saved on the account: it is only what the screen shows.
+   */
+  const [preview, setPreview] = useState<{ side: PortalMode; endsAt: number } | null>(null);
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    if (!preview) return;
+    const id = window.setInterval(() => setNow(Date.now()), 1000);
+    return () => window.clearInterval(id);
+  }, [preview]);
 
   useEffect(() => {
     let alive = true;
@@ -171,10 +183,39 @@ export const usePortalMode = () => {
     return res;
   }, []);
 
+  /** The side this account actually has: the one that is live, else the one it chose. */
+  const homeSide: PortalMode = useMemo(() => {
+    const s = holdings?.sides;
+    if (s && s.pets.active && !s.farm.active) return 'PETS';
+    if (s && s.farm.active && !s.pets.active) return 'FARM';
+    return holdings?.defaultSide ?? 'PETS';
+  }, [holdings]);
+  /** Exactly one side is live, and the other can be shown: that is when a preview makes sense. */
+  const canPreview = !!holdings?.sides
+    && holdings.sides.pets.active !== holdings.sides.farm.active
+    && (holdings.sides.pets.active ? holdings.sides.farm.available : true)
+    && !holdings.needsSideChoice;
+  const startPreview = useCallback((side: PortalMode) => {
+    setNow(Date.now());
+    setPreview({ side, endsAt: Date.now() + 3 * 60 * 1000 });
+    setModeState(side);
+  }, []);
+  const endPreview = useCallback(() => {
+    setPreview(null);
+    setModeState(homeSide);
+  }, [homeSide]);
+  const previewLeft = preview ? Math.max(0, Math.ceil((preview.endsAt - now) / 1000)) : null;
+
   return {
     mode,
     setMode,
     chooseSide,
+    previewSide: preview?.side ?? null,
+    previewLeft,
+    canPreview,
+    startPreview,
+    endPreview,
+    homeSide,
     holdings,
     loading,
     /**

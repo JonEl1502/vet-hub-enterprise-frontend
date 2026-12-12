@@ -13,6 +13,7 @@ import BrandMark from '../shared/common/BrandMark';
 import NotificationBell from './NotificationBell';
 import { usePortalMode } from './usePortalMode';
 import PortalSideChooser from './PortalSideChooser';
+import FarmNamePrompt from './FarmNamePrompt';
 import { useFarmerPlan } from './useFarmerPlan';
 import { useNoAutofill } from './useNoAutofill';
 import BrandMarkBtn from '../shared/common/BrandMark';
@@ -89,7 +90,7 @@ const ClientLayout: React.FC = () => {
   const { user, logout } = useAuth();
   const { invoices, messages } = useClientPortal();
   const navigate = useNavigate();
-  const { mode, setMode, chooseSide, canSwitch, holdings, loading: modeLoading, needsSideChoice } = usePortalMode();
+  const { mode, setMode, chooseSide, canSwitch, holdings, loading: modeLoading, needsSideChoice, previewSide, previewLeft, canPreview, startPreview, endPreview, homeSide } = usePortalMode();
   const farmerPlan = useFarmerPlan();
   const { pathname } = useLocation();
   const [moreOpen, setMoreOpen] = useState(false);
@@ -135,17 +136,38 @@ const ClientLayout: React.FC = () => {
     // Clicking Pets did nothing at all — reproduced on staging as
     // mode FARM → FARM, path /client/farm → /client/farm.
     if (pathname.startsWith('/client/farm')) {
-      if (mode !== 'FARM' && holdings?.canUseFarmMode) setMode('FARM');
+      // A side this account has not turned on is only looked at (3 minutes), never switched on by a click.
+      if (mode !== 'FARM' && holdings?.canUseFarmMode) {
+        if (canPreview && holdings.sides?.farm.active === false) startPreview('FARM'); else setMode('FARM');
+      }
     } else if (pathname.startsWith('/client/pets')) {
       // ⚠️ No `hasPets` guard. An explicit navigation IS the intent, and a
       // farm-only owner has to be able to reach the screen that adds their
       // first pet — gating it on already having one is the closed loop 231 had.
-      if (mode !== 'PETS') setMode('PETS');
+      if (mode !== 'PETS') {
+        if (canPreview && holdings?.sides?.pets.active === false) startPreview('PETS'); else setMode('PETS');
+      }
     } else if (pathname === '/client' && mode === 'FARM') {
       // Only the HOME route follows the mode.
       navigate('/client/farm', { replace: true });
     }
-  }, [pathname, mode, modeLoading, needsSideChoice, holdings, navigate, setMode]);
+  }, [pathname, mode, modeLoading, needsSideChoice, holdings, navigate, setMode, canPreview, startPreview]);
+
+  // The 3 minutes are up: back to the side this account chose.
+  useEffect(() => {
+    if (previewLeft !== 0) return;
+    endPreview();
+    navigate(homeSide === 'FARM' ? '/client/farm' : '/client/pets', { replace: true });
+  }, [previewLeft, endPreview, homeSide, navigate]);
+
+  // After choosing the farm side (or both) with no farm yet: ask what the farm is called.
+  const [farmPrompt, setFarmPrompt] = useState(false);
+  useEffect(() => {
+    if (modeLoading || needsSideChoice || !holdings?.sides) return;
+    let skipped = false;
+    try { skipped = sessionStorage.getItem('vethub:farmPromptSkipped') === '1'; } catch { /* private mode */ }
+    if (holdings.sides.farm.active && holdings.farmCount === 0 && !skipped) setFarmPrompt(true);
+  }, [modeLoading, needsSideChoice, holdings]);
   const { mode: theme, setMode: setTheme } = useThemeMode();
   const [menuOpen, setMenuOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement | null>(null);
@@ -246,6 +268,15 @@ const ClientLayout: React.FC = () => {
       {/* 290 — the one-time side question. Rendered OVER the portal rather than
           instead of it: the layout behind stays mounted, so answering does not
           remount the app and lose whatever was already fetched. */}
+      {farmPrompt && !needsSideChoice && (
+        <FarmNamePrompt
+          onDone={async (created) => {
+            setFarmPrompt(false);
+            if (created) await chooseSide('FARM', 'ACTIVATE'); // re-reads the account so the farm shows
+            else { try { sessionStorage.setItem('vethub:farmPromptSkipped', '1'); } catch { /* private mode */ } }
+          }}
+        />
+      )}
       {needsSideChoice && (
         <PortalSideChooser
           farmAvailable={holdings?.sides?.farm.available ?? !!holdings?.canUseFarmMode}
@@ -292,7 +323,7 @@ const ClientLayout: React.FC = () => {
         <div className="flex items-center gap-2 sm:gap-3 min-w-0">
           {/* Pets ⇄ Farm — shown only to an account that holds both, so a
               pet-only owner never sees farm chrome. */}
-          {canSwitch && (
+          {(canSwitch || canPreview) && (
             <div className="flex bg-black/5 rounded-xl p-0.5">
               {([['PETS', 'Pets', PawPrint], ['FARM', 'Farm', Sprout]] as const).map(([m, label, Icon]) => (
                 <button
@@ -397,6 +428,20 @@ const ClientLayout: React.FC = () => {
           </div>
         </div>
       </header>
+      {previewSide && previewLeft !== null && (
+        <div className="shrink-0 z-10 flex items-center justify-center gap-3 px-4 py-2 text-[12px] font-bold bg-amber-100 text-amber-900 border-b border-amber-200">
+          <span>
+            You are looking at the {previewSide === 'FARM' ? 'farm' : 'pet'} side. Back to your {homeSide === 'FARM' ? 'farm' : 'pets'} in{' '}
+            <b className="tabular-nums">{Math.floor(previewLeft / 60)}:{String(previewLeft % 60).padStart(2, '0')}</b>
+          </span>
+          <button
+            onClick={() => { endPreview(); navigate(homeSide === 'FARM' ? '/client/farm' : '/client/pets', { replace: true }); }}
+            className="px-2.5 py-1 rounded-lg bg-white/70 border border-amber-300 text-[10px] font-black uppercase tracking-wider"
+          >
+            Back now
+          </button>
+        </div>
+      )}
 
       {/* ⚠️ `max-w-6xl` (1152px) was a PHONE layout centred on a desktop — on a
           1440px screen it left a dead margin either side and stretched every

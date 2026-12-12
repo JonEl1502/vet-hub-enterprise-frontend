@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useRef, useEffect, useMemo, useState } from 'react';
 import {
   Home, Users, Tag, Calendar, Hash, Bookmark, PenLine, User as UserIcon,
   ArrowLeft, Bell, Search, Heart,
@@ -175,7 +175,16 @@ const CommunityApp: React.FC<Props> = ({
     return () => { live = false; };
   }, [userId]);
 
+  // The feed column is the one that scrolls to the top when the side menu is used.
+  const feedRef = useRef<HTMLElement | null>(null);
+  const toTop = () => {
+    feedRef.current?.scrollTo({ top: 0 });
+    window.scrollTo({ top: 0 });
+  };
+  // A new menu item, a post opened, a tag picked: start at the top of what loads.
+  useEffect(() => { toTop(); }, [view, screen.name]);
   const go = (v: string) => {
+    toTop();
     if (v === 'profile') { setScreen({ name: 'PROFILE', subject: mySubject }); return; }
     setView(v === 'mine' ? 'mine' : v);
     setScreen({ name: 'FEED' });
@@ -296,7 +305,7 @@ const CommunityApp: React.FC<Props> = ({
         )}
       </aside>
 
-      <div className="md:ml-[214px] min-w-0">
+      <div className="md:ml-[214px] min-w-0 min-[1120px]:h-[100dvh] min-[1120px]:overflow-hidden">
         {/* ══ Community's own header ══ */}
         <header className="sticky top-0 z-30 flex h-[60px] items-center gap-3 border-b border-slate-200 dark:border-zinc-800 bg-[#F4F1EA]/90 dark:bg-[#12100C]/90 px-4 sm:px-5 backdrop-blur">
           <div className="hidden lg:flex flex-1 max-w-sm items-center gap-2 rounded-full border border-slate-200 dark:border-zinc-800 bg-white dark:bg-[#1A1814] px-3.5 py-2 text-[12.5px] font-semibold text-slate-400">
@@ -346,11 +355,13 @@ const CommunityApp: React.FC<Props> = ({
         {/* Four columns counting the fixed rail: nav · feed · marketplace ·
             discovery. They shed in order of what each is carrying — discovery
             first, then the marketplace. The feed never goes. */}
-        <div className="grid items-start gap-4 min-[1120px]:gap-[18px] px-4 sm:px-5 pt-5 pb-20 max-w-[1520px]
+        {/* From 1120px up each column scrolls on its own (the page itself does not); below that it is one
+            column and the page scrolls as usual (user, 2026-12-12). */}
+        <div className="grid items-start gap-4 min-[1120px]:gap-[18px] px-4 sm:px-5 pt-5 pb-20 min-[1120px]:pb-0 max-w-[1520px] min-[1120px]:h-[calc(100dvh-60px)] min-[1120px]:items-stretch
                         grid-cols-1
                         min-[1120px]:grid-cols-[minmax(0,1fr)_288px]
                         min-[1400px]:grid-cols-[minmax(0,1fr)_288px_268px]">
-          <main className="min-w-0">
+          <main ref={feedRef} className="min-w-0 min-[1120px]:h-full min-[1120px]:overflow-y-auto min-[1120px]:pb-24 min-[1120px]:pr-1 overscroll-contain">
             {screen.name === 'FEED' && (
               <CommunityFeed
                 view={view}
@@ -399,7 +410,7 @@ const CommunityApp: React.FC<Props> = ({
             )}
           </main>
 
-          <div className="hidden min-[1120px]:block min-w-0">
+          <div className="hidden min-[1120px]:block min-w-0 min-[1120px]:h-full min-[1120px]:overflow-y-auto min-[1120px]:pb-24 overscroll-contain">
             <MarketplaceRail
               onOpenListing={l => setScreen({ name: 'LISTING', listing: l })}
               onBrowseAll={() => setScreen({ name: 'LISTING', listing: {
@@ -410,7 +421,7 @@ const CommunityApp: React.FC<Props> = ({
             />
           </div>
 
-          <div className="hidden min-[1400px]:block min-w-0">
+          <div className="hidden min-[1400px]:block min-w-0 min-[1120px]:h-full min-[1120px]:overflow-y-auto min-[1120px]:pb-24 overscroll-contain">
             <DiscoverRail
               onOpenTag={t => { setView(`tag:${t}`); setScreen({ name: 'FEED' }); }}
               onOpenPost={p => setScreen({ name: 'POST', post: p })}
