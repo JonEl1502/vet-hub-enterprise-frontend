@@ -549,8 +549,10 @@ const SupplierProductFormPage: React.FC<Props> = ({ productId, setView }) => {
       <div className="space-y-4 min-w-0">
       <div className="bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800 rounded-2xl p-5 space-y-5">
         <div>
-          <p className="text-sm font-black text-pine dark:text-zinc-100">The basics</p>
-          <p className="text-xs text-slate-500 dark:text-zinc-400 mt-0.5">This is all a clinic needs to find and order it. Tap a <span className="inline-flex w-3.5 h-3.5 rounded-full bg-amber-400 text-white text-[9px] font-black items-center justify-center align-middle">!</span> for help with any field.</p>
+          <p className="flex items-center gap-2 text-[10px] font-black uppercase tracking-widest text-pine dark:text-zinc-100">
+            <span className="w-4 h-4 rounded-md bg-seafoam/15 text-seafoam flex items-center justify-center text-[9px]">1</span> The basics
+          </p>
+          <p className="text-xs text-slate-500 dark:text-zinc-400 mt-1">This is all a clinic needs to find and order it. Tap a <span className="inline-flex w-3.5 h-3.5 rounded-full bg-amber-400 text-white text-[9px] font-black items-center justify-center align-middle">!</span> for help with any field.</p>
         </div>
 
         {/* Name — typing searches the medicines catalogue in place of the old
@@ -628,37 +630,102 @@ const SupplierProductFormPage: React.FC<Props> = ({ productId, setView }) => {
           </div>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        {/* ── MONEY, GROUPED (user, 2026-12-12: "group the things that are related"):
+            what you PAY and how many you hold on the left, what clinics PAY YOU and
+            the smallest order on the right, profit under both. ── */}
+        <p className="flex items-center gap-2 text-[10px] font-black uppercase tracking-widest text-pine dark:text-zinc-100 pt-2 border-t border-slate-100 dark:border-zinc-800">
+          <span className="w-4 h-4 rounded-md bg-seafoam/15 text-seafoam flex items-center justify-center text-[9px]">2</span> Buying &amp; selling
+        </p>
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div className="rounded-2xl border border-amber-200 dark:border-amber-500/20 bg-amber-50/60 dark:bg-amber-500/5 p-4 space-y-4">
+            <div>
+              <p className="text-[10px] font-black uppercase tracking-widest text-amber-700 dark:text-amber-400">You buy &amp; stock it</p>
+              <p className="text-[11px] text-slate-500 dark:text-zinc-400 mt-0.5">Your side. Clinics never see this.</p>
+            </div>
+            <div className="space-y-1.5">
+              <FieldLabel htmlFor="sp-stock" hint={`Count what you have on hand right now, in ${plural(form.unit)}${['box', 'pack', 'bottle', 'set'].includes(form.unit) ? ` (whole ${plural(form.unit)}, not the items inside them)` : ''}. Enter 0 if you are waiting for new stock.`}>
+                How many {plural(form.unit)} do you have?
+              </FieldLabel>
+              <div className="relative">
+                <input id="sp-stock" type="number" inputMode="numeric" min="0" value={form.stockQty} onChange={e => setForm({ ...form, stockQty: e.target.value })} placeholder="0" className={`${INPUT} pr-20`} />
+                <span className="absolute right-3.5 top-1/2 -translate-y-1/2 text-xs font-bold text-slate-400">{plural(form.unit)}</span>
+              </div>
+            </div>
+            <div className="space-y-1.5">
+              <FieldLabel htmlFor="sp-buy" hint="What one costs YOU from your own supplier or maker. Clinics never see this. It is only used to show your profit below.">
+                What you paid for it
+              </FieldLabel>
+              <div className="flex gap-2">
+                <div className="relative flex-1 min-w-[7rem]">
+                  <span className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-xs font-bold text-slate-400">{getCurrencySymbol(form.currency)}</span>
+                  <input id="sp-buy" type="number" inputMode="decimal" min="0" step="0.01" value={form.buyPrice} onChange={e => setForm({ ...form, buyPrice: e.target.value })} placeholder="0.00" className={`${INPUT} pl-12`} />
+                </div>
+                <select value={form.costUnit || form.unit} onChange={e => setForm({ ...form, costUnit: e.target.value })} aria-label="The unit your cost is for" className={`${INPUT.replace('w-full ', '')} w-auto shrink-0 max-w-[45%]`}>
+                  {Array.from(new Set([form.unit, ...UNITS])).map(u => <option key={u} value={u}>per {u}</option>)}
+                </select>
+              </div>
+            </div>
+          </div>
+
+          <div className="rounded-2xl border border-sky-200 dark:border-sky-500/20 bg-sky-50/60 dark:bg-sky-500/5 p-4 space-y-4">
+            <div>
+              <p className="text-[10px] font-black uppercase tracking-widest text-sky-700 dark:text-sky-400">You sell it to clinics</p>
+              <p className="text-[11px] text-slate-500 dark:text-zinc-400 mt-0.5">Your selling price and how it is ordered.</p>
+            </div>
+            <div className="space-y-1.5">
+              <FieldLabel htmlFor="sp-price" required hint={`What a clinic pays you for ${sellLabel === unitWord(form.unit) ? `one ${sellLabel}` : sellLabel}. Use your selling price, not what it cost you.`}>
+                Price per {sellLabel}
+              </FieldLabel>
+              <div className="relative">
+                <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-xs font-bold text-slate-400">{getCurrencySymbol(form.currency)}</span>
+                <input id="sp-price" type="number" inputMode="decimal" min="0" step="0.01" value={form.unitPrice} onChange={e => setForm({ ...form, unitPrice: e.target.value })} placeholder="0.00" className={`${INPUT} pl-12`} />
+              </div>
+            </div>
+            <div className="space-y-1.5">
+              <FieldLabel hint={`Usually 1 ${unitWord(form.unit)}. Change it only if one price covers more, for example one price for 10 vials, or if you price by the single tablet out of a box.`}>
+                Your price covers
+              </FieldLabel>
+              <div className="flex gap-2">
+                <input type="number" min="0.01" step="any" aria-label="How many units one price covers" value={form.sellQty} onChange={e => setForm({ ...form, sellQty: e.target.value })} className={`${INPUT.replace('w-full ', '')} w-24 shrink-0`} />
+                <select value={form.sellUnit || form.unit} onChange={e => setForm({ ...form, sellUnit: e.target.value })} aria-label="The unit your price covers" className={`${INPUT} flex-1 min-w-0`}>
+                  {Array.from(new Set([form.unit, ...UNITS])).map(u => <option key={u} value={u}>{u}</option>)}
+                </select>
+              </div>
+            </div>
+            <div className="space-y-1.5">
+              <FieldLabel htmlFor="sp-min" hint={`The fewest ${plural(form.unit)} a clinic can order at once. 1 means no minimum.`}>
+                Smallest order you accept
+              </FieldLabel>
+              <div className="relative">
+                <input id="sp-min" type="number" inputMode="numeric" min="1" value={form.minOrderQty} onChange={e => setForm({ ...form, minOrderQty: e.target.value })} placeholder="1" className={`${INPUT} pr-20`} />
+                <span className="absolute right-3.5 top-1/2 -translate-y-1/2 text-xs font-bold text-slate-400">{plural(form.unit)}</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {marginReadout}
+
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
           <div className="space-y-1.5">
-            <FieldLabel htmlFor="sp-price" required hint={`What a clinic pays you for ${sellLabel === unitWord(form.unit) ? `one ${sellLabel}` : sellLabel}. Use your selling price, not what it cost you. Your cost goes under More details.`}>
-              Price per {sellLabel}
+            <FieldLabel htmlFor="sp-currency" hint="The money your prices are in. It starts as your business currency.">Currency</FieldLabel>
+            <select id="sp-currency" value={form.currency} onChange={e => setForm({ ...form, currency: e.target.value })} className={INPUT}>
+              {CURRENCIES.map(c => <option key={c.code} value={c.code}>{c.code}</option>)}
+            </select>
+          </div>
+          <div className="space-y-1.5">
+            <FieldLabel htmlFor="sp-pack" hint={`For example 100 if one ${unitWord(form.unit)} holds 100 tablets. Leave it blank if you sell single items. A clinic that resells by the tablet needs this to price each one.`}>
+              Single items in one {unitWord(form.unit)}
+            </FieldLabel>
+            <input id="sp-pack" type="number" inputMode="numeric" min="1" step="1" value={form.packSize} onChange={e => setForm({ ...form, packSize: e.target.value })} placeholder="e.g. 100" className={INPUT} />
+          </div>
+          <div className="space-y-1.5">
+            <FieldLabel htmlFor="sp-resale" hint="Optional. What you suggest clinics charge their own clients (pet and farm owners). Advisory only: the clinic can keep it or set its own.">
+              Suggested price for their clients
             </FieldLabel>
             <div className="relative">
               <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-xs font-bold text-slate-400">{getCurrencySymbol(form.currency)}</span>
-              <input
-                id="sp-price"
-                type="number" inputMode="decimal" min="0" step="0.01"
-                value={form.unitPrice}
-                onChange={e => setForm({ ...form, unitPrice: e.target.value })}
-                placeholder="0.00"
-                className={`${INPUT} pl-12`}
-              />
-            </div>
-          </div>
-          <div className="space-y-1.5">
-            <FieldLabel htmlFor="sp-stock" hint={`Count what you have on hand right now, in ${plural(form.unit)}${['box', 'pack', 'bottle', 'set'].includes(form.unit) ? ` (whole ${plural(form.unit)}, not the items inside them)` : ''}. Enter 0 if you are waiting for new stock.`}>
-              How many {plural(form.unit)} do you have?
-            </FieldLabel>
-            <div className="relative">
-              <input
-                id="sp-stock"
-                type="number" inputMode="numeric" min="0"
-                value={form.stockQty}
-                onChange={e => setForm({ ...form, stockQty: e.target.value })}
-                placeholder="0"
-                className={`${INPUT} pr-20`}
-              />
-              <span className="absolute right-3.5 top-1/2 -translate-y-1/2 text-xs font-bold text-slate-400">{plural(form.unit)}</span>
+              <input id="sp-resale" type="number" inputMode="decimal" min="0" step="0.01" value={form.suggestedSellPrice} onChange={e => setForm({ ...form, suggestedSellPrice: e.target.value })} placeholder="0.00" className={`${INPUT} pl-12`} />
             </div>
           </div>
         </div>
@@ -684,114 +751,14 @@ const SupplierProductFormPage: React.FC<Props> = ({ productId, setView }) => {
         </div>
 
         {/* ── MORE DETAILS — optional, in the SAME card (user, 2026-12-12: no separate collapsible) ── */}
-        <div className="pt-1">
-          <p className="text-sm font-black text-pine dark:text-zinc-100">More details <span className="font-semibold text-slate-400">(optional)</span></p>
-          <p className="text-xs text-slate-500 dark:text-zinc-400 mt-0.5">Your cost and profit, pack size, minimum order, low-stock alert, product code, maker, photo and description.</p>
+        <div className="pt-2 border-t border-slate-100 dark:border-zinc-800">
+          <p className="flex items-center gap-2 text-[10px] font-black uppercase tracking-widest text-pine dark:text-zinc-100">
+            <span className="w-4 h-4 rounded-md bg-seafoam/15 text-seafoam flex items-center justify-center text-[9px]">3</span> More details <span className="font-semibold normal-case tracking-normal text-slate-400">(optional)</span>
+          </p>
+          <p className="text-xs text-slate-500 dark:text-zinc-400 mt-1">Shop-page offer, low-stock alert, type and sub-groups, product code, maker, photo and description.</p>
         </div>
 
         <div className="-mx-5 -mb-5 border-t border-slate-100 dark:border-zinc-800 divide-y divide-slate-100 dark:divide-zinc-800 rounded-b-2xl overflow-hidden">
-
-        {/* Cost and profit */}
-        <div className="p-5 space-y-4">
-          <p className="text-xs font-black text-pine dark:text-zinc-100">Your cost and profit</p>
-          <div className="grid grid-cols-1 sm:grid-cols-[1fr_auto] gap-4">
-            <div className="space-y-1.5">
-              <FieldLabel htmlFor="sp-buy" hint="What one costs YOU from your own supplier or maker. Clinics never see this. It is only used to show your profit below.">
-                What you paid for it
-              </FieldLabel>
-              <div className="flex gap-2">
-                <div className="relative flex-1 min-w-[9rem]">
-                  <span className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-xs font-bold text-slate-400">{getCurrencySymbol(form.currency)}</span>
-                  <input
-                    id="sp-buy"
-                    type="number" inputMode="decimal" min="0" step="0.01"
-                    value={form.buyPrice}
-                    onChange={e => setForm({ ...form, buyPrice: e.target.value })}
-                    placeholder="0.00"
-                    className={`${INPUT} pl-12`}
-                  />
-                </div>
-                <select
-                  value={form.costUnit || form.unit}
-                  onChange={e => setForm({ ...form, costUnit: e.target.value })}
-                  aria-label="The unit your cost is for"
-                  // INPUT carries w-full, which beats w-auto and squeezed the cost box
-                  // down to its currency label. Drop it so the select sizes to its text.
-                  className={`${INPUT.replace('w-full ', '')} w-auto shrink-0 max-w-[50%]`}
-                >
-                  {Array.from(new Set([form.unit, ...UNITS])).map(u => <option key={u} value={u}>per {u}</option>)}
-                </select>
-              </div>
-            </div>
-            <div className="space-y-1.5">
-              <FieldLabel htmlFor="sp-currency" hint="The money your prices are in. It starts as your business currency.">
-                Currency
-              </FieldLabel>
-              <select id="sp-currency" value={form.currency} onChange={e => setForm({ ...form, currency: e.target.value })} className={`${INPUT} sm:w-32`}>
-                {CURRENCIES.map(c => <option key={c.code} value={c.code}>{c.code}</option>)}
-              </select>
-            </div>
-          </div>
-          {marginReadout}
-        </div>
-
-        {/* Packs and single items */}
-        <div className="p-5 space-y-4">
-          <p className="text-xs font-black text-pine dark:text-zinc-100">Packs and single items</p>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div className="space-y-1.5">
-              <FieldLabel htmlFor="sp-pack" hint={`For example 100 if one ${unitWord(form.unit)} holds 100 tablets. Leave it blank if you sell single items. A clinic that resells by the tablet needs this to price each one.`}>
-                Single items in one {unitWord(form.unit)}
-              </FieldLabel>
-              <input
-                id="sp-pack"
-                type="number" inputMode="numeric" min="1" step="1"
-                value={form.packSize}
-                onChange={e => setForm({ ...form, packSize: e.target.value })}
-                placeholder="e.g. 100"
-                className={INPUT}
-              />
-            </div>
-            <div className="space-y-1.5">
-              <FieldLabel hint={`Usually 1 ${unitWord(form.unit)}. Change it only if one price covers more, for example one price for 10 vials, or if you price by the single tablet out of a box.`}>
-                Your price covers
-              </FieldLabel>
-              <div className="flex gap-2">
-                <input
-                  type="number" min="0.01" step="any"
-                  aria-label="How many units one price covers"
-                  value={form.sellQty}
-                  onChange={e => setForm({ ...form, sellQty: e.target.value })}
-                  className={`${INPUT.replace('w-full ', '')} w-24 shrink-0`}
-                />
-                <select
-                  value={form.sellUnit || form.unit}
-                  onChange={e => setForm({ ...form, sellUnit: e.target.value })}
-                  aria-label="The unit your price covers"
-                  className={`${INPUT} flex-1 min-w-0`}
-                >
-                  {Array.from(new Set([form.unit, ...UNITS])).map(u => <option key={u} value={u}>{u}</option>)}
-                </select>
-              </div>
-            </div>
-          </div>
-          <div className="space-y-1.5">
-            <FieldLabel htmlFor="sp-resale" hint="Optional. What you suggest clinics charge their own clients (pet and farm owners). Advisory only: the clinic can keep it or set its own.">
-              Suggested price for the clinic's clients
-            </FieldLabel>
-            <div className="relative sm:max-w-xs">
-              <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-xs font-bold text-slate-400">{getCurrencySymbol(form.currency)}</span>
-              <input
-                id="sp-resale"
-                type="number" inputMode="decimal" min="0" step="0.01"
-                value={form.suggestedSellPrice}
-                onChange={e => setForm({ ...form, suggestedSellPrice: e.target.value })}
-                placeholder="0.00"
-                className={`${INPUT} pl-12`}
-              />
-            </div>
-          </div>
-        </div>
 
         {/* 323 — the shop page: an offer price and a promo line. */}
         <div className="p-5 space-y-4">
@@ -841,19 +808,10 @@ const SupplierProductFormPage: React.FC<Props> = ({ productId, setView }) => {
           </div>
         </div>
 
-        {/* Ordering and stock alerts */}
+        {/* Stock alert */}
         <div className="p-5 space-y-4">
-          <p className="text-xs font-black text-pine dark:text-zinc-100">Ordering and stock alerts</p>
+          <p className="text-xs font-black text-pine dark:text-zinc-100">Stock alert</p>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div className="space-y-1.5">
-              <FieldLabel htmlFor="sp-min" hint={`The fewest ${plural(form.unit)} a clinic can order at once. 1 means no minimum.`}>
-                Smallest order you accept
-              </FieldLabel>
-              <div className="relative">
-                <input id="sp-min" type="number" inputMode="numeric" min="1" value={form.minOrderQty} onChange={e => setForm({ ...form, minOrderQty: e.target.value })} placeholder="1" className={`${INPUT} pr-20`} />
-                <span className="absolute right-3.5 top-1/2 -translate-y-1/2 text-xs font-bold text-slate-400">{plural(form.unit)}</span>
-              </div>
-            </div>
             <div className="space-y-1.5">
               <FieldLabel htmlFor="sp-low" hint="When your stock drops to this number you get a low-stock alert, so you can restock before you run out.">
                 Warn me when stock drops to
