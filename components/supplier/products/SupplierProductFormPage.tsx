@@ -533,7 +533,7 @@ const SupplierProductFormPage: React.FC<Props> = ({ productId, setView }) => {
         title={editingProduct ? 'Edit product' : 'Add new product'}
         subtitle={editingProduct
           ? 'Changes take effect on your catalogue as soon as you save.'
-          : 'Fill in the basics and add it. Everything under More details is optional.'}
+          : 'Fill in the basics and add it. The details further down are optional.'}
         icon={Package}
         onBack={() => setView?.('supplier-products')}
       />
@@ -682,25 +682,14 @@ const SupplierProductFormPage: React.FC<Props> = ({ productId, setView }) => {
             </span>
           </button>
         </div>
-      </div>
 
-      {/* ── MORE DETAILS — optional, collapsed for a new listing ── */}
-      <div className="bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800 rounded-2xl overflow-hidden">
-        <button
-          type="button"
-          onClick={() => setShowMore(v => !v)}
-          aria-expanded={showMore}
-          className="w-full flex items-center justify-between gap-3 px-5 py-4 text-left hover:bg-slate-50 dark:hover:bg-zinc-800/50 transition-colors"
-        >
-          <div className="min-w-0">
-            <p className="text-sm font-black text-pine dark:text-zinc-100">More details <span className="font-semibold text-slate-400">(optional)</span></p>
-            <p className="text-xs text-slate-500 dark:text-zinc-400 mt-0.5">Your cost and profit, pack size, minimum order, low-stock alert, product code, maker, photo and description.</p>
-          </div>
-          {showMore ? <ChevronUp size={18} className="text-seafoam shrink-0" /> : <ChevronDown size={18} className="text-seafoam shrink-0" />}
-        </button>
+        {/* ── MORE DETAILS — optional, in the SAME card (user, 2026-12-12: no separate collapsible) ── */}
+        <div className="pt-1">
+          <p className="text-sm font-black text-pine dark:text-zinc-100">More details <span className="font-semibold text-slate-400">(optional)</span></p>
+          <p className="text-xs text-slate-500 dark:text-zinc-400 mt-0.5">Your cost and profit, pack size, minimum order, low-stock alert, product code, maker, photo and description.</p>
+        </div>
 
-        {showMore && (
-        <div className="border-t border-slate-100 dark:border-zinc-800 divide-y divide-slate-100 dark:divide-zinc-800">
+        <div className="-mx-5 -mb-5 border-t border-slate-100 dark:border-zinc-800 divide-y divide-slate-100 dark:divide-zinc-800 rounded-b-2xl overflow-hidden">
 
         {/* Cost and profit */}
         <div className="p-5 space-y-4">
@@ -961,7 +950,6 @@ const SupplierProductFormPage: React.FC<Props> = ({ productId, setView }) => {
           </div>
         </div>
         </div>
-        )}
       </div>
       </div>
       {/* Listing preview — how this product reads in the clinic-facing catalogue */}

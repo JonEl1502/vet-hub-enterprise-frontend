@@ -124,8 +124,8 @@ const PosSales: React.FC<{ pos: PosController; onOpenSale: (id: string) => void;
       </div>
 
       {/* The day at a glance. */}
-      <div className="grid grid-cols-3 gap-2.5 px-4 lg:px-5 pb-3 shrink-0">
-        <Stat icon={Banknote} label="Takings" value={money(summary.total, summary.currency)} strong />
+      <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5 px-4 lg:px-5 pb-3 shrink-0">
+        <Stat wide icon={Banknote} label="Takings" value={money(summary.total, summary.currency)} strong />
         <Stat icon={ShoppingBag} label="Sales" value={String(summary.count)} sub={summary.voided ? `${summary.voided} voided` : undefined} />
         <Stat icon={TrendingUp} label="Average sale" value={money(summary.average, summary.currency)} />
       </div>
@@ -223,14 +223,14 @@ const PosSales: React.FC<{ pos: PosController; onOpenSale: (id: string) => void;
   );
 };
 
-const Stat: React.FC<{ icon: React.ComponentType<{ size?: number }>; label: string; value: string; sub?: string; strong?: boolean }> = ({ icon: Icon, label, value, sub, strong }) => (
-  <div className={`sp-card px-4 py-3.5 flex items-center gap-3.5 ${strong ? 'sp-stat-strong' : ''}`}>
-    <span className="w-11 h-11 rounded-2xl flex items-center justify-center shrink-0" style={{ background: strong ? 'rgba(255,255,255,0.18)' : 'var(--sp-accent-soft)', color: strong ? 'inherit' : 'var(--sp-accent)' }}>
+const Stat: React.FC<{ wide?: boolean; icon: React.ComponentType<{ size?: number }>; label: string; value: string; sub?: string; strong?: boolean }> = ({ wide, icon: Icon, label, value, sub, strong }) => (
+  <div className={`sp-card px-3.5 sm:px-4 py-3 sm:py-3.5 flex items-center gap-3 min-w-0 ${wide ? 'col-span-2 sm:col-span-1' : ''} ${strong ? 'sp-stat-strong' : ''}`}>
+    <span className="hidden sm:flex w-11 h-11 rounded-2xl items-center justify-center shrink-0" style={{ background: strong ? 'rgba(255,255,255,0.18)' : 'var(--sp-accent-soft)', color: strong ? 'inherit' : 'var(--sp-accent)' }}>
       <Icon size={20} />
     </span>
-    <div className="min-w-0">
+    <div className="min-w-0 flex-1">
       <p className="text-[10px] font-black uppercase tracking-wider sp-stat-label">{label}</p>
-      <p className="text-[19px] lg:text-[24px] font-black sp-num leading-tight mt-0.5 truncate">{value}</p>
+      <p className="text-[18px] lg:text-[24px] font-black sp-num leading-tight mt-0.5 truncate">{value}</p>
       {sub && <p className="text-[11px] font-bold sp-bad mt-0.5">{sub}</p>}
     </div>
   </div>
