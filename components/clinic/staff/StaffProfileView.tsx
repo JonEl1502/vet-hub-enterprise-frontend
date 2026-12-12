@@ -6,6 +6,7 @@ import { usersAPI } from '../../../services/modules/users.api';
 import { useAuth } from '../../../contexts/AuthContext';
 import { toast, dialog } from '../../../services';
 import StaffCategoryAccess from './StaffCategoryAccess';
+import EmployeeCredentialsCard from '../../shared/account/EmployeeCredentialsCard';
 import { ALL_PERMISSIONS, ROLE_DEFAULT_PERMISSIONS } from '../../../constants/permissions';
 import { ASSIGNABLE_ROLE_GROUPS, ROLE_META, roleLabel } from '../../../constants/roles';
 import ModulePermissionsEditor from './ModulePermissionsEditor';
@@ -247,6 +248,11 @@ const StaffProfileView: React.FC<Props> = ({ staff: staffProp, clinics, appointm
       <div className="space-y-4 animate-in fade-in slide-in-from-bottom-4 duration-500">
         {/* Epic C — category access / scoped navigation */}
         <StaffCategoryAccess userId={staff.id} />
+        {/* Sign-in: the clinic owner sets the password and vouches for the email */}
+        {(String(user?.role) === 'CLINIC_OWNER' || String(user?.role) === 'SUPER_ADMIN' || String(user?.role) === 'MERCHANT_ADMIN')
+          && String(staff.id) !== String(user?.id) && !['CLINIC_OWNER', 'SUPER_ADMIN', 'MERCHANT_ADMIN'].includes(String(staff.role)) && (
+          <EmployeeCredentialsCard name={(staff as any).name || 'this team member'} submit={(b) => usersAPI.setStaffCredentials(String(staff.id), b)} />
+        )}
         {/* Role Selection */}
         <div className="bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800 rounded-2xl p-4 sm:p-6 shadow-sm">
           <div className="flex items-center gap-3 border-b border-slate-100 dark:border-zinc-800 pb-3 mb-4">

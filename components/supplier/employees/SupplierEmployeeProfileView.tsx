@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { ArrowLeft, Building2, Mail, Phone, RefreshCw, ChevronDown, Check, User } from 'lucide-react';
+import EmployeeCredentialsCard from '../../shared/account/EmployeeCredentialsCard';
 import { supplierEmployeesAPI, SupplierEmployee, SupplierRole, SUPPLIER_ROLE_LABELS, SUPPLIER_ROLE_COLORS } from '../../../services/modules/supplierEmployees.api';
 import { useSupplierBranch } from '../../../contexts/SupplierBranchContext';
 import { toast } from '../../../services/utils/toast';
@@ -115,6 +116,11 @@ const SupplierEmployeeProfileView: React.FC<SupplierEmployeeProfileViewProps> = 
           )}
         </div>
       </div>
+
+      {/* Sign-in: the owner sets the password and vouches for the email */}
+      {employee.role !== 'OWNER' && (
+        <EmployeeCredentialsCard name={name || 'this employee'} submit={(b) => supplierEmployeesAPI.setCredentials(employee.id, b)} />
+      )}
 
       {/* Edit Role & Branch */}
       <div className="bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800 rounded-2xl p-6 shadow-sm">

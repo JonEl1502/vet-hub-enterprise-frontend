@@ -145,6 +145,10 @@ export const usersAPI = {
   /**
    * Admin: set (overwrite) a user's password to a known, permanent value.
    */
+  /** Clinic owner: set a team member's password and/or mark their email verified. */
+  setStaffCredentials: (id: string, body: { password?: string; emailVerified?: boolean }, options?: RequestOptions): Promise<ApiResponse<any>> =>
+    post(`/users/${id}/staff-credentials`, body, { showError: true, ...options }),
+
   setPassword: async (
     id: number | string,
     password: string,

@@ -63,6 +63,10 @@ export interface UpdateEmployeeData {
 }
 
 export const supplierEmployeesAPI = {
+  /** Owner: set an employee's password and/or mark their email verified. */
+  setCredentials: (id: string, body: { password?: string; emailVerified?: boolean }, options?: RequestOptions): Promise<ApiResponse<any>> =>
+    post(`${ENDPOINTS.SUPPLIER_EMPLOYEES.BASE}/${id}/credentials`, body, { showError: true, ...options }),
+
   getMyEmployees: async (
     params?: { branchId?: string },
     options?: RequestOptions
