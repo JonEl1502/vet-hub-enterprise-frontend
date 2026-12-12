@@ -3509,7 +3509,7 @@ const App: React.FC<AppProps> = ({ initialAuthView = 'landing' }) => {
           anyone without. ══════════════════════════════════════════════════════ */}
       {activeView === 'community' ? (
         <CommunityApp
-          onBackToWork={() => (navStack.length > 1 ? goBack() : navigateTo('dashboard'))}
+          onBackToWork={() => (navStack.length > 1 ? goBack() : navigateTo(String(user?.role) === 'SUPPLIER' ? 'supplier-dashboard' : 'dashboard'))}
           hideBack
           onGoToWorkView={(v) => navigateTo(v)}
           onGoToBilling={() => navigateTo(

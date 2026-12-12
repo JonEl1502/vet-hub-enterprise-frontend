@@ -232,8 +232,11 @@ export function useStore() {
    */
   useEffect(() => {
     if (!isAuthenticated) return;
+    // ⚠️ Wait for the user. `isAuthenticated` flips a tick BEFORE `currentUser` is set, and an
+    // empty role used to count as a clinic role, so a supplier fired this call in that gap
+    // (the August guard missed it: still "Clinic ID is required" every login, 2026-12-12).
     const role = String(currentUser?.role ?? '');
-    if (role === 'SUPPLIER' || role === 'CLIENT') return;
+    if (!role || role === 'SUPPLIER' || role === 'CLIENT') return;
     refreshHandshakes();
   }, [isAuthenticated, currentUser?.role, activeClinicIds, refreshHandshakes]);
 

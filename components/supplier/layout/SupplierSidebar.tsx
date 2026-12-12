@@ -25,6 +25,7 @@ import {
   Store,
   GitBranch,
   Users,
+  MessageCircle,
 } from 'lucide-react';
 
 /**
@@ -112,6 +113,10 @@ const SupplierSidebar: React.FC<SupplierSidebarProps> = ({
 
   const mainItems = [
     { id: 'supplier-dashboard', label: 'Dashboard', icon: LayoutDashboard },
+    // Community, directly under Dashboard as on the clinic side (user, 2026-12-12). Not locked: the
+    // page itself keeps the rule: a subscription (view:community / Community Access) reads it for good,
+    // anyone else is shown it for 15 seconds, then sent back to work.
+    { id: 'community', label: 'Community', icon: MessageCircle },
     { id: 'supplier-products', label: 'Products', icon: Package },
     // 322 — the public shop page. Owner and managers only: it edits what the
     // public sees, and the settings API refuses anyone else.
