@@ -1,6 +1,6 @@
 
 import React, { useState, useEffect, useRef } from 'react';
-import { LogOut, Bell, Shield, Calculator, ChevronRight, Sun, Moon, Building2, Menu, CalendarClock, Clock, User, CheckCircle2, XCircle, AlertCircle, Loader2, ShoppingCart, Network, Zap, ArrowUpRight, Compass, MessageSquare, LifeBuoy } from 'lucide-react';
+import { Sparkles, LogOut, Bell, Shield, Calculator, ChevronRight, Sun, Moon, Building2, Menu, CalendarClock, Clock, User, CheckCircle2, XCircle, AlertCircle, Loader2, ShoppingCart, Network, Zap, ArrowUpRight, Compass, MessageSquare, LifeBuoy } from 'lucide-react';
 import PopCalculator from '../common/PopCalculator';
 import SupplierNotifications from './SupplierNotifications';
 import ClientNotifications from './ClientNotifications';
@@ -504,6 +504,16 @@ const Navbar: React.FC<NavbarProps> = ({
         <div className="hidden md:block">
           <TourLauncherButton />
         </div>
+
+        {/* ── Ask AI ── a compact button here instead of the floating one that covered page content. */}
+        <button
+          onClick={() => window.dispatchEvent(new CustomEvent('vethub:open-ai'))}
+          className="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-xl bg-gradient-to-br from-indigo-600 to-violet-600 text-white text-[10px] font-black uppercase tracking-widest shadow-sm hover:shadow-indigo-500/30 transition-all"
+          title="Ask AI"
+          aria-label="Ask AI"
+        >
+          <Sparkles size={14} /> <span className="hidden sm:inline">Ask AI</span>
+        </button>
 
         {/* ── Calculator ── a floating, draggable panel rather than a modal:
             the numbers being copied are on the page underneath (user,

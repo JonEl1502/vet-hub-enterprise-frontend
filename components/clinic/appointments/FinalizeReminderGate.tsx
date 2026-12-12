@@ -174,16 +174,17 @@ const FinalizeReminderGate: React.FC<Props> = ({ open, petName, clientName, enco
   const labelCls = 'block text-[10px] font-black uppercase tracking-wider text-slate-600 dark:text-zinc-400 mb-1.5';
 
   return (
-    <div className="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-pine/40 dark:bg-black/60 backdrop-blur-sm animate-in fade-in duration-200">
-      <div className="w-full max-w-lg bg-white dark:bg-zinc-900 rounded-3xl shadow-2xl border border-slate-200 dark:border-zinc-800 overflow-hidden animate-in zoom-in-95 duration-200">
+    <div className="fixed inset-0 z-[60] flex items-end sm:items-center justify-center p-0 sm:p-4 bg-pine/40 dark:bg-black/60 backdrop-blur-sm animate-in fade-in duration-200">
+      {/* A bottom sheet on a phone, with the actions pinned under a scrolling body, so nothing is cramped (user, 2026-12-12). */}
+      <div className="w-full max-w-lg max-h-[92dvh] flex flex-col bg-white dark:bg-zinc-900 rounded-t-3xl sm:rounded-3xl shadow-2xl border border-slate-200 dark:border-zinc-800 overflow-hidden animate-in slide-in-from-bottom-6 sm:zoom-in-95 duration-200">
         {/* Header */}
-        <div className="flex items-start justify-between gap-3 p-5 bg-gradient-to-br from-pine to-seafoam text-white">
+        <div className="shrink-0 flex items-start justify-between gap-3 px-4 py-3.5 bg-gradient-to-br from-pine to-seafoam text-white">
           <div className="flex items-center gap-3">
-            <div className="w-11 h-11 rounded-2xl bg-white/15 flex items-center justify-center">
-              {petDeceased ? <HeartCrack size={22} /> : <BellRing size={22} />}
+            <div className="w-9 h-9 rounded-xl bg-white/15 flex items-center justify-center shrink-0">
+              {petDeceased ? <HeartCrack size={18} /> : <BellRing size={18} />}
             </div>
             <div>
-              <h3 className="text-base font-black tracking-tight uppercase">{petDeceased ? 'Finalize visit' : isUpdate ? 'Update the reminder' : 'Set the next reminder'}</h3>
+              <h3 className="text-sm font-black tracking-tight uppercase">{petDeceased ? 'Finalize visit' : isUpdate ? 'Update the reminder' : 'Set the next reminder'}</h3>
               <p className="text-[11px] text-white/80 font-medium">{petName} · {clientName}</p>
             </div>
           </div>
@@ -204,11 +205,11 @@ const FinalizeReminderGate: React.FC<Props> = ({ open, petName, clientName, enco
             </div>
           </div>
         ) : (
-          <div className="p-5 space-y-4">
-            <div className="flex items-start gap-2.5 px-3.5 py-2.5 bg-amber-50/70 dark:bg-amber-900/10 border border-amber-200/60 dark:border-amber-900/30 rounded-xl">
-              <ShieldAlert size={15} className="text-amber-600 dark:text-amber-400 mt-0.5 shrink-0" />
-              <p className="text-[11px] text-amber-800 dark:text-amber-300 leading-relaxed">
-                {isUpdate ? 'A reminder is already set for this visit. Adjust it below to add more detail; it won’t create a duplicate.' : 'Every visit ends with a follow-up reminder. It drives the next appointment and shows on the Reminders page.'}
+          <div className="p-4 space-y-3.5 overflow-y-auto flex-1 min-h-0">
+            <div className="flex items-center gap-2 px-3 py-2 bg-amber-50/70 dark:bg-amber-900/10 border border-amber-200/60 dark:border-amber-900/30 rounded-xl">
+              <ShieldAlert size={14} className="text-amber-600 dark:text-amber-400 shrink-0" />
+              <p className="text-[10.5px] text-amber-800 dark:text-amber-300 leading-snug">
+                {isUpdate ? 'A reminder is already set for this visit; adjusting it will not create a duplicate.' : 'Every visit ends with a follow-up reminder.'}
                 {nextAppointment ? ` A ${kindLabel} visit also ends with the next appointment booked.` : ''}
               </p>
             </div>
@@ -247,12 +248,12 @@ const FinalizeReminderGate: React.FC<Props> = ({ open, petName, clientName, enco
 
             <div>
               <label className={labelCls}>{nextAppointment ? 'Visit reminder · service' : 'Service'}</label>
-              <div className="flex flex-wrap gap-1.5">
+              <div className="flex gap-1.5 overflow-x-auto scrollbar-none pb-1 -mx-1 px-1">
                 {SERVICE_TYPES.map(t => (
                   <button
                     key={t}
                     onClick={() => pickService(t)}
-                    className={`px-3 py-1.5 rounded-lg text-[10px] font-black uppercase tracking-wider border transition-all ${serviceType === t ? 'bg-seafoam text-white border-seafoam shadow-sm' : 'bg-white dark:bg-zinc-950 text-slate-500 dark:text-zinc-400 border-slate-200 dark:border-zinc-800 hover:border-seafoam'}`}
+                    className={`shrink-0 whitespace-nowrap px-3 py-1.5 rounded-lg text-[10px] font-black uppercase tracking-wider border transition-all ${serviceType === t ? 'bg-seafoam text-white border-seafoam shadow-sm' : 'bg-white dark:bg-zinc-950 text-slate-500 dark:text-zinc-400 border-slate-200 dark:border-zinc-800 hover:border-seafoam'}`}
                   >
                     {REMINDER_SERVICE_META[t].label}
                   </button>
@@ -260,19 +261,20 @@ const FinalizeReminderGate: React.FC<Props> = ({ open, petName, clientName, enco
               </div>
             </div>
 
-            <div>
-              <label className={labelCls}><CalendarClock size={11} className="inline mr-1 -mt-0.5" /> Due date</label>
-              <input type="date" className={fieldCls} value={dueAt} onChange={e => { setDueAt(e.target.value); setTouchedDate(true); }} />
-            </div>
-
-            <div>
-              <label className={labelCls}>Title <span className="text-slate-300 normal-case font-medium">(optional)</span></label>
-              <input className={fieldCls} placeholder={`${REMINDER_SERVICE_META[serviceType].label} due for ${petName}`} value={title} onChange={e => setTitle(e.target.value)} />
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label className={labelCls}><CalendarClock size={11} className="inline mr-1 -mt-0.5" /> Due date</label>
+                <input type="date" className={fieldCls} value={dueAt} onChange={e => { setDueAt(e.target.value); setTouchedDate(true); }} />
+              </div>
+              <div>
+                <label className={labelCls}>Title <span className="text-slate-300 normal-case font-medium">(optional)</span></label>
+                <input className={fieldCls} placeholder={`${REMINDER_SERVICE_META[serviceType].label} for ${petName}`} value={title} onChange={e => setTitle(e.target.value)} />
+              </div>
             </div>
 
             <div>
               <label className={labelCls}>Notes <span className="text-slate-300 normal-case font-medium">(optional)</span></label>
-              <textarea rows={2} className={fieldCls} placeholder="e.g. recheck wound, next booster, etc." value={notes} onChange={e => setNotes(e.target.value)} />
+              <textarea rows={1} className={fieldCls} placeholder="e.g. recheck wound, next booster, etc." value={notes} onChange={e => setNotes(e.target.value)} />
             </div>
 
             {extras.map((ex, i) => (
@@ -310,12 +312,12 @@ const FinalizeReminderGate: React.FC<Props> = ({ open, petName, clientName, enco
 
             <button
               onClick={addExtra}
-              className="w-full flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl border border-dashed border-slate-300 dark:border-zinc-700 text-[10px] font-black uppercase tracking-widest text-slate-500 hover:border-seafoam hover:text-seafoam transition-colors"
+              className="w-full flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-xl border border-dashed border-slate-300 dark:border-zinc-700 text-[10px] font-black uppercase tracking-widest text-slate-500 hover:border-seafoam hover:text-seafoam transition-colors"
             >
               <Plus size={13} /> Add another reminder
             </button>
 
-            <div className="flex flex-wrap items-center justify-end gap-2 pt-1">
+            <div className="sticky bottom-0 -mx-4 -mb-4 px-4 py-3 bg-white/95 dark:bg-zinc-900/95 backdrop-blur border-t border-slate-100 dark:border-zinc-800 flex flex-wrap items-center justify-end gap-2" style={{ paddingBottom: 'calc(0.75rem + env(safe-area-inset-bottom, 0px))' }}>
               <button onClick={onCancel} disabled={submitting} className="px-4 py-2.5 rounded-xl text-[10px] font-black uppercase tracking-widest text-slate-500 hover:bg-slate-100 dark:hover:bg-zinc-800 disabled:opacity-50">{cancelLabel ?? 'Cancel'}</button>
               {/* Skip (user, 2026-08-04) survives only while a stay is open:
                   the patient is not leaving, and discharge/check-out raise this

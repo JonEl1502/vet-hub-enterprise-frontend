@@ -95,6 +95,12 @@ const GlobalAIAssistant: React.FC<{
   onCreateVisitDraft?: (draft: VisitDraftHandoff) => void;
 }> = ({ context, onCreateVisitDraft }) => {
   const [open, setOpen] = useState(false);
+  // The Ask AI button lives in the top nav now (user, 2026-12-12: the floating one sat in the way). It opens this panel by event.
+  useEffect(() => {
+    const h = () => setOpen(true);
+    window.addEventListener('vethub:open-ai', h);
+    return () => window.removeEventListener('vethub:open-ai', h);
+  }, []);
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [input, setInput] = useState('');
   const [sending, setSending] = useState(false);
@@ -294,18 +300,7 @@ const GlobalAIAssistant: React.FC<{
     window.addEventListener('mouseup', up);
   };
 
-  if (!open) {
-    return (
-      <button
-        onClick={() => setOpen(true)}
-        title="Ask AI"
-        style={{ bottom: BOTTOM_CLEARANCE }}
-        className="fixed right-4 sm:right-6 z-[900] flex items-center gap-2 px-4 py-3 rounded-t-2xl rounded-b-none bg-gradient-to-br from-indigo-600 to-violet-600 text-white shadow-2xl hover:shadow-indigo-500/40 transition-all"
-      >
-        <Sparkles size={18} /> <span className="text-[10px] font-black uppercase tracking-widest">Ask AI</span>
-      </button>
-    );
-  }
+  if (!open) return null;
 
   return (
     <div

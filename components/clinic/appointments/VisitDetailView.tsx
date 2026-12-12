@@ -20,6 +20,7 @@ import { vaccinationsAPI, visitsAPI, petsAPI, InventoryItem, clientDiscountsAPI,
 import { notifyTriageChanged } from '../triage/triageEvents';
 import { downloadDocumentPdf, shareDocumentOnWhatsapp, buildDocumentMessage } from '../shared/documentShare';
 import ShareDocButton from '../shared/ShareDocButton';
+import DocActionsMenu from '../shared/DocActionsMenu';
 import DocumentActions from '../shared/DocumentActions';
 import ReconciliationDocument from '../receipts/ReconciliationDocument';
 import InvoiceDocument, { InvoiceRow } from '../receipts/InvoiceDocument';
@@ -803,7 +804,7 @@ const VisitDetailInner: React.FC<Props> = ({
    * the PDF is taken from `#receipt-content`. Defaults to SUMMARY: the common
    * act at the counter is confirming the balance, not auditing the lines.
    */
-  const [receiptVariant, setReceiptVariant] = useState<'itemised' | 'summary'>('summary');
+  const [receiptVariant, setReceiptVariant] = useState<'itemised' | 'summary'>('itemised');
 
   // The line whose ITEM is being swapped (Bordetella → Rabies), if any.
   const [swapTask, setSwapTask] = useState<{ id: number; name: string; category: string } | null>(null);
@@ -3291,6 +3292,17 @@ const VisitDetailInner: React.FC<Props> = ({
    */
   const closeNeedsGate = !visitReminder || (!!nextAppointmentReq && !nextAppointmentReq.booked);
 
+  // After a successful settle: open the receipt, itemised, and bring the Bill / Invoice / Receipt tabs to the top (user, 2026-12-12).
+  const showSettledReceipt = () => {
+    setWorkflowTab('billing');
+    setActiveBottomTab('receipt');
+    setReceiptVariant('itemised');
+    setTimeout(() => {
+      const el = document.querySelector('[data-section="receipt-tabs"]');
+      if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' }); else window.scrollTo({ top: 0, behavior: 'smooth' });
+    }, 250);
+  };
+
   const handleSettleBill = async (
     paymentMethod: string, discountType?: 'PERCENTAGE' | 'FIXED', discountValue?: number, walletId?: string | null, amountPaid?: number, useCredit?: number,
     opts: { skipGate?: boolean; closesVisit?: boolean } = {},
@@ -3380,6 +3392,7 @@ const VisitDetailInner: React.FC<Props> = ({
             creditUsed: Number((res.data as any)?.creditUsed ?? 0),
           });
           await onRefreshDashboard?.();
+          showSettledReceipt();
         }
       } catch (error: any) {
         toast.error(error?.message || 'Failed to record the payment');
@@ -3410,6 +3423,7 @@ const VisitDetailInner: React.FC<Props> = ({
         receiptNumber: posted?.receiptNumber ?? null,
       });
       await onRefreshDashboard?.();
+      showSettledReceipt();
     } catch (error: any) {
       toast.error(error?.message || 'Failed to settle bill');
     } finally {
@@ -7558,7 +7572,7 @@ const VisitDetailInner: React.FC<Props> = ({
                             })}
                           </div>
                         )}
-                        <div className="flex justify-end items-center gap-2 mb-3 print:hidden flex-wrap">
+                        <div className="flex items-center gap-2 mb-3 print:hidden overflow-x-auto flex-nowrap md:flex-wrap md:justify-end scrollbar-none [&>*]:shrink-0">
                            {/* Invoices stay editable after generation: reopen a
                                finalized (unpaid) bill to edit lines/discounts. */}
                            {!appointment.isPaid && appointment.status === ApptStatus.PENDING_PAYMENT && (
@@ -7586,19 +7600,6 @@ const VisitDetailInner: React.FC<Props> = ({
                                <Tag size={12} /> Add discount
                              </button>
                            )}
-                           {/* Currency override — picker defaults to clinic currency */}
-                           <div className="flex items-center gap-1.5 px-2 py-1.5 bg-slate-50 dark:bg-zinc-800 border border-slate-200 dark:border-zinc-700 rounded-lg">
-                             <span className="text-[8px] font-black text-slate-400 uppercase tracking-widest">Currency</span>
-                             <select
-                               value={printCurrency}
-                               onChange={(e) => { setInvoiceCurrency(e.target.value); if (Object.keys(fxRates).length === 0) void refreshFx(); }}
-                               className="text-[10px] font-black uppercase tracking-widest bg-transparent text-pine dark:text-zinc-100 outline-none cursor-pointer"
-                             >
-                               {currencyOptions.map(code => (
-                                 <option key={code} value={code}>{code}</option>
-                               ))}
-                             </select>
-                           </div>
                            {appointment.isPaid && (
                              <button
                                onClick={() => setActiveBottomTab('receipt')}
@@ -7624,7 +7625,7 @@ const VisitDetailInner: React.FC<Props> = ({
                                {isSettlingBill ? 'Settling…' : 'Settle Bill'}
                              </button>
                            )}
-                           <ShareDocButton
+                           <DocActionsMenu
                              elementId="invoice-content"
                              title={'Invoice #' + appointment.id}
                              phone={client?.phone ?? appointment.client?.phone}
@@ -7633,42 +7634,7 @@ const VisitDetailInner: React.FC<Props> = ({
                                clientName: client?.name ?? appointment.client?.name,
                                clinicName: shareClinicName,
                              })}
-                             label="Share on WhatsApp"
                            />
-                           <div className="relative" ref={printMenuFor === 'invoice' ? printMenuRef : undefined}>
-                             <button
-                               onClick={() => setPrintMenuFor(printMenuFor === 'invoice' ? null : 'invoice')}
-                               className="flex items-center gap-1.5 px-3 py-1.5 bg-pine text-white rounded-lg font-bold text-[10px] uppercase tracking-wide shadow-sm hover:shadow-md transition-all active:scale-95"
-                             >
-                               <Download size={13} />
-                               Download PDF
-                               <ChevronRight size={11} className={`transition-transform ${printMenuFor === 'invoice' ? '-rotate-90' : 'rotate-90'}`} />
-                             </button>
-                             {printMenuFor === 'invoice' && (
-                               <div className="absolute right-0 mt-1 w-44 bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-700 rounded-lg shadow-lg overflow-hidden z-20 animate-in fade-in zoom-in-95 duration-100">
-                                 <button
-                                   onClick={() => {
-                                     setPrintMenuFor(null);
-                                     downloadDocumentPdf('invoice-content', `Invoice — ${client?.name ?? appointment.client?.name ?? ''} — ${appointment.id}`, false);
-                                   }}
-                                   className="w-full flex items-center gap-2 px-3 py-2 text-left text-[10px] font-black uppercase tracking-widest text-pine dark:text-zinc-100 hover:bg-slate-50 dark:hover:bg-zinc-800"
-                                 >
-                                   <span className="w-3 h-3 rounded-full bg-pine border border-slate-300" />
-                                   Coloured
-                                 </button>
-                                 <button
-                                   onClick={() => {
-                                     setPrintMenuFor(null);
-                                     downloadDocumentPdf('invoice-content', `Invoice — ${client?.name ?? appointment.client?.name ?? ''} — ${appointment.id}`, true);
-                                   }}
-                                   className="w-full flex items-center gap-2 px-3 py-2 text-left text-[10px] font-black uppercase tracking-widest text-pine dark:text-zinc-100 hover:bg-slate-50 dark:hover:bg-zinc-800 border-t border-slate-100 dark:border-zinc-800"
-                                 >
-                                   <span className="w-3 h-3 rounded-full bg-slate-700 border border-slate-300" />
-                                   Black &amp; White
-                                 </button>
-                               </div>
-                             )}
-                           </div>
                         </div>
                         {/* The client-facing page: clinic logo left, contact right,
                             a themed INVOICE bar, customer + invoice facts, items
@@ -8015,21 +7981,9 @@ const VisitDetailInner: React.FC<Props> = ({
                             </button>
                           </div>
                         )}
-                        <div className="flex justify-end items-center gap-2 mb-3 print:hidden">
-                           {/* Currency override — same picker as the invoice. */}
-                           <div className="flex items-center gap-1.5 px-2 py-1.5 bg-slate-50 dark:bg-zinc-800 border border-slate-200 dark:border-zinc-700 rounded-lg">
-                             <span className="text-[8px] font-black text-slate-400 uppercase tracking-widest">Currency</span>
-                             <select
-                               value={printCurrency}
-                               onChange={(e) => { setInvoiceCurrency(e.target.value); if (Object.keys(fxRates).length === 0) void refreshFx(); }}
-                               className="text-[10px] font-black uppercase tracking-widest bg-transparent text-pine dark:text-zinc-100 outline-none cursor-pointer"
-                             >
-                               {currencyOptions.map(code => (
-                                 <option key={code} value={code}>{code}</option>
-                               ))}
-                             </select>
-                           </div>
-                           <ShareDocButton
+                        <div className="flex items-center gap-2 mb-3 print:hidden overflow-x-auto flex-nowrap md:flex-wrap md:justify-end scrollbar-none [&>*]:shrink-0">
+                           <DocActionsMenu
+                             tone="emerald"
                              elementId="receipt-content"
                              title={(reconciliationState && !reconciliationState.settled ? 'Payment Reconciliation #' : 'Receipt #') + appointment.id}
                              phone={client?.phone ?? appointment.client?.phone}
@@ -8040,42 +7994,7 @@ const VisitDetailInner: React.FC<Props> = ({
                                clientName: client?.name ?? appointment.client?.name,
                                clinicName: shareClinicName,
                              })}
-                             label="Share on WhatsApp"
                            />
-                           <div className="relative" ref={printMenuFor === 'receipt' ? printMenuRef : undefined}>
-                             <button
-                               onClick={() => setPrintMenuFor(printMenuFor === 'receipt' ? null : 'receipt')}
-                               className="flex items-center gap-1.5 px-3 py-1.5 bg-emerald-600 text-white rounded-lg font-bold text-[10px] uppercase tracking-wide shadow-sm hover:shadow-md transition-all active:scale-95"
-                             >
-                               <Download size={13} />
-                               Download PDF
-                               <ChevronRight size={11} className={`transition-transform ${printMenuFor === 'receipt' ? '-rotate-90' : 'rotate-90'}`} />
-                             </button>
-                             {printMenuFor === 'receipt' && (
-                               <div className="absolute right-0 mt-1 w-44 bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-700 rounded-lg shadow-lg overflow-hidden z-20 animate-in fade-in zoom-in-95 duration-100">
-                                 <button
-                                   onClick={() => {
-                                     setPrintMenuFor(null);
-                                     downloadDocumentPdf('receipt-content', (reconciliationState && !reconciliationState.settled ? 'Payment Reconciliation #' : 'Receipt #') + appointment.id, false);
-                                   }}
-                                   className="w-full flex items-center gap-2 px-3 py-2 text-left text-[10px] font-black uppercase tracking-widest text-pine dark:text-zinc-100 hover:bg-slate-50 dark:hover:bg-zinc-800"
-                                 >
-                                   <span className="w-3 h-3 rounded-full bg-emerald-600 border border-emerald-700/40" />
-                                   Coloured
-                                 </button>
-                                 <button
-                                   onClick={() => {
-                                     setPrintMenuFor(null);
-                                     downloadDocumentPdf('receipt-content', (reconciliationState && !reconciliationState.settled ? 'Payment Reconciliation #' : 'Receipt #') + appointment.id, true);
-                                   }}
-                                   className="w-full flex items-center gap-2 px-3 py-2 text-left text-[10px] font-black uppercase tracking-widest text-pine dark:text-zinc-100 hover:bg-slate-50 dark:hover:bg-zinc-800 border-t border-slate-100 dark:border-zinc-800"
-                                 >
-                                   <span className="w-3 h-3 rounded-full bg-slate-700 border border-slate-300" />
-                                   Black &amp; White
-                                 </button>
-                               </div>
-                             )}
-                           </div>
                         </div>
                         {/* 157: the REAL money document, built from the server's
                             settlement rows. Replaces a block that rendered

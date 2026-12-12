@@ -88,29 +88,48 @@ interface SoftProps {
   compact?: boolean;
 }
 
+/**
+ * A big money figure is shortened so it never truncates: "KES 2,662,137" reads "KES 2.662M" (user, 2026-12-12).
+ * Anything that is not a plain "CUR 1,234,567" string is left alone.
+ */
+export const compactValue = (v: React.ReactNode): React.ReactNode => {
+  if (typeof v !== 'string') return v;
+  const m = /^([A-Za-z]{2,4}\s+)?(-?[\d,]+(?:\.\d+)?)$/.exec(v.trim());
+  if (!m) return v;
+  const n = Number(m[2].replace(/,/g, ''));
+  if (!isFinite(n)) return v;
+  const cur = m[1] ?? '';
+  if (Math.abs(n) >= 1e9) return `${cur}${(n / 1e9).toFixed(3)}B`;
+  if (Math.abs(n) >= 1e6) return `${cur}${(n / 1e6).toFixed(3)}M`;
+  return v;
+};
+
 export const SoftTile: React.FC<SoftProps> = ({ label, value, sub, tone, icon: Icon, onClick, action, compact }) => {
   const t = SOFT[tone];
   const Tag: any = onClick ? 'button' : 'div';
+  const shown = compactValue(value);
   return (
     <Tag
       {...(onClick ? { type: 'button', onClick } : {})}
-      className={`relative w-full h-full text-left rounded-2xl border ${compact ? 'p-3.5' : 'p-4'} flex items-start gap-3.5 min-w-0 transition-all ${t.tile} ${
+      title={typeof value === 'string' && shown !== value ? value : undefined}
+      className={`relative w-full h-full text-left rounded-2xl border ${compact ? 'p-3.5' : 'p-4'} flex items-start min-w-0 transition-all ${t.tile} ${
         onClick ? `hover:-translate-y-0.5 hover:shadow-md active:scale-[0.98] ${t.ring}` : ''
       }`}
     >
+      {/* A small icon in the corner, so the figure gets the whole tile (user, 2026-12-12). */}
       {Icon && (
-        <span className={`${compact ? 'w-10 h-10' : 'w-11 h-11'} rounded-xl grid place-items-center shadow-sm shrink-0 ${t.icon}`}>
-          <Icon size={compact ? 17 : 19} />
+        <span className={`absolute top-2.5 right-2.5 w-7 h-7 rounded-lg grid place-items-center shadow-sm ${t.icon}`}>
+          <Icon size={14} />
         </span>
       )}
       <span className="min-w-0 flex-1">
-        <span className="block text-[10px] font-black uppercase tracking-wider text-slate-500 dark:text-zinc-400 truncate">{label}</span>
-        <span className={`block mt-1 ${compact ? 'text-[20px]' : 'text-[24px]'} font-black leading-none tabular-nums truncate ${t.num}`}>{value}</span>
+        <span className="block pr-8 text-[10px] font-black uppercase tracking-wider text-slate-500 dark:text-zinc-400 truncate">{label}</span>
+        <span className={`block mt-1.5 ${compact ? 'text-[20px]' : 'text-[24px]'} font-black leading-none tabular-nums whitespace-nowrap ${t.num}`}>{shown}</span>
         {/* Always rendered, so a tile without a sub-line keeps the same three
             rows (label · figure · sub) as its neighbours (2026-11-22). */}
         <span className="block mt-1.5 text-[11px] font-semibold text-slate-500 dark:text-zinc-400 truncate">{sub != null && sub !== '' ? sub : '\u00a0'}</span>
       </span>
-      {action && <span className="self-start shrink-0">{action}</span>}
+      {action && <span className="absolute top-2.5 right-11 shrink-0">{action}</span>}
     </Tag>
   );
 };
