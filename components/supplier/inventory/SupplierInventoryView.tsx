@@ -69,7 +69,7 @@ interface Props {
 }
 
 const SupplierInventoryView: React.FC<Props> = ({ setView, canManage = true }) => {
-  const { branches, mainBranchId, loading: branchesLoading } = useSupplierBranch();
+  const { branches, mainBranchId, activeBranchIds, setActiveBranchIds, loading: branchesLoading } = useSupplierBranch();
   const { user } = useAuth();
   // The supplier's own currency — `money()` below defaults to KES, which is
   // right for most of these accounts and wrong for the rest.
@@ -100,6 +100,19 @@ const SupplierInventoryView: React.FC<Props> = ({ setView, canManage = true }) =
     (branches || []).forEach((b: any) => out.push({ id: String(b.id), name: b.name }));
     return out;
   }, [mainBranchId, branches, user]);
+  // ONE source of truth for the branch: the global "Switch branch" selection. When exactly one
+  // branch is picked there, the stockroom shows that one (the page used to keep its own choice and
+  // ignore it). Several picked = the stockroom keeps showing the branch it is on, since a merged
+  // view would add quantities across branches.
+  useEffect(() => {
+    if (activeBranchIds.length !== 1) return;
+    const only = activeBranchIds[0] === '__main__' ? String(mainBranchId || '') : String(activeBranchIds[0]);
+    if (only && only !== branchId) setBranchId(only);
+  }, [activeBranchIds, mainBranchId, branchId]);
+  const pickBranch = (id: string) => {
+    setBranchId(id);
+    setActiveBranchIds([id === String(mainBranchId) ? '__main__' : id]);
+  };
   const [stock, setStock] = useState<SupplierStockRow[]>([]);
   const [movements, setMovements] = useState<SupplierMovement[]>([]);
   const [batches, setBatches] = useState<SupplierBatch[]>([]);
@@ -211,7 +224,7 @@ const SupplierInventoryView: React.FC<Props> = ({ setView, canManage = true }) =
               {branchOptions.length > 1 && (
                 <select
                   value={branchId}
-                  onChange={(e) => setBranchId(e.target.value)}
+                  onChange={(e) => pickBranch(e.target.value)}
                   className="flex-1 min-w-0 sm:flex-none text-xs font-bold border border-slate-200 dark:border-zinc-800 rounded-xl px-3 py-2 bg-white dark:bg-zinc-900 text-pine dark:text-zinc-100"
                   aria-label="Branch"
                 >

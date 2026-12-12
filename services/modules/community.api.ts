@@ -23,6 +23,9 @@ export interface CommunityPost {
   title: string;
   body: string | null;
   mediaUrl: string | null;
+  /** Library articles: the real article this post summarises, and who published it. */
+  sourceUrl?: string | null;
+  sourceName?: string | null;
   /** Gallery (307), additive to `mediaUrl` which stays the cover image. */
   mediaUrls: string[];
   /** ADOPTION only — null on every other kind. */

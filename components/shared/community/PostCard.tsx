@@ -228,6 +228,19 @@ const PostCard: React.FC<Props> = ({
         )}
       </div>
 
+      {post.sourceUrl && (
+        <div className="px-4 pt-2" onClick={e => e.stopPropagation()}>
+          <a
+            href={post.sourceUrl}
+            target="_blank"
+            rel="noopener noreferrer nofollow"
+            className="inline-flex items-center gap-1.5 text-[11.5px] font-bold text-seafoam hover:underline"
+          >
+            Read the original{post.sourceName ? ` · ${post.sourceName}` : ''} <span aria-hidden="true">↗</span>
+          </a>
+        </div>
+      )}
+
       {post.kind === 'ADOPTION' && post.mediaUrls.length > 0 ? (
         <div className={`grid gap-0.5 mt-3 ${post.mediaUrls.length === 1 ? 'grid-cols-1' : 'grid-cols-2'}`}>
           {post.mediaUrls.slice(0, 4).map(url => (
