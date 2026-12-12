@@ -123,6 +123,20 @@ const SectionHead: React.FC<{ title: string; count?: number; serif?: boolean; da
  * Until real ads are sold it carries one quiet "advertise here" card, so the
  * slot is visible and saleable rather than an empty gap. Hidden below xl.
  */
+/**
+ * The shop's cover photo as the background of a template's upper part, under a
+ * tint so the text on it stays readable (user, 2026-12-12: every shop page takes
+ * the cover image up top). Renders nothing without a cover, so each template
+ * keeps its own plain look.
+ */
+const CoverLayer: React.FC<{ url?: string | null; tint: string }> = ({ url, tint }) =>
+  url ? (
+    <>
+      <img src={url} alt="" className="absolute inset-0 w-full h-full object-cover" />
+      <div className="absolute inset-0" style={{ background: tint }} />
+    </>
+  ) : null;
+
 export const AdRail: React.FC<{ dark?: boolean; className?: string }> = ({ dark, className = '' }) => (
   <aside className={`hidden xl:block w-72 shrink-0 self-stretch ${className}`} aria-label="Sponsored">
     <div className="sticky top-[calc(var(--shop-nav-h,0px)+1rem)] space-y-3">
@@ -189,7 +203,10 @@ export const MarketTemplate: React.FC<TemplateProps> = (t) => {
 
   return (
     <div className="min-h-[100dvh] bg-[#f3f5f4] text-slate-900 pb-28">
+      {/* Title bar stays put while the page scrolls; on phones the search rides with it. */}
+      <div className="sticky top-[var(--shop-nav-h,0px)] z-30">
       <header className="relative overflow-hidden" style={{ background: `linear-gradient(120deg, ${accent} 0%, ${accent}e6 70%, ${accent}bb 100%)` }}>
+        <CoverLayer url={shop.coverUrl} tint={`linear-gradient(120deg, ${accent}f2 0%, ${accent}cc 60%, ${accent}99 100%)`} />
         <div className="absolute -right-16 -top-20 w-60 h-60 rounded-full bg-white/10" />
         <div className="relative max-w-[1600px] mx-auto px-4 lg:px-6 py-4 flex flex-wrap items-center justify-between gap-3 text-white">
           <div className="flex items-center gap-3 min-w-0">
@@ -219,8 +236,8 @@ export const MarketTemplate: React.FC<TemplateProps> = (t) => {
         </div>
       </header>
 
-      {/* Phone and tablet: search and categories as a sticky bar. */}
-      <div className="lg:hidden sticky top-[var(--shop-nav-h,0px)] z-30 bg-[#f3f5f4]/95 backdrop-blur px-4 pt-3 pb-2 border-b border-slate-200">
+      {/* Phone and tablet: search and categories, pinned under the title bar. */}
+      <div className="lg:hidden bg-[#f3f5f4]/95 backdrop-blur px-4 pt-3 pb-2 border-b border-slate-200">
         <SearchBox query={t.query} setQuery={t.setQuery} placeholder={`Search ${t.products.length} products`} />
         <div className="mt-2.5 flex gap-2 overflow-x-auto no-scrollbar">
           {['All', ...t.categories].map((c) => {
@@ -237,6 +254,8 @@ export const MarketTemplate: React.FC<TemplateProps> = (t) => {
             );
           })}
         </div>
+      </div>
+
       </div>
 
       <div className="max-w-[1600px] mx-auto px-4 lg:px-6 pt-4 lg:pt-6 flex gap-6 items-start">
@@ -349,7 +368,7 @@ export const BoutiqueTemplate: React.FC<TemplateProps> = (t) => {
   const grid = 'grid grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4 gap-x-5 gap-y-10 sm:gap-x-7';
   return (
     <div className="min-h-[100dvh] bg-[#faf7f2] text-[#1d2a22] pb-28">
-      <header className="border-b border-[#e8e1d4]">
+      <header className="sticky top-[var(--shop-nav-h,0px)] z-40 bg-[#faf7f2]/95 backdrop-blur border-b border-[#e8e1d4]">
         <div className="max-w-[1600px] mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
           <div className="flex items-center gap-3 min-w-0">
             <Logo shop={shop} accent={accent} className="w-9 h-9" round />
@@ -364,7 +383,9 @@ export const BoutiqueTemplate: React.FC<TemplateProps> = (t) => {
         </div>
       </header>
 
-      <section className="max-w-[1600px] mx-auto px-4 sm:px-6 pt-8 pb-6 text-center">
+      <section className="relative overflow-hidden">
+        <CoverLayer url={shop.coverUrl} tint="linear-gradient(to bottom, rgba(250,247,242,0.86), rgba(250,247,242,0.94))" />
+      <div className="relative max-w-[1600px] mx-auto px-4 sm:px-6 pt-8 pb-6 text-center">
         <p className="text-[11px] font-semibold uppercase tracking-[0.06em]" style={{ color: accent }}>
           {shop.branches[0]?.name || 'The shop'}
         </p>
@@ -377,9 +398,10 @@ export const BoutiqueTemplate: React.FC<TemplateProps> = (t) => {
           {links.wa && <a href={links.wa} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 font-semibold underline underline-offset-4" style={{ color: accent }}><MessageCircle size={13} /> Message us</a>}
           {links.tel && <a href={links.tel} className="inline-flex items-center gap-1.5 underline underline-offset-4"><Phone size={13} /> {shop.phone}</a>}
         </div>
+      </div>
       </section>
 
-      <div className="sticky top-[var(--shop-nav-h,0px)] z-30 bg-[#faf7f2]/95 backdrop-blur border-y border-[#e8e1d4]">
+      <div className="sticky top-[calc(var(--shop-nav-h,0px)+4rem)] z-30 bg-[#faf7f2]/95 backdrop-blur border-y border-[#e8e1d4]">
         <div className="max-w-[1600px] mx-auto px-4 sm:px-6 py-3 flex flex-col sm:flex-row gap-3 sm:items-center">
           <div className="flex gap-5 overflow-x-auto no-scrollbar flex-1">
             {['All', ...t.categories].map((c) => (
@@ -496,6 +518,10 @@ export const BoldTemplate: React.FC<TemplateProps> = (t) => {
 
       <div className="sticky top-[var(--shop-nav-h,0px)] z-30 bg-[#0f1512]/90 backdrop-blur border-b border-white/10">
         <div className="max-w-[1600px] mx-auto px-4 sm:px-6 py-3 flex flex-col sm:flex-row gap-3 sm:items-center">
+          <div className="hidden sm:flex items-center gap-2.5 min-w-0 shrink-0 max-w-[14rem]">
+            <Logo shop={shop} accent={accent} className="w-8 h-8" round />
+            <span className="text-[14px] font-semibold truncate">{shop.name}</span>
+          </div>
           <SearchBox query={t.query} setQuery={t.setQuery} className="sm:w-80" />
           <div className="flex gap-2 overflow-x-auto no-scrollbar flex-1">
             {['All', ...t.categories].map((c) => {
@@ -576,13 +602,16 @@ export const CounterTemplate: React.FC<TemplateProps> = (t) => {
 
   return (
     <div className="min-h-[100dvh] bg-[#f4f4f5] text-slate-900 pb-28">
-      <header className="bg-[#1C1F24] text-white">
-        <div className="max-w-[1600px] mx-auto px-4 lg:px-6 py-4 flex items-center gap-3">
+      <div className="sticky top-[var(--shop-nav-h,0px)] z-40 bg-[#1C1F24] text-white">
+        <div className="max-w-[1600px] mx-auto px-4 lg:px-6 py-3 flex items-center gap-3">
           <Logo shop={shop} accent={accent} className="w-10 h-10" round />
           <p className="text-[17px] font-semibold truncate flex-1">{shop.name}</p>
           <SearchBox query={t.query} setQuery={t.setQuery} className="hidden md:block w-96" placeholder={`Search ${shop.name}`} />
         </div>
-        <div className="max-w-[1600px] mx-auto px-4 lg:px-6 pb-6 pt-2 grid lg:grid-cols-[1fr_24rem] gap-5 items-end">
+      </div>
+      <header className="relative overflow-hidden bg-[#1C1F24] text-white">
+        <CoverLayer url={shop.coverUrl} tint="linear-gradient(to bottom, rgba(28,31,36,0.82), rgba(28,31,36,0.94))" />
+        <div className="relative max-w-[1600px] mx-auto px-4 lg:px-6 pb-6 pt-4 grid lg:grid-cols-[1fr_24rem] gap-5 items-end">
           <div>
             <h1 className="text-[26px] sm:text-[32px] font-bold leading-tight tracking-tight max-w-3xl">{shop.headline || shop.tagline || shop.name}</h1>
             {shop.intro && <p className="text-[14px] text-white/70 mt-2 max-w-2xl leading-relaxed">{shop.intro}</p>}
@@ -594,10 +623,10 @@ export const CounterTemplate: React.FC<TemplateProps> = (t) => {
           </div>
           <SendListCard shop={shop} accent={accent} dark />
         </div>
-        <div className="md:hidden px-4 pb-4"><SearchBox query={t.query} setQuery={t.setQuery} placeholder={`Search ${shop.name}`} /></div>
+        <div className="relative md:hidden px-4 pb-4"><SearchBox query={t.query} setQuery={t.setQuery} placeholder={`Search ${shop.name}`} /></div>
       </header>
 
-      <div className="lg:hidden sticky top-[var(--shop-nav-h,0px)] z-30 bg-[#f4f4f5]/95 backdrop-blur border-b border-slate-200 px-4 py-2.5 flex gap-2 overflow-x-auto no-scrollbar">
+      <div className="lg:hidden sticky top-[calc(var(--shop-nav-h,0px)+4.25rem)] z-30 bg-[#f4f4f5]/95 backdrop-blur border-b border-slate-200 px-4 py-2.5 flex gap-2 overflow-x-auto no-scrollbar">
         {['All', ...t.categories].map((c) => (
           <button
             key={c}
@@ -664,10 +693,11 @@ export const VetShopTemplate: React.FC<TemplateProps> = (t) => {
 
   return (
     <div className="min-h-[100dvh] bg-white text-slate-900 pb-28">
-      <header className="border-b border-slate-200">
+      <header className="sticky top-[var(--shop-nav-h,0px)] z-40 bg-white/95 backdrop-blur border-b border-slate-200">
         <div className="max-w-[1600px] mx-auto px-4 lg:px-6 h-16 flex items-center gap-3">
           <Logo shop={shop} accent={accent} className="w-10 h-10" round />
           <p className="text-[17px] font-semibold truncate flex-1">{shop.name}</p>
+          <SearchBox query={t.query} setQuery={t.setQuery} className="hidden md:block w-80" placeholder="Search products" />
           <button onClick={t.openBasket} className="relative w-11 h-11 rounded-full bg-slate-100 flex items-center justify-center active:scale-90 transition-transform" aria-label="Basket">
             <ShoppingBasket size={18} />
             {t.basketCount > 0 && (
@@ -679,8 +709,9 @@ export const VetShopTemplate: React.FC<TemplateProps> = (t) => {
 
       <div className="max-w-[1600px] mx-auto px-4 lg:px-6 pt-5 flex gap-6 items-start">
         <main className="flex-1 min-w-0 space-y-8">
-          <section className="rounded-[1.75rem] p-5 sm:p-8" style={{ background: `${accent}0f` }}>
-            <div className="grid lg:grid-cols-[1fr_22rem] gap-6 items-start">
+          <section className="relative overflow-hidden rounded-[1.75rem] p-5 sm:p-8" style={{ background: `${accent}0f` }}>
+            <CoverLayer url={shop.coverUrl} tint="linear-gradient(to bottom, rgba(255,255,255,0.88), rgba(255,255,255,0.95))" />
+            <div className="relative grid lg:grid-cols-[1fr_22rem] gap-6 items-start">
               <div>
                 <h1 className="text-[28px] sm:text-[36px] font-semibold leading-tight tracking-tight">{shop.headline || 'What do you need today?'}</h1>
                 <p className="text-[14.5px] text-slate-600 mt-1.5">{shop.intro || shop.tagline || `Your local pet shop and vet pharmacy`}</p>
