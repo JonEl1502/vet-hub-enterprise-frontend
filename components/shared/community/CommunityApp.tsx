@@ -1,7 +1,7 @@
 import React, { useRef, useEffect, useMemo, useState } from 'react';
 import {
   Home, Users, Tag, Calendar, Hash, Bookmark, PenLine, User as UserIcon,
-  ArrowLeft, Bell, Search, Heart,
+  ArrowLeft, Bell, Search, Heart, Menu,
 } from 'lucide-react';
 import { communityAPI, CommunityPost } from '../../../services';
 import { useAuth } from '../../../contexts/AuthContext';
@@ -183,7 +183,9 @@ const CommunityApp: React.FC<Props> = ({
   };
   // A new menu item, a post opened, a tag picked: start at the top of what loads.
   useEffect(() => { toTop(); }, [view, screen.name]);
+  const [drawerOpen, setDrawerOpen] = useState(false);
   const go = (v: string) => {
+    setDrawerOpen(false);
     toTop();
     if (v === 'profile') { setScreen({ name: 'PROFILE', subject: mySubject }); return; }
     setView(v === 'mine' ? 'mine' : v);
@@ -227,7 +229,9 @@ const CommunityApp: React.FC<Props> = ({
       )}
 
       {/* ══ ONE FIXED RAIL — never scrolls away, never moves between worlds ══ */}
-      <aside className="hidden md:flex fixed left-0 top-0 bottom-0 w-[214px] z-40 flex-col gap-0.5 overflow-y-auto border-r border-slate-200 dark:border-zinc-800 bg-white dark:bg-[#1A1814] px-3 py-4">
+      {/* Phones: a slide-in menu (hamburger or the bottom bar); a fixed rail from md up. */}
+      {drawerOpen && <div className="md:hidden fixed inset-0 z-[55] bg-black/40" onClick={() => setDrawerOpen(false)} aria-hidden="true" />}
+      <aside className={`flex fixed left-0 top-0 bottom-0 w-[262px] md:w-[214px] z-[60] md:z-40 transition-transform duration-200 ${drawerOpen ? 'translate-x-0' : '-translate-x-full'} md:translate-x-0 flex-col gap-0.5 overflow-y-auto border-r border-slate-200 dark:border-zinc-800 bg-white dark:bg-[#1A1814] px-3 py-4`}>
         {/* ⚠️ THE WORDMARK IS THE LOGO — no separate tile beside it. The mark
             already carries its own symbol in the C and the o, and a paw tile
             next to two letters full of paws says the same thing twice.
@@ -241,6 +245,12 @@ const CommunityApp: React.FC<Props> = ({
             own purple. Community is a platform brand, not the tenant's, and
             a logo that changes colour per customer is not a logo. Matches the
             committed SVGs in public/ exactly. */}
+        <button
+          onClick={() => { setDrawerOpen(false); onBackToWork(); }}
+          className="md:hidden mb-2 flex items-center gap-2.5 rounded-xl bg-[#12312A] text-white px-3 py-2.5 text-[12.5px] font-bold"
+        >
+          <ArrowLeft size={16} className="shrink-0" /> Back to work{workspaceName ? <span className="ml-auto text-[10px] font-semibold text-white/60 truncate max-w-[90px]">{workspaceName}</span> : null}
+        </button>
         <div className="px-1.5 pt-1 pb-5">
           <CommunityWordmark className="w-full max-w-[178px] h-auto text-[#12312A] dark:text-zinc-100" />
         </div>
@@ -294,7 +304,7 @@ const CommunityApp: React.FC<Props> = ({
               {workspaceName ? 'Your workspace' : 'Your clinic'}
             </p>
             {workLinks.map(w => (
-              <button key={w.id} onClick={() => onGoToWorkView(w.id)} className={railLink(false)}>
+              <button key={w.id} onClick={() => { setDrawerOpen(false); onGoToWorkView(w.id); }} className={railLink(false)}>
                 <span className="truncate">{w.label}</span>
                 {!!w.badge && (
                   <span className="ml-auto rounded-full bg-amber px-1.5 text-[8.5px] font-display font-extrabold text-[#3A2A05]">{w.badge}</span>
@@ -312,6 +322,9 @@ const CommunityApp: React.FC<Props> = ({
             <Search size={14} /> Search posts, people, topics
           </div>
           {/* The rail (and its wordmark) is desktop-only, so on a phone the logo lives here. */}
+          <button onClick={() => setDrawerOpen(true)} aria-label="Menu" className="md:hidden grid h-9 w-9 shrink-0 place-items-center rounded-xl text-slate-600 dark:text-zinc-300 hover:bg-white dark:hover:bg-zinc-900">
+            <Menu size={20} />
+          </button>
           <div className="md:hidden shrink-0">
             <CommunityWordmark className="w-[128px] h-auto text-[#12312A] dark:text-zinc-100" />
           </div>
@@ -357,7 +370,7 @@ const CommunityApp: React.FC<Props> = ({
             first, then the marketplace. The feed never goes. */}
         {/* From 1120px up each column scrolls on its own (the page itself does not); below that it is one
             column and the page scrolls as usual (user, 2026-12-12). */}
-        <div className="grid items-start gap-4 min-[1120px]:gap-[18px] px-4 sm:px-5 pt-5 pb-20 min-[1120px]:pb-0 max-w-[1520px] min-[1120px]:h-[calc(100dvh-60px)] min-[1120px]:items-stretch
+        <div className="grid items-start gap-4 min-[1120px]:gap-[18px] px-4 sm:px-5 pt-5 pb-28 md:pb-20 min-[1120px]:pb-0 max-w-[1520px] min-[1120px]:h-[calc(100dvh-60px)] min-[1120px]:items-stretch
                         grid-cols-1
                         min-[1120px]:grid-cols-[minmax(0,1fr)_288px]
                         min-[1400px]:grid-cols-[minmax(0,1fr)_288px_268px]">
@@ -430,6 +443,26 @@ const CommunityApp: React.FC<Props> = ({
           </div>
         </div>
       </div>
+
+      {/* Phones: a bottom bar, Twitter-style. The side menu has everything else. */}
+      <nav className="md:hidden fixed bottom-0 inset-x-0 z-40 flex items-stretch border-t border-slate-200 dark:border-zinc-800 bg-white/95 dark:bg-[#1A1814]/95 backdrop-blur pb-[env(safe-area-inset-bottom)]" aria-label="Community">
+        {[
+          { key: 'all', label: 'Home', icon: Home },
+          { key: 'following', label: 'Following', icon: Users },
+          { key: 'DEAL', label: 'Deals', icon: Tag },
+          { key: 'ADOPTION', label: 'Adoption', icon: Heart },
+          { key: 'profile', label: 'Profile', icon: UserIcon },
+        ].map((t) => {
+          const on = t.key === 'profile' ? screen.name === 'PROFILE' : onFeed && view === t.key;
+          return (
+            <button key={t.key} onClick={() => go(t.key)} aria-current={on ? 'page' : undefined}
+              className={`flex-1 flex flex-col items-center gap-0.5 py-2 text-[10px] font-bold ${on ? 'text-seafoam' : 'text-slate-400 dark:text-zinc-500'}`}>
+              <t.icon size={21} strokeWidth={on ? 2.5 : 2} />
+              {t.label}
+            </button>
+          );
+        })}
+      </nav>
     </div>
     </CommunityAccessGateProvider>
   );
