@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400" width="400" height="400">
+<defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#e3eefb"/><stop offset="1" stop-color="#cddff5"/></linearGradient>
+<filter id="s" x="-20%" y="-20%" width="140%" height="150%"><feDropShadow dx="0" dy="10" stdDeviation="9" flood-color="#0f2a1e" flood-opacity=".22"/></filter></defs>
+<rect width="400" height="400" fill="url(#g)"/><circle cx="330" cy="60" r="120" fill="#fff" opacity=".35"/><circle cx="40" cy="380" r="110" fill="#fff" opacity=".3"/>
+<ellipse cx="200" cy="330" rx="105" ry="14" fill="#0f2a1e" opacity=".12"/>
+<g filter="url(#s)">
+<rect x="215" y="105" width="62" height="130" rx="14" fill="#3b82c4"/><rect x="195" y="215" width="118" height="82" rx="20" fill="#fff" stroke="#9fb7b2" stroke-width="3"/>
+<path d="M120 255 H200 V297 H120 Q100 297 100 276 Q100 255 120 255Z" fill="#1c6b4c"/><rect x="225" y="125" width="42" height="9" rx="4" fill="#fff"/><rect x="225" y="144" width="32" height="6" rx="3" fill="#cfe1f5"/></g></svg>
