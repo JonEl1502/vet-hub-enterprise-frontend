@@ -1,13 +1,13 @@
 import React from 'react';
 import toast from 'react-hot-toast';
 import {
-  ReceiptText, Loader2, AlertTriangle, ChevronDown, ChevronRight, Eye, FileText, CheckCircle2,
-} from 'lucide-react';
+  ReceiptText, Loader2, AlertTriangle, ChevronDown, ChevronRight, Eye, FileText, CheckCircle2, Workflow } from 'lucide-react';
 import { clientsAPI, billsAPI, invoicesAPI } from '../../../services';
 import { ClientBilling } from '../../../services/modules/clients.api';
 import { Bill } from '../../../services/modules/bills.api';
 import { Invoice } from '../../../services/modules/invoices.api';
 import { isSettled } from './ClientAccountHub';
+import { rememberDocFocus, useDocFocus } from './ClientPaymentsTab';
 import RevenueStatusChip, { revenueStatusOf } from '../shared/RevenueStatusChip';
 import LoadingSpinner from '../../shared/common/LoadingSpinner';
 
@@ -66,6 +66,7 @@ const ClientBillsTab: React.FC<Props> = ({
   // The bill document is fetched only when a row is OPENED. `GET /visits/:id/bill`
   // raises a DRAFT from the encounter's charges when none exists — a write — so
   // it must never fire just because a list rendered.
+  useDocFocus(true);
   const [openVisit, setOpenVisit] = React.useState<string | null>(null);
   const [doc, setDoc] = React.useState<Bill | null>(null);
   const [docInvoice, setDocInvoice] = React.useState<Invoice | null>(null);
@@ -148,7 +149,15 @@ const ClientBillsTab: React.FC<Props> = ({
         const invoiced = (r.invoices?.length ?? 0) > 0;
         const settled = isSettled(r);
         return (
-          <div key={r.visitId} className="bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800 rounded-2xl overflow-hidden">
+          <div key={r.visitId} data-doc={`bill-${r.visitId}`} className="bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800 rounded-2xl overflow-hidden">
+            {/* TOP BAR (user, 2026-12-12): number on the purple end, status on the other. */}
+            <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 px-4 py-2 text-white"
+              style={{ background: `linear-gradient(90deg, #6d28d9 0%, ${settled ? '#059669' : invoiced ? '#d97706' : '#64748b'} 100%)` }}>
+              <span className="text-[10px] font-black uppercase tracking-widest">
+                {invoiced ? (r.invoices![0].number || `INV #${r.invoices![0].id}`) : `Bill · Visit #${r.visitId}`}
+              </span>
+              <RevenueStatusChip status={revenueStatusOf(r as any)} />
+            </div>
             {/* Row */}
             <div className="flex flex-wrap items-center gap-3 p-4">
               <div className="p-2.5 rounded-xl bg-cyan-500/10 text-cyan-600 shrink-0"><ReceiptText size={16} /></div>
@@ -164,20 +173,19 @@ const ClientBillsTab: React.FC<Props> = ({
               </div>
               <div className="text-right shrink-0">
                 <p className="text-sm font-black font-mono text-pine dark:text-zinc-100">{money(r.total, currency)}</p>
-                <RevenueStatusChip className="mt-1" status={revenueStatusOf(r as any)} />
               </div>
               <div className="flex items-center gap-1.5 shrink-0">
                 {onViewVisit && (
-                  <button onClick={() => onViewVisit(Number(r.visitId))}
+                  <button onClick={() => { rememberDocFocus('bill', r.visitId); onViewVisit(Number(r.visitId)); }}
                     className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border border-slate-200 dark:border-zinc-700 text-[9px] font-black uppercase tracking-widest text-slate-500 dark:text-zinc-400 hover:border-seafoam hover:text-seafoam transition-all">
-                    <Eye size={11} /> Visit
+                    <Workflow size={11} /> View workflow
                   </button>
                 )}
                 <button onClick={() => openRow(r.visitId)}
                   className={`inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border text-[9px] font-black uppercase tracking-widest transition-all ${
                     isOpen ? 'border-seafoam text-seafoam' : 'border-slate-200 dark:border-zinc-700 text-slate-500 dark:text-zinc-400 hover:border-seafoam hover:text-seafoam'
                   }`}>
-                  {isOpen ? 'Hide bill' : 'View bill'}
+                  {isOpen ? 'Close bill' : 'Open bill'}
                   <ChevronDown size={11} className={isOpen ? 'rotate-180 transition-transform' : 'transition-transform'} />
                 </button>
               </div>

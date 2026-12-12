@@ -2,7 +2,7 @@ import React from 'react';
 import toast from 'react-hot-toast';
 import {
   Receipt, FileText, CreditCard, Loader2, CheckCircle2, Ban, AlertTriangle, Link2, Trash2,
-  Search, X, Wallet, Tag,
+  Search, X, Wallet, Tag, Workflow, ChevronDown,
 } from 'lucide-react';
 import { clientsAPI, transactionsAPI, invoicesAPI, dialog, clientDiscountsAPI } from '../../../services';
 import type { InvoiceRow } from '../../../services/modules/invoices.api';
@@ -83,8 +83,26 @@ const money = (n: number, c: string) =>
 
 const fmt = (d?: string | null) => (d ? new Date(d).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }) : '—');
 
+/** Remember which record you left from, so Back lands on it (user, 2026-12-12). */
+export const rememberDocFocus = (kind: string, key: string | number) => { try { sessionStorage.setItem('vethub:docfocus', `${kind}-${key}`); } catch { /* ignore */ } };
+/** On arrival, scroll to the record you left from, once. */
+export const useDocFocus = (ready: boolean) => {
+  React.useEffect(() => {
+    if (!ready) return;
+    let k: string | null = null;
+    try { k = sessionStorage.getItem('vethub:docfocus'); } catch { /* ignore */ }
+    if (!k) return;
+    const t = setTimeout(() => {
+      const el = document.querySelector(`[data-doc="${k}"]`);
+      if (el) { el.scrollIntoView({ behavior: 'smooth', block: 'center' }); try { sessionStorage.removeItem('vethub:docfocus'); } catch { /* ignore */ } }
+    }, 400);
+    return () => clearTimeout(t);
+  }, [ready]);
+};
+
 const ClientPaymentsTab: React.FC<Props> = ({ clientId, currency, canCollect, onViewVisit, onChanged, only, petId, clientName, clientPhone, onGoTab, focusVisitId, focusReceiptNumber, highlightInvoiceId }) => {
   const { user } = useAuth();
+  useDocFocus(true);
   // Scrolls the glowed payment into view — a client can have a page of them.
   const highlightRef = React.useRef<HTMLDivElement | null>(null);
   React.useEffect(() => {
@@ -1109,28 +1127,18 @@ const ClientPaymentsTab: React.FC<Props> = ({ clientId, currency, canCollect, on
               return (
                 <div key={inv.visitId}
                   id={`inv-row-${inv.visitId}`}
-                  className={`px-3 py-2.5 rounded-xl border transition-all ${
+                  data-doc={`inv-${inv.visitId}`}
+                  className={`overflow-hidden rounded-xl border transition-all ${
                     picked ? 'border-seafoam bg-seafoam/5' : 'border-slate-200 dark:border-zinc-800 bg-white dark:bg-zinc-900'
                   }${
                     // Unpaid and collectable but not ticked yet: the chase glow
                     // says "this one is waiting" (user, 2026-10-26).
                     canCollect && !settled && !picked && inv.collectable ? ' chase-glow' : ''
                   }`}>
-                <div className="flex flex-wrap items-center gap-2">
-                  {canCollect && !settled && (
-                    <input type="checkbox" checked={picked} disabled={!inv.collectable}
-                      onChange={() => toggle(inv.visitId)}
-                      title={inv.collectable ? 'Include in this collection' : 'Finalize the visit before collecting'}
-                      className="w-4 h-4 rounded border-slate-300 text-seafoam focus:ring-seafoam disabled:opacity-30 shrink-0" />
-                  )}
-                  <div className="min-w-0 flex-1">
-                    <p className="text-xs font-black text-pine dark:text-zinc-100 truncate">
-                      Visit #{inv.visitId}{inv.pet ? ` · ${inv.pet.name}` : ''}
-                    </p>
-                    <p className="text-[9px] font-bold text-slate-400 uppercase tracking-wider">
-                      {fmt(inv.date)} · {String(inv.encounterType ?? '').replace('_', ' ').toLowerCase()}
-                    </p>
-                  </div>
+                  {/* TOP BAR (user, 2026-12-12): invoice number and status, purple on the left running to the status colour. */}
+                  <div className="flex flex-wrap items-center gap-x-2 gap-y-1 px-3 py-2 text-white"
+                    style={{ background: `linear-gradient(90deg, #6d28d9 0%, ${settled ? '#059669' : !inv.collectable ? '#64748b' : isOverdue(inv.visitId) ? '#e11d48' : '#d97706'} 100%)` }}>
+                    {docs.length === 0 && <span className="text-[9px] font-black uppercase tracking-widest text-white/80">No invoice yet</span>}
                   {/* The ACTUAL invoice documents (user, 2026-08-02) — number,
                       split scope, status. Click a row's chevron for the
                       printable view. */}
@@ -1167,6 +1175,23 @@ const ClientPaymentsTab: React.FC<Props> = ({ clientId, currency, canCollect, on
                       Unpaid
                     </span>
                   )}
+                  </div>
+                <div className="px-3 py-2.5">
+                <div className="flex flex-wrap items-center gap-2">
+                  {canCollect && !settled && (
+                    <input type="checkbox" checked={picked} disabled={!inv.collectable}
+                      onChange={() => toggle(inv.visitId)}
+                      title={inv.collectable ? 'Include in this collection' : 'Finalize the visit before collecting'}
+                      className="w-4 h-4 rounded border-slate-300 text-seafoam focus:ring-seafoam disabled:opacity-30 shrink-0" />
+                  )}
+                  <div className="min-w-0 flex-1">
+                    <p className="text-xs font-black text-pine dark:text-zinc-100 truncate">
+                      Visit #{inv.visitId}{inv.pet ? ` · ${inv.pet.name}` : ''}
+                    </p>
+                    <p className="text-[9px] font-bold text-slate-400 uppercase tracking-wider">
+                      {fmt(inv.date)} · {String(inv.encounterType ?? '').replace('_', ' ').toLowerCase()}
+                    </p>
+                  </div>
                   <span className="shrink-0 w-28 text-right">
                     {/* An INVOICE row quotes the INVOICE, not the visit. They
                         diverge the moment work is added after the invoice was
@@ -1266,6 +1291,9 @@ const ClientPaymentsTab: React.FC<Props> = ({ clientId, currency, canCollect, on
                     </span>
                   )}
 
+                </div>
+
+                <div className="flex flex-wrap items-center justify-end gap-2 mt-2.5 pt-2.5 border-t border-slate-100 dark:border-zinc-800">
                   {/* Settle this one invoice (user, 2026-08-02). A finalized
                       invoice is collected right here; an unfinalized one CANNOT
                       be — the server refuses a visit that isn't
@@ -1293,14 +1321,17 @@ const ClientPaymentsTab: React.FC<Props> = ({ clientId, currency, canCollect, on
                     </button>
                   ))}
                   {onViewVisit && (
-                    <button onClick={() => onViewVisit(Number(inv.visitId))}
-                      className="shrink-0 text-[9px] font-black uppercase tracking-widest text-seafoam hover:text-seafoam/70">View →</button>
+                    <button onClick={() => { rememberDocFocus('inv', inv.visitId); onViewVisit(Number(inv.visitId)); }}
+                      className="shrink-0 inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border border-slate-200 dark:border-zinc-700 text-[9px] font-black uppercase tracking-widest text-slate-600 dark:text-zinc-300 hover:border-seafoam hover:text-seafoam transition-all">
+                      <Workflow size={11} /> View workflow
+                    </button>
                   )}
                   {docs.length > 0 && (
                     <button onClick={() => toggleExpand(inv)}
                       title={isExpanded ? 'Hide the invoice document' : 'Show the printable invoice'}
-                      className="shrink-0 text-[9px] font-black uppercase tracking-widest text-indigo-500 hover:text-indigo-700">
-                      {isExpanded ? 'Hide invoice ▴' : 'Invoice ▾'}
+                      className={`shrink-0 inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border text-[9px] font-black uppercase tracking-widest transition-all ${isExpanded ? 'border-indigo-400 text-indigo-600' : 'border-slate-200 dark:border-zinc-700 text-slate-600 dark:text-zinc-300 hover:border-indigo-400 hover:text-indigo-600'}`}>
+                      <FileText size={11} /> {isExpanded ? 'Close invoice' : 'Open invoice'}
+                      <ChevronDown size={11} className={isExpanded ? 'rotate-180 transition-transform' : 'transition-transform'} />
                     </button>
                   )}
                 </div>
@@ -1389,6 +1420,7 @@ const ClientPaymentsTab: React.FC<Props> = ({ clientId, currency, canCollect, on
                   </div>
                 )}
                 </div>
+                </div>
               );
             })}
           </div>
@@ -1411,103 +1443,118 @@ const ClientPaymentsTab: React.FC<Props> = ({ clientId, currency, canCollect, on
             return (
               <div key={p.id}
                 ref={isTarget ? highlightRef : undefined}
-                className={`flex flex-wrap items-center gap-2 px-3 py-2.5 rounded-xl border transition-all ${
-                  isTarget ? 'border-amber-400 ring-2 ring-amber-400/50 bg-amber-50/60 dark:bg-amber-950/20 shadow-lg' : ''
+                data-doc={`pay-${p.id}`}
+                className={`overflow-hidden rounded-xl border transition-all ${
+                  isTarget ? 'border-amber-400 ring-2 ring-amber-400/50 shadow-lg' : ''
                 } ${
-                  voided ? 'border-slate-200 dark:border-zinc-800 bg-slate-50/60 dark:bg-zinc-950 opacity-70' : isTarget ? '' : 'border-slate-200 dark:border-zinc-800 bg-white dark:bg-zinc-900'
+                  voided ? 'border-slate-200 dark:border-zinc-800 bg-slate-50/60 dark:bg-zinc-950 opacity-70' : isTarget ? 'bg-amber-50/60 dark:bg-amber-950/20' : 'border-slate-200 dark:border-zinc-800 bg-white dark:bg-zinc-900'
                 }`}>
-                <div className="min-w-0 flex-1">
-                  <p className={`text-xs font-black truncate ${voided ? 'text-slate-400 line-through' : 'text-pine dark:text-zinc-100'}`}>
-                    Payment #{p.id} · {p.method.replace('_', ' ')}
-                  </p>
-                  <p className="text-[9px] font-bold text-slate-400 uppercase tracking-wider">
-                    {fmt(p.settledAt || p.createdAt)}
-                    {p.receiptNumber ? (
-                      <> · <button type="button"
-                        onClick={() => onGoTab?.(`receipts:${p.receiptNumber}`)}
-                        disabled={!onGoTab}
-                        title="Open this receipt"
-                        className="font-black text-seafoam hover:underline disabled:text-slate-400 disabled:no-underline">
-                        {p.receiptNumber}{onGoTab ? ' →' : ''}
-                      </button></>
-                    ) : ''}
-                    {p.reference ? ` · ref ${p.reference}` : ''}
-                    {voided && p.voidReason ? ` · voided: ${p.voidReason}` : ''}
-                  </p>
-                  {/* WHERE THE MONEY WENT — the settlement rows. Voiding a
-                      payment reverses every invoice it touched, so being able
-                      to see that set before voiding is the whole audit trail
-                      (user, 2026-08-04). */}
-                  {openPayment === String(p.id) && (
-                    <div className="mt-2 rounded-xl border border-slate-200 dark:border-zinc-800 bg-slate-50/60 dark:bg-zinc-950/40 divide-y divide-slate-100 dark:divide-zinc-800">
-                      {(p.allocations ?? []).length === 0 && (
-                        <p className="px-3 py-2 text-[10px] font-bold text-slate-400">
-                          No settlement rows — this payment predates per-invoice allocation.
-                        </p>
-                      )}
-                      {(p.allocations ?? []).map(al => {
-                        const inv = invoices.find(iv => String(iv.visitId) === String(al.visitId));
-                        return (
-                          <div key={`${al.visitId}-${al.invoiceId ?? 'x'}`} className="flex flex-wrap items-center gap-2 px-3 py-1.5">
-                            <button type="button" onClick={() => onViewVisit?.(Number(al.visitId))} disabled={!onViewVisit}
-                              className="min-w-0 flex-1 text-left text-[10px] font-bold text-seafoam hover:underline disabled:text-slate-600 disabled:no-underline dark:disabled:text-zinc-300 truncate">
-                              Visit #{al.visitId}{inv?.pet ? ` · ${inv.pet.name}` : ''}
-                            </button>
-                            {al.invoiceId && (
-                              /* Jump to the document itself. Seeing WHICH invoice
-                                 a payment filled is the point of this row, and
-                                 the number alone made you go and find it
-                                 (user, 2026-08-18). */
-                              <button type="button"
-                                onClick={() => onGoTab
-                                  ? onGoTab(`invoices:${al.visitId}`)
-                                  : onViewVisit?.(Number(al.visitId))}
-                                title="Open this invoice"
-                                className="shrink-0 text-[8px] font-black uppercase tracking-wider text-indigo-500 hover:text-indigo-700 hover:underline">
-                                INV #{al.invoiceId} →
-                              </button>
-                            )}
-                            <span className="shrink-0 text-[10px] font-black font-mono text-pine dark:text-zinc-100">{money(al.amountApplied, currency)}</span>
-                          </div>
-                        );
-                      })}
-                    </div>
+                {/* TOP BAR: receipt or payment number on the purple end, the status on the other. */}
+                <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 px-3 py-2 text-white"
+                  style={{ background: `linear-gradient(90deg, #6d28d9 0%, ${voided ? '#e11d48' : p.status === 'SETTLED' ? '#059669' : '#d97706'} 100%)` }}>
+                  <span className="text-[10px] font-black uppercase tracking-widest">
+                    {p.receiptNumber ? p.receiptNumber : `Payment #${p.id}`}
+                  </span>
+                  <span className="inline-flex items-center gap-2">
+                    <span className="text-[9px] font-black uppercase tracking-widest text-white/80">{String(p.method || '').replace('_', ' ')}</span>
+                    <span className="px-2 py-0.5 rounded-full bg-white/90 text-[8px] font-black uppercase tracking-wider text-slate-700">
+                      {voided ? 'Voided' : p.status === 'SETTLED' ? 'Paid' : String(p.status || '').toLowerCase()}
+                    </span>
+                  </span>
+                </div>
+
+                <div className="px-3 py-3 flex flex-wrap items-center gap-3">
+                  <div className="min-w-0 flex-1">
+                    <p className={`text-xs font-black ${voided ? 'text-slate-400 line-through' : 'text-pine dark:text-zinc-100'}`}>
+                      Payment #{p.id}
+                    </p>
+                    <p className="text-[10px] font-bold text-slate-400 mt-0.5">
+                      {fmt(p.settledAt || p.createdAt)}
+                      {p.reference ? ` · ref ${p.reference}` : ''}
+                      {voided && p.voidReason ? ` · voided: ${p.voidReason}` : ''}
+                    </p>
+                    {p.coveredCount > 1 && (
+                      <span className="mt-1 inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[8px] font-black uppercase tracking-wider bg-seafoam/15 text-seafoam"
+                        title={`Covers visits ${p.coveredVisitIds.join(', ')}`}>
+                        <Link2 size={9} /> {p.coveredCount} invoices
+                      </span>
+                    )}
+                  </div>
+                  <span className={`shrink-0 text-right text-base font-black font-mono ${voided ? 'text-slate-400' : 'text-emerald-600'}`}>
+                    {money(p.amount, currency)}
+                  </span>
+                </div>
+
+                <div className="px-3 pb-3 flex flex-wrap items-center justify-end gap-2">
+                  {p.receiptNumber && (
+                    <button type="button" onClick={() => { rememberDocFocus('pay', p.id); onGoTab?.(`receipts:${p.receiptNumber}`); }} disabled={!onGoTab}
+                      className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border border-slate-200 dark:border-zinc-700 text-[9px] font-black uppercase tracking-widest text-slate-600 dark:text-zinc-300 hover:border-seafoam hover:text-seafoam disabled:opacity-40 transition-all">
+                      <FileText size={11} /> Open receipt
+                    </button>
+                  )}
+                  <button type="button" onClick={() => setOpenPayment(openPayment === String(p.id) ? null : String(p.id))}
+                    title="The invoices this payment settled"
+                    className={`inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border text-[9px] font-black uppercase tracking-widest transition-all ${
+                      openPayment === String(p.id)
+                        ? 'border-seafoam text-seafoam'
+                        : 'border-slate-200 dark:border-zinc-700 text-slate-600 dark:text-zinc-300 hover:border-seafoam hover:text-seafoam'
+                    }`}>
+                    <Receipt size={11} /> {openPayment === String(p.id) ? 'Close paid invoices' : 'View paid invoices'}
+                    <ChevronDown size={11} className={openPayment === String(p.id) ? 'rotate-180 transition-transform' : 'transition-transform'} />
+                  </button>
+                  {canCollect && !voided && p.status === 'SETTLED' && (
+                    <button onClick={() => voidPayment(p.id, p.coveredCount)} disabled={busy}
+                      title="Void this payment — reverses it but keeps the history"
+                      className="p-1.5 rounded-lg text-slate-400 hover:text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-900/20 disabled:opacity-40">
+                      <Ban size={13} />
+                    </button>
+                  )}
+                  {canDelete && (
+                    <button onClick={() => deletePayment(p.id, p.coveredCount)} disabled={busy}
+                      title="Delete this payment permanently — for a mistaken entry. Prefer Void for a real reversal."
+                      className="p-1.5 rounded-lg text-slate-400 hover:text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-900/20 disabled:opacity-40">
+                      <Trash2 size={13} />
+                    </button>
                   )}
                 </div>
-                {p.coveredCount > 1 && (
-                  <span className="shrink-0 inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[8px] font-black uppercase tracking-wider bg-seafoam/15 text-seafoam"
-                    title={`Covers visits ${p.coveredVisitIds.join(', ')}`}>
-                    <Link2 size={9} /> {p.coveredCount} invoices
-                  </span>
-                )}
-                {voided && (
-                  <span className="shrink-0 px-2 py-0.5 rounded-full text-[8px] font-black uppercase tracking-wider bg-rose-100 text-rose-600 dark:bg-rose-900/30 dark:text-rose-400">Voided</span>
-                )}
-                <span className={`shrink-0 w-28 text-right text-sm font-black font-mono ${voided ? 'text-slate-400' : 'text-emerald-600'}`}>
-                  {money(p.amount, currency)}
-                </span>
-                <button type="button" onClick={() => setOpenPayment(openPayment === String(p.id) ? null : String(p.id))}
-                  title="Where this payment was applied"
-                  className={`shrink-0 px-2 py-1 rounded-lg border text-[9px] font-black uppercase tracking-widest transition-all ${
-                    openPayment === String(p.id)
-                      ? 'border-seafoam text-seafoam'
-                      : 'border-slate-200 dark:border-zinc-700 text-slate-500 dark:text-zinc-400 hover:border-seafoam hover:text-seafoam'
-                  }`}>
-                  {openPayment === String(p.id) ? 'Hide' : 'Allocation'}
-                </button>
-                {canCollect && !voided && p.status === 'SETTLED' && (
-                  <button onClick={() => voidPayment(p.id, p.coveredCount)} disabled={busy}
-                    title="Void this payment — reverses it but keeps the history"
-                    className="shrink-0 p-1.5 rounded-lg text-slate-400 hover:text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-900/20 disabled:opacity-40">
-                    <Ban size={13} />
-                  </button>
-                )}
-                {canDelete && (
-                  <button onClick={() => deletePayment(p.id, p.coveredCount)} disabled={busy}
-                    title="Delete this payment permanently — for a mistaken entry. Prefer Void for a real reversal."
-                    className="shrink-0 p-1.5 rounded-lg text-slate-400 hover:text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-900/20 disabled:opacity-40">
-                    <Trash2 size={13} />
-                  </button>
+
+                {/* WHERE THE MONEY WENT: one tile per invoice this payment settled. Voiding a payment reverses every
+                    invoice it touched, so seeing that set first is the audit trail (user, 2026-08-04). */}
+                {openPayment === String(p.id) && (
+                  <div className="mx-3 mb-3 grid gap-2 sm:grid-cols-2">
+                    {(p.allocations ?? []).length === 0 && (
+                      <p className="sm:col-span-2 px-3 py-2 text-[10px] font-bold text-slate-400 rounded-lg bg-slate-50 dark:bg-zinc-950/40">
+                        No settlement rows — this payment predates per-invoice allocation.
+                      </p>
+                    )}
+                    {(p.allocations ?? []).map(al => {
+                      const inv = invoices.find(iv => String(iv.visitId) === String(al.visitId));
+                      return (
+                        <div key={`${al.visitId}-${al.invoiceId ?? 'x'}`} className="rounded-xl border border-emerald-200 dark:border-emerald-900/40 bg-emerald-50/60 dark:bg-emerald-950/20 px-3 py-2.5">
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="text-[9px] font-black uppercase tracking-widest text-emerald-700 dark:text-emerald-400">Paid</span>
+                            <span className="text-sm font-black font-mono text-pine dark:text-zinc-100">{money(al.amountApplied, currency)}</span>
+                          </div>
+                          <p className="mt-1 text-[11px] font-bold text-pine dark:text-zinc-100 truncate">
+                            Visit #{al.visitId}{inv?.pet ? ` · ${inv.pet.name}` : ''}
+                          </p>
+                          <div className="mt-2 flex flex-wrap gap-1.5">
+                            {al.invoiceId && (
+                              <button type="button"
+                                onClick={() => { rememberDocFocus('inv', al.visitId); onGoTab ? onGoTab(`invoices:${al.visitId}`) : onViewVisit?.(Number(al.visitId)); }}
+                                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-slate-200 dark:border-zinc-700 text-[9px] font-black uppercase tracking-widest text-slate-600 dark:text-zinc-300 hover:border-indigo-400 hover:text-indigo-600">
+                                <FileText size={10} /> Open invoice
+                              </button>
+                            )}
+                            <button type="button" onClick={() => { rememberDocFocus('pay', p.id); onViewVisit?.(Number(al.visitId)); }} disabled={!onViewVisit}
+                              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-slate-200 dark:border-zinc-700 text-[9px] font-black uppercase tracking-widest text-slate-600 dark:text-zinc-300 hover:border-seafoam hover:text-seafoam disabled:opacity-40">
+                              <Workflow size={10} /> View workflow
+                            </button>
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
                 )}
               </div>
             );
