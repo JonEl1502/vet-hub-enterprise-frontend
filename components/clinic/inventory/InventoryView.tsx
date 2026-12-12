@@ -640,6 +640,7 @@ const InventoryView: React.FC<InventoryViewProps> = ({ inventory, clinic, onUpda
     resetInventoryPage();
   }, [searchQuery, activeCategory, statusFilter, resetInventoryPage]);
 
+  const [ovTab, setOvTab] = useState<'expiry' | 'transfers' | 'count' | 'reports' | 'stock'>('expiry');
   const stats = useMemo(() => {
     const clinicInv = inventory.filter(i => i.clinicId === clinic.id);
     return {
@@ -940,27 +941,30 @@ const InventoryView: React.FC<InventoryViewProps> = ({ inventory, clinic, onUpda
         icon={Package}
         actions={prodPerms.stock ? <button onClick={() => setReceiveFor('')} className="sup-btn"><PackagePlus size={14} /> Receive stock</button> : undefined}
       />
-      <StockTiles
-        summary={summarise(clinicItems)}
-        currency={clinic.currency || 'KES'}
-        onPick={(st) => { if (!onOpenProducts) return; if (st !== 'ALL') sessionStorage.setItem('vethub:stock-status', st); onOpenProducts(); }}
-      />
-      {/* Inventory control-center overview (ERP P1) */}
+      {/* The control-centre dashboard: compact tiles, alerts, recent activity, suggested reorders. */}
       <InventoryDashboard currency={clinic.currency} onViewProducts={onOpenProducts} />
-      {/* Inventory reports (ERP P5) — collapsed by default, lazy-loaded */}
-      <InventoryReports currency={clinic.currency} />
-      {/* Expiry centre (ERP P4) — collapsed by default, lazy-loaded */}
-      <InventoryExpiry currency={clinic.currency} />
-      {/* Inter-clinic transfers (129). Lives here rather than in
-          StockManagerView — that component is not routed anywhere. */}
-      <div className="bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800 rounded-2xl p-4">
-        <StockTransfersPanel clinicId={clinic.id} />
+      {/* Tabs like the supplier stockroom: the list is Stock; the rest open here. */}
+      <div className="flex flex-wrap gap-1.5 border-b border-slate-200 dark:border-zinc-800 pb-2">
+        {([['stock', 'Stock'], ['expiry', 'Batches & expiry'], ['transfers', 'Transfers'], ['count', 'Stock take'], ['reports', 'Reports']] as const).map(([id, label]) => (
+          <button key={id}
+            onClick={() => { if (id === 'stock') { onOpenProducts?.(); return; } setOvTab(id); }}
+            className={`px-4 py-2 rounded-xl text-[10px] font-black uppercase tracking-widest transition-all ${ovTab === id ? 'bg-seafoam text-white shadow-md shadow-seafoam/20' : 'text-slate-400 hover:text-seafoam'}`}>
+            {label}
+          </button>
+        ))}
       </div>
-      {/* Physical counts (130) — next to transfers; both reconcile the shelf
-          against the system. */}
-      <div className="bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800 rounded-2xl p-4">
-        <StockTakePanel />
-      </div>
+      {ovTab === 'expiry' && <InventoryExpiry currency={clinic.currency} />}
+      {ovTab === 'reports' && <InventoryReports currency={clinic.currency} />}
+      {ovTab === 'transfers' && (
+        <div className="bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800 rounded-2xl p-4">
+          <StockTransfersPanel clinicId={clinic.id} />
+        </div>
+      )}
+      {ovTab === 'count' && (
+        <div className="bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800 rounded-2xl p-4">
+          <StockTakePanel />
+        </div>
+      )}
       </>
       )}
 
