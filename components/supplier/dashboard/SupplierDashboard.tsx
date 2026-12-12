@@ -22,6 +22,7 @@ import { useSupplierBranch } from '../../../contexts/SupplierBranchContext';
 import SupplierSearchDropdown from '../../shared/layout/sidebar/SupplierSearchDropdown';
 import { supplierProductsAPI } from '../../../services/modules/supplierProducts.api';
 import { supplierOrdersAPI } from '../../../services/modules/supplierOrders.api';
+import { supplierBiAPI, type SupplierBiReport } from '../../../services/modules/supplierBi.api';
 import { supplierPosAPI, type PosTotals } from '../../../services/modules/supplierPos.api';
 import { supplierSubscriptionAPI, type SupplierSubscription } from '../../../services/modules/supplierSubscription.api';
 import { suppliersAPI, CreateSupplierData } from '../../../services/modules/suppliers.api';
@@ -107,6 +108,29 @@ const KpiCard: React.FC<{
   );
 };
 
+/** A product / count card: a short title and one big number, in the same card style as the revenue card. */
+const InsightCard: React.FC<{
+  tone: KpiTone; icon: React.FC<any>; label: string; title: string; value: string; currency?: string; foot: string; onClick?: () => void;
+}> = ({ tone, icon: Icon, label, title, value, currency, foot, onClick }) => {
+  const t = KPI_TONES[tone];
+  return (
+    <button onClick={onClick} className={`relative overflow-hidden rounded-3xl p-6 shadow-lg shadow-slate-900/10 text-left ${t.bg} ${t.text} min-h-[168px] flex flex-col ${onClick ? 'hover:brightness-105 transition' : 'cursor-default'}`}>
+      <div className="absolute -right-10 -top-10 w-40 h-40 rounded-full bg-white/10" />
+      <Icon className="absolute right-5 bottom-5 opacity-[0.12]" size={72} strokeWidth={1.5} />
+      <div className="relative flex items-center justify-between w-full">
+        <p className={`text-[11px] font-black uppercase tracking-[0.14em] ${t.sub}`}>{label}</p>
+        <span className={`w-9 h-9 rounded-xl grid place-items-center ${t.chip}`}><Icon size={17} /></span>
+      </div>
+      <p className="relative mt-3 text-[15px] font-black leading-snug line-clamp-2 min-h-[2.5rem]">{title}</p>
+      <p className="relative mt-1 leading-none">
+        {currency && <span className={`text-[12px] font-black mr-1.5 ${t.sub}`}>{currency}</span>}
+        <span className="text-[24px] font-black tracking-tight tabular-nums">{value}</span>
+      </p>
+      <p className={`relative mt-2 text-[11px] font-semibold ${t.sub}`}>{foot}</p>
+    </button>
+  );
+};
+
 type SoftTone = 'violet' | 'emerald' | 'sky' | 'rose' | 'amber' | 'pine' | 'indigo';
 const SOFT_TONES: Record<SoftTone, { tile: string; icon: string; num: string }> = {
   violet:  { tile: 'bg-violet-50 dark:bg-violet-500/10 border-violet-100 dark:border-violet-500/20',   icon: 'bg-violet-500 text-white',  num: 'text-violet-700 dark:text-violet-300' },
@@ -173,6 +197,9 @@ const SupplierDashboard: React.FC<SupplierDashboardProps> = ({ setView }) => {
   const { branches, activeBranchIds } = useSupplierBranch();
   const [activeTab, setActiveTab] = useState<Tab>('overview');
   const [dateRange, setDateRange] = useState<DateRange | null>(null);
+  /** The sales report for the picked dates: revenue, series, best and lowest sellers, expiring stock. */
+  const [bi, setBi] = useState<SupplierBiReport | null>(null);
+  const [biLocked, setBiLocked] = useState(false);
   const [orders, setOrders] = useState<PurchaseOrder[]>([]);
   const [products, setProducts] = useState<SupplierProduct[]>([]);
   const [subscription, setSubscription] = useState<SupplierSubscription | null>(null);
@@ -314,6 +341,33 @@ const SupplierDashboard: React.FC<SupplierDashboardProps> = ({ setView }) => {
   };
 
   // Filtered orders by active branches + date range
+  // Everything on this page follows the date picker. It opens on the last 30 days (the platform
+  // admin's view keeps its all-time default).
+  useEffect(() => {
+    if (isAdmin) return;
+    const end = new Date(); end.setHours(23, 59, 59, 999);
+    const start = new Date(); start.setDate(start.getDate() - 29); start.setHours(0, 0, 0, 0);
+    setDateRange((cur) => cur ?? { start, end });
+  }, [isAdmin]);
+  const rangeKey = `${dateRange?.start?.getTime() ?? ''}-${dateRange?.end?.getTime() ?? ''}`;
+  useEffect(() => {
+    if (isAdmin) return;
+    let live = true;
+    const to = dateRange?.end ? new Date(dateRange.end) : new Date();
+    to.setHours(23, 59, 59, 999);
+    const from = dateRange?.start ? new Date(dateRange.start) : new Date(to.getTime() - 3650 * 86_400_000);
+    from.setHours(0, 0, 0, 0);
+    supplierBiAPI.report({ from: from.toISOString(), to: to.toISOString(), branchIds: activeBranchIds.length ? activeBranchIds.map(String) : undefined }, { silent: true })
+      .then((r: any) => {
+        if (!live) return;
+        if (r.status === 403) { setBiLocked(true); setBi(null); return; }
+        setBiLocked(false);
+        if (r.success && r.data) setBi(r.data);
+      })
+      .catch(() => { /* the cards fall back to orders-only figures */ });
+    return () => { live = false; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isAdmin, rangeKey, activeBranchIds.join(',')]);
   const filteredOrders = useMemo(() => {
     return orders.filter((o: any) => {
       if (dateRange?.start) {
@@ -452,6 +506,14 @@ const SupplierDashboard: React.FC<SupplierDashboardProps> = ({ setView }) => {
     return Object.entries(months).map(([month, revenue]) => ({ month, revenue }));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [filteredOrders, tillStats]);
+  // The revenue line: the sales report's own buckets (days, or months for long ranges) when we have it.
+  const chartData = useMemo(() => {
+    if (isAdmin || !bi) return revenueByMonth;
+    return bi.series.points.map((pt) => ({
+      month: new Date(pt.bucket).toLocaleDateString(undefined, bi.series.grain === 'month' ? { month: 'short', year: '2-digit' } : { day: 'numeric', month: 'short' }),
+      revenue: pt.total,
+    }));
+  }, [isAdmin, bi, revenueByMonth]);
 
   // Orders by status for PieChart
   const ordersByStatus = useMemo(() => {
@@ -927,7 +989,50 @@ const SupplierDashboard: React.FC<SupplierDashboardProps> = ({ setView }) => {
       <div className="space-y-6">
           {isAdmin && <DateRangePicker value={dateRange} onChange={setDateRange} />}
 
-          {/* Money row — each card its own colour, with a 6-month sparkline */}
+          {/* Money row. A supplier's cards all follow the date picker (except stock expiry, which
+              is about the shelf, not the dates). The platform admin keeps the original four. */}
+          {!isAdmin ? (() => {
+            const rev = bi ? bi.headline.revenue : stats.totalRevenue;
+            const allTime = (till?.allTime.total ?? 0) + orders.filter((o: any) => ['RECEIVED', 'COMPLETED'].includes(o.status)).reduce((n: number, o: any) => n + Number(o.totalAmount || 0), 0);
+            const d = bi?.headline.revenueDelta;
+            const best = bi?.products.byRevenue?.[0] ?? null;
+            const low = bi?.products.lowestByRevenue?.[0] ?? null;
+            const exp = bi?.stock.expiring ?? [];
+            const expValue = exp.reduce((n, e) => n + (e.value || 0), 0);
+            const soonest = exp.length ? Math.min(...exp.map((e) => e.daysLeft)) : null;
+            return (
+              <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-5">
+                <KpiCard
+                  tone="pine" icon={DollarSign} label="Revenue · this range"
+                  value={money(rev)} currency={currency}
+                  foot={`${d != null ? `${d >= 0 ? '▲' : '▼'} ${Math.abs(d).toFixed(1)}% vs the period before · ` : ''}All time ${currency} ${money(allTime)}`}
+                  spark={bi ? bi.series.points.map((pt) => ({ month: pt.bucket, revenue: pt.total })) : revenueByMonth}
+                />
+                <InsightCard
+                  tone="ocean" icon={TrendingUp} label="Best performer"
+                  title={best ? best.name : biLocked ? 'Included with Supplier Pro' : 'No sales in this range'}
+                  value={best ? money(best.revenue) : '—'} currency={best ? currency : undefined}
+                  foot={best ? `${best.units.toLocaleString()} sold${best.category ? ` · ${best.category}` : ''}` : 'Pick a longer range'}
+                  onClick={biLocked ? () => setView?.('supplier-billing') : () => setView?.('supplier-analytics')}
+                />
+                <InsightCard
+                  tone="gold" icon={AlertTriangle} label="Lowest performer"
+                  title={low ? low.name : biLocked ? 'Included with Supplier Pro' : 'No sales in this range'}
+                  value={low ? money(low.revenue) : '—'} currency={low ? currency : undefined}
+                  foot={low ? `${low.units.toLocaleString()} sold${low.category ? ` · ${low.category}` : ''}` : 'Pick a longer range'}
+                  onClick={() => setView?.('supplier-analytics')}
+                />
+                <InsightCard
+                  tone="violet" icon={Clock} label="Expiring soon"
+                  title={exp.length ? `${exp.length} batch${exp.length === 1 ? '' : 'es'} within 90 days` : biLocked ? 'Included with Supplier Pro' : 'Nothing expiring soon'}
+                  value={exp.length ? money(expValue) : '—'} currency={exp.length ? currency : undefined}
+                  foot={soonest != null ? `Soonest in ${soonest} day${soonest === 1 ? '' : 's'} · not date-filtered` : 'Stock on the shelf, not date-filtered'}
+                  onClick={() => setView?.('supplier-inventory')}
+                />
+              </div>
+            );
+          })() : (
+          <>
           <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-5">
             <KpiCard
               tone="pine" icon={DollarSign} label="Total revenue"
@@ -967,6 +1072,8 @@ const SupplierDashboard: React.FC<SupplierDashboardProps> = ({ setView }) => {
               />
             )}
           </div>
+          </>
+          )}
 
           {/* Count tiles — tinted, each its own colour */}
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-5">
@@ -1032,12 +1139,12 @@ const SupplierDashboard: React.FC<SupplierDashboardProps> = ({ setView }) => {
 
           {/* Revenue trend */}
           <Panel
-            tone="pine" icon={TrendingUp} title="Revenue · last 6 months"
-            action={<span className="text-[13px] font-black text-pine dark:text-zinc-100 tabular-nums">{currency} {money(revenueByMonth.reduce((s, m) => s + m.revenue, 0))}</span>}
+            tone="pine" icon={TrendingUp} title={isAdmin ? 'Revenue · last 6 months' : 'Revenue · picked dates'}
+            action={<span className="text-[13px] font-black text-pine dark:text-zinc-100 tabular-nums">{currency} {money(chartData.reduce((s, m) => s + m.revenue, 0))}</span>}
           >
             <div className="relative">
               <ResponsiveContainer width="100%" height={240}>
-                <AreaChart data={revenueByMonth} margin={{ top: 10, right: 10, left: 0, bottom: 0 }}>
+                <AreaChart data={chartData} margin={{ top: 10, right: 10, left: 0, bottom: 0 }}>
                   <defs>
                     <linearGradient id="supRevFill" x1="0" y1="0" x2="0" y2="1">
                       <stop offset="0%" stopColor="#1f7a52" stopOpacity={0.35} />
@@ -1059,10 +1166,10 @@ const SupplierDashboard: React.FC<SupplierDashboardProps> = ({ setView }) => {
                   <Area type="monotone" dataKey="revenue" stroke="url(#supRevStroke)" strokeWidth={3} fill="url(#supRevFill)" dot={{ r: 4, fill: '#fff', stroke: '#1f7a52', strokeWidth: 2 }} activeDot={{ r: 6, fill: '#F2A41C', stroke: '#fff', strokeWidth: 2 }} />
                 </AreaChart>
               </ResponsiveContainer>
-              {revenueByMonth.every(m => m.revenue === 0) && (
+              {chartData.every(m => m.revenue === 0) && (
                 <div className="absolute inset-0 grid place-items-center pointer-events-none">
                   <p className="px-4 py-2 rounded-full bg-white/90 dark:bg-zinc-900/90 text-[12px] font-bold text-slate-500 dark:text-zinc-400 shadow-sm">
-                    Completed orders will draw your revenue line here
+                    No sales in these dates yet
                   </p>
                 </div>
               )}

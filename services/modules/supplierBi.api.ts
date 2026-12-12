@@ -45,7 +45,7 @@ export interface SupplierBiReport {
     grain: 'day' | 'month';
     points: Array<{ bucket: string; counter: number; wholesale: number; total: number }>;
   };
-  products: { byRevenue: BiProduct[]; byMargin: BiProduct[]; workingHardest: BiProduct[] };
+  products: { byRevenue: BiProduct[]; lowestByRevenue?: BiProduct[]; byMargin: BiProduct[]; workingHardest: BiProduct[] };
   customers: {
     top: Array<{ clinicId: string; name: string; revenue: number; orders: number; lastOrderAt: string | null }>;
     quiet: Array<{
