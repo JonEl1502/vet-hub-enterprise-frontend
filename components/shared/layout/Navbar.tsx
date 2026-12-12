@@ -1,7 +1,8 @@
 
 import React, { useState, useEffect, useRef } from 'react';
-import { Sparkles, LogOut, Bell, Shield, Calculator, ChevronRight, Sun, Moon, Building2, Menu, CalendarClock, Clock, User, CheckCircle2, XCircle, AlertCircle, Loader2, ShoppingCart, Network, Zap, ArrowUpRight, Compass, MessageSquare, LifeBuoy } from 'lucide-react';
+import { PlayCircle, Sparkles, LogOut, Bell, Shield, Calculator, ChevronRight, Sun, Moon, Building2, Menu, CalendarClock, Clock, User, CheckCircle2, XCircle, AlertCircle, Loader2, ShoppingCart, Network, Zap, ArrowUpRight, Compass, MessageSquare, LifeBuoy } from 'lucide-react';
 import PopCalculator from '../common/PopCalculator';
+import WalkthroughVideoModal from '../common/WalkthroughVideoModal';
 import SupplierNotifications from './SupplierNotifications';
 import ClientNotifications from './ClientNotifications';
 import ReportIssueModal from '../common/ReportIssueModal';
@@ -162,6 +163,7 @@ const Navbar: React.FC<NavbarProps> = ({
   const [showReportIssue, setShowReportIssue]       = useState(false);
   const [showNotifications, setShowNotifications]   = useState(false);
   const [showCalc, setShowCalc]                     = useState(false);
+  const [showVideo, setShowVideo]                   = useState(false);
   const calcBtnRef                                  = useRef<HTMLButtonElement>(null);
   const [notifTab, setNotifTab]                     = useState<'all' | 'reminders' | 'appointments' | 'messaging' | 'orders' | 'b2b'>('all');
   const [dueReminders, setDueReminders]             = useState<Reminder[]>([]);
@@ -504,6 +506,16 @@ const Navbar: React.FC<NavbarProps> = ({
         <div className="hidden md:block">
           <TourLauncherButton />
         </div>
+        {/* The how-to video: the same walk, played with a voiceover (user, 2026-12-12). */}
+        <button
+          onClick={() => setShowVideo(true)}
+          className="hidden md:block p-2 text-slate-400 dark:text-zinc-500 hover:text-pine dark:hover:text-zinc-100 transition-all rounded-xl hover:bg-slate-100 dark:hover:bg-zinc-800"
+          title="Watch the walkthrough video"
+          aria-label="Watch the walkthrough video"
+        >
+          <PlayCircle size={18} />
+        </button>
+        {showVideo && <WalkthroughVideoModal onClose={() => setShowVideo(false)} />}
 
         {/* ── Ask AI ── a compact button here instead of the floating one that covered page content. */}
         <button
