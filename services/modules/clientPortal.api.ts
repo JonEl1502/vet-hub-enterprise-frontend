@@ -1019,7 +1019,7 @@ export const clientPortalAPI = {
    */
   setPortalSide: (
     side: 'PETS' | 'FARM',
-    action: 'ACTIVATE' | 'MOVE' | 'DEFAULT' = 'DEFAULT',
+    action: 'ACTIVATE' | 'MOVE' | 'DEFAULT' | 'DEACTIVATE' = 'DEFAULT',
     options?: RequestOptions,
   ): Promise<ApiResponse<PortalHoldings>> =>
     post('/portal/me/portal-side', { side, action }, { showError: true, ...options }),

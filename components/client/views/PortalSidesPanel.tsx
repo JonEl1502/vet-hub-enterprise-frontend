@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import { Dog, Wheat, Loader2, Check, ArrowRightLeft } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
+import { Dog, Wheat, Loader2, Check, ArrowRightLeft, Power } from 'lucide-react';
 import { usePortalMode, type PortalMode } from '../usePortalMode';
 import { toast, dialog } from '../../../services';
 
@@ -44,17 +45,19 @@ const SIDE_META: Record<PortalMode, { icon: typeof Dog; label: string; noun: str
 const PortalSidesPanel: React.FC = () => {
   const { holdings, loading, chooseSide, mode } = usePortalMode();
   const [busy, setBusy] = useState<string | null>(null);
+  const navigate = useNavigate();
 
   const sides = holdings?.sides;
   if (loading || !sides) return null;
 
-  const run = async (side: PortalMode, action: 'ACTIVATE' | 'MOVE' | 'DEFAULT', key: string) => {
+  const run = async (side: PortalMode, action: 'ACTIVATE' | 'MOVE' | 'DEFAULT' | 'DEACTIVATE', key: string) => {
     setBusy(key);
     try {
       const res = await chooseSide(side, action);
       if (res?.success) {
         toast.success(
           action === 'ACTIVATE' ? `${SIDE_META[side].label} is on — both sides are now available.`
+          : action === 'DEACTIVATE' ? `${SIDE_META[side].label} is off.`
           : action === 'MOVE'   ? `This account has been moved to the ${SIDE_META[side].label.toLowerCase()}.`
           : `You'll open on the ${SIDE_META[side].label.toLowerCase()} from now on.`,
         );
@@ -62,6 +65,16 @@ const PortalSidesPanel: React.FC = () => {
     } finally {
       setBusy(null);
     }
+  };
+
+  const confirmOff = async (side: PortalMode) => {
+    const ok = await dialog.confirm({
+      title: `Turn off the ${SIDE_META[side].label.toLowerCase()}?`,
+      message: `It is empty, so nothing is deleted. It disappears from your menu and you can turn it on again whenever you like.`,
+      confirmLabel: 'Turn it off',
+      variant: 'warning',
+    });
+    if (ok) run(side, 'DEACTIVATE', `off-${side}`);
   };
 
   const confirmMove = async (side: PortalMode) => {
@@ -83,6 +96,8 @@ const PortalSidesPanel: React.FC = () => {
     // A move must LEAVE the other side, so it is only offered when that side
     // is empty — see the header.
     const canMoveHere = !s.active && s.available && other.count === 0;
+    // A side can be turned off again while the OTHER side stays on. Not while it holds records.
+    const bothOn = sides.pets.active && sides.farm.active;
 
     return (
       <div
@@ -131,6 +146,12 @@ const PortalSidesPanel: React.FC = () => {
                   Move this account here instead
                 </button>
               )}
+              {s.active && bothOn && s.count === 0 && (
+                <button className="cp-btn-ghost" disabled={!!busy} onClick={() => confirmOff(id)}>
+                  {busy === `off-${id}` ? <Loader2 className="w-4 h-4 animate-spin" /> : <Power className="w-4 h-4" />}
+                  Turn off the {meta.label.toLowerCase()}
+                </button>
+              )}
               {s.active && !isDefault && (
                 <button className="cp-btn-ghost" disabled={!!busy} onClick={() => run(id, 'DEFAULT', `def-${id}`)}>
                   {busy === `def-${id}` ? <Loader2 className="w-4 h-4 animate-spin" /> : null}
@@ -138,6 +159,12 @@ const PortalSidesPanel: React.FC = () => {
                 </button>
               )}
             </div>
+            {s.active && bothOn && s.count > 0 && (
+              <p className="text-[11px] cp-muted mt-3 leading-relaxed">
+                This side has records ({s.count} {s.count === 1 ? meta.noun.replace(/s$/, '') : meta.noun}), so it stays on. To keep both the pet and farm sides, subscribe to a paid plan.{' '}
+                <button type="button" onClick={() => navigate('/client/plan')} className="font-bold underline cp-accent-text">See plans</button>
+              </p>
+            )}
           </div>
         </div>
       </div>

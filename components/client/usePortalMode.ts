@@ -152,7 +152,7 @@ export const usePortalMode = () => {
   }, []);
 
   /** 290 — answer the first-run question, or activate the other side. */
-  const chooseSide = useCallback(async (m: PortalMode, action: 'ACTIVATE' | 'MOVE' | 'DEFAULT' = 'DEFAULT') => {
+  const chooseSide = useCallback(async (m: PortalMode, action: 'ACTIVATE' | 'MOVE' | 'DEFAULT' | 'DEACTIVATE' = 'DEFAULT') => {
     const res = await clientPortalAPI.setPortalSide(m, action);
     if (res.success && res.data) {
       const h = res.data as Holdings;
@@ -179,7 +179,9 @@ export const usePortalMode = () => {
         setHoldings(h);
       }
     }
-    if (action !== 'ACTIVATE') { setModeState(m); storeMode(m); }
+    // Turning a side OFF lands on the side that is left.
+    if (action === 'DEACTIVATE') { const left: PortalMode = m === 'PETS' ? 'FARM' : 'PETS'; if (res.success) { setModeState(left); storeMode(left); } }
+    else if (action !== 'ACTIVATE') { setModeState(m); storeMode(m); }
     return res;
   }, []);
 
