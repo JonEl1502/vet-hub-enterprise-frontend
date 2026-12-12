@@ -11,6 +11,7 @@
  * the vet maintains — herds, plans, schedules — stays read-only here; the daily
  * entries only the owner can make are the point of the screen.
  */
+import QuickRecordButtons from '../QuickRecordButtons';
 import React, { useCallback, useEffect, useState } from 'react';
 import FeedingPlanForm from './FeedingPlanForm';
 import { useNavigate } from 'react-router-dom';
@@ -348,6 +349,8 @@ const ClientFarms: React.FC = () => {
           </div>
         </div>
       )}
+
+      {active && <QuickRecordButtons />}
 
       {/* ── 262: the FREE record book ─────────────────────────────────────
           Renders on BOTH tiers. A paying farmer gains this on top of feeding

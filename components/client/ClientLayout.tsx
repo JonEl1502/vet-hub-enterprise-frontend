@@ -459,6 +459,13 @@ const ClientLayout: React.FC = () => {
             list ever outgrows the viewport; the promo card stays pinned below
             it at `shrink-0`, never scrolled out of reach. */}
         <aside className="hidden md:flex md:flex-col w-52 lg:w-56 shrink-0 h-full p-3 lg:pl-4 lg:pr-2">
+          {mode === 'FARM' && (
+            <div className="cp-rail mb-2 p-2.5 flex flex-col gap-1.5 shrink-0">
+              <p className="px-1 text-[9px] font-black uppercase tracking-widest cp-muted">Record</p>
+              <button type="button" onClick={() => navigate('/client/farm?record=FEED')} className="cp-btn !py-2 text-[11px] inline-flex items-center justify-center gap-1.5"><Wheat className="w-3.5 h-3.5" /> Record feeding</button>
+              <button type="button" onClick={() => navigate('/client/farm?record=MILK_SALE')} className="cp-btn !py-2 text-[11px] inline-flex items-center justify-center gap-1.5"><Milk className="w-3.5 h-3.5" /> Record produce</button>
+            </div>
+          )}
           <nav className="cp-rail flex-1 flex flex-col gap-1 p-2.5 overflow-y-auto min-h-0">
             {NAV.map(({ to, end, label, icon: Icon }) => (
               <NavLink key={to} to={to} end={end} className={linkClasses}>
@@ -524,6 +531,30 @@ const ClientLayout: React.FC = () => {
             ? <div className="cp-card px-5 py-12 text-center text-sm text-slate-400">Loading…</div>
             : <Outlet />}
         </main>
+
+        {/* A right-hand panel on wide screens (it also stops the farm pages leaving half the screen empty):
+            everything a farmer records, one click away from any page. */}
+        {mode === 'FARM' && (
+          <aside className="hidden xl:flex flex-col w-72 shrink-0 h-full p-3 pl-0 overflow-y-auto">
+            <div className="cp-card p-4">
+              <p className="text-[10px] font-black uppercase tracking-widest cp-muted">Quick record</p>
+              <p className="mt-1 text-xs cp-muted leading-relaxed">Pick a herd or flock (chickens are a flock), or one animal on a paid plan.</p>
+              <div className="mt-3 space-y-2">
+                {recordTiles.map((t) => (
+                  <button key={t.key} type="button" onClick={t.onSelect}
+                    className="w-full flex items-center gap-3 rounded-xl border px-3 py-2.5 text-left hover:opacity-80 transition-opacity"
+                    style={{ borderColor: 'var(--cp-border)' }}>
+                    <span className="w-9 h-9 rounded-xl grid place-items-center shrink-0" style={{ background: t.tone?.[0], color: t.tone?.[1] }}><t.icon size={17} /></span>
+                    <span className="min-w-0">
+                      <span className="block text-[13px] font-bold">{t.label}</span>
+                      <span className="block text-[11px] cp-muted truncate">{t.hint}</span>
+                    </span>
+                  </button>
+                ))}
+              </div>
+            </div>
+          </aside>
+        )}
       </div>
 
       {/* Mobile bottom bar. FARM mode gets the Rekodi layout — four tabs around

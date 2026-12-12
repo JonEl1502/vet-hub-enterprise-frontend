@@ -6,6 +6,7 @@
  * the farm nav was the point (user, 2026-08-29: the farm menu should carry farm
  * things only).
  */
+import QuickRecordButtons from '../QuickRecordButtons';
 import React, { useCallback, useEffect, useState } from 'react';
 import CpBand from '../CpBand';
 import { useNavigate } from 'react-router-dom';
@@ -69,6 +70,7 @@ const ClientFarmAnimalsPage: React.FC = () => {
         eyebrow={active ? <span className="inline-flex items-center gap-1"><MapPin size={11} /> {active.name}{active.county ? ` · ${active.county}` : ''}</span> : undefined}
         title="Animals"
         subtitle="Your herds and flocks, and each animal in them."
+        actions={<QuickRecordButtons />}
       />
 
       {farms.length > 1 && (
