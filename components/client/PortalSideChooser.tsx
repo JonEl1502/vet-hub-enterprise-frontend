@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
-import { Dog, Wheat, Loader2, Check } from 'lucide-react';
+import { Dog, Wheat, Loader2, Check, Layers } from 'lucide-react';
 import type { PortalMode } from './usePortalMode';
+import { useFarmerPlan } from './useFarmerPlan';
 
 /**
  * 290 — THE ONE QUESTION A NEW PORTAL ACCOUNT IS ASKED.
@@ -51,10 +52,18 @@ interface Props {
   /** Hidden when the plan cannot support farm mode — see usePortalMode. */
   farmAvailable: boolean;
   onChoose: (side: PortalMode) => Promise<unknown>;
+  /** The account is already on a paid farm plan, so Both costs nothing more now. */
+  hasPaidFarmPlan?: boolean;
+  /** Both, on a paid plan: turn both sides on. */
+  onChooseBoth?: () => Promise<unknown>;
+  /** Both, not paid yet: land on pets and go and subscribe. */
+  onSubscribeForBoth?: () => Promise<unknown>;
 }
 
-const PortalSideChooser: React.FC<Props> = ({ farmAvailable, onChoose }) => {
-  const [saving, setSaving] = useState<PortalMode | null>(null);
+const PortalSideChooser: React.FC<Props> = ({ farmAvailable, onChoose, hasPaidFarmPlan, onChooseBoth, onSubscribeForBoth }) => {
+  const [saving, setSaving] = useState<PortalMode | 'BOTH' | null>(null);
+  const [bothOpen, setBothOpen] = useState(false);
+  const farmPlan = useFarmerPlan();
   const [error, setError] = useState<string | null>(null);
   const sides = SIDES.filter((s) => s.id !== 'FARM' || farmAvailable);
 
@@ -123,6 +132,58 @@ const PortalSideChooser: React.FC<Props> = ({ farmAvailable, onChoose }) => {
             </button>
           ))}
         </div>
+        {farmAvailable && (onChooseBoth || onSubscribeForBoth) && (
+          <div className="mt-3">
+            <button
+              onClick={async () => {
+                if (saving) return;
+                if (!hasPaidFarmPlan) { setBothOpen(true); return; }
+                setSaving('BOTH'); setError(null);
+                try { await onChooseBoth?.(); } catch (err: any) { setError(err?.response?.data?.message || SAVE_FAILED); } finally { setSaving(null); }
+              }}
+              disabled={!!saving}
+              className="w-full text-left rounded-xl border border-amber-300 dark:border-amber-500/40 bg-amber-50/60 dark:bg-amber-500/5 p-4 hover:border-amber-500 transition-all disabled:opacity-60"
+            >
+              <span className="flex items-center gap-3">
+                <span className="w-10 h-10 rounded-xl bg-amber-100 dark:bg-amber-500/15 grid place-items-center shrink-0">
+                  {saving === 'BOTH' ? <Loader2 size={18} className="animate-spin text-amber-700" /> : <Layers size={18} className="text-amber-700 dark:text-amber-400" />}
+                </span>
+                <span className="min-w-0 flex-1">
+                  <span className="block text-sm font-black text-slate-900 dark:text-zinc-100">Both: pets and farm</span>
+                  <span className="block text-[11px] text-slate-500 dark:text-zinc-400 mt-0.5">Switch between your pets and your farm in one account.</span>
+                </span>
+                <span className="shrink-0 text-[10px] font-black uppercase tracking-wider text-amber-700 dark:text-amber-400">
+                  {hasPaidFarmPlan ? 'On your plan' : farmPlan ? `${farmPlan.name} · ${farmPlan.currency} ${farmPlan.price.toLocaleString()}/mo` : 'Paid plan'}
+                </span>
+              </span>
+            </button>
+            {bothOpen && !hasPaidFarmPlan && (
+              <div className="mt-2 rounded-xl border border-amber-300 bg-white dark:bg-zinc-900 p-4">
+                <p className="text-sm font-black text-slate-900 dark:text-zinc-100">Both sides come with a paid plan</p>
+                <p className="mt-1 text-xs text-slate-500 dark:text-zinc-400 leading-relaxed">
+                  Using pets and farm together needs {farmPlan ? <b>{farmPlan.name} ({farmPlan.currency} {farmPlan.price.toLocaleString()} a month)</b> : 'the smallest paid plan'}, the smallest plan that covers both.
+                  You start on your pets now, and the farm side switches on as soon as you subscribe.
+                </p>
+                <div className="mt-3 flex flex-wrap gap-2">
+                  <button
+                    onClick={async () => {
+                      if (saving) return;
+                      setSaving('BOTH'); setError(null);
+                      try { await onSubscribeForBoth?.(); } catch (err: any) { setError(err?.response?.data?.message || SAVE_FAILED); } finally { setSaving(null); }
+                    }}
+                    disabled={!!saving}
+                    className="px-4 py-2 rounded-lg bg-pine text-white text-xs font-black uppercase tracking-wider disabled:opacity-60"
+                  >
+                    Subscribe for both
+                  </button>
+                  <button onClick={() => setBothOpen(false)} className="px-4 py-2 rounded-lg border border-slate-200 dark:border-zinc-700 text-xs font-bold text-slate-600 dark:text-zinc-300">
+                    Choose again
+                  </button>
+                </div>
+              </div>
+            )}
+          </div>
+        )}
         {error && (
           <p role="alert" className="mt-4 text-xs font-semibold text-red-600 dark:text-red-400">
             {error}

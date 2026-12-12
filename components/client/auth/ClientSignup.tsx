@@ -142,6 +142,7 @@ const ClientSignup: React.FC = () => {
           {busy ? <Loader2 className="w-4 h-4 animate-spin" /> : <>Continue <ArrowRight className="w-4 h-4" /></>}
         </button>
       </form>
+      <p className="mt-4 text-center text-[12px] font-bold cp-muted">Pet owners &amp; farmers: sign up with Google, no password needed.</p>
       <GoogleSignInButton
         text="signup_with"
         storeSession={signup as any}

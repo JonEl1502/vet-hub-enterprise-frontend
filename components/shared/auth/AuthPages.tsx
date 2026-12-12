@@ -119,13 +119,18 @@ const AuthPages: React.FC<AuthProps> = ({ onLogin, onForgotPassword, onSignup, o
         </button>
       </form>
 
-      {/* Second way in: Google (user, 2026-12-01). The email form above stays the main one. */}
+      {/* Google is for pet owners and farmers only (user, 2026-12-12): clinics, agrovets and
+          suppliers use the email form or ask for a demo. */}
+      <div className="mt-5 rounded-2xl border border-[#CFE6D8] bg-[#F3FAF6] p-4">
+      <p className="text-center text-[13px] font-black text-[#144E35]">Pet owners &amp; farmers</p>
+      <p className="text-center text-[12px] text-[#144E35]/60 mt-0.5">New or returning: sign in with Google. No password needed.</p>
       <GoogleSignInButton
         text="signin_with"
         storeSession={signup as any}
         onDone={() => { try { sessionStorage.setItem('vethub_just_logged_in', '1'); } catch {} window.location.reload(); }}
         className="text-[#144E35]"
       />
+      </div>
 
       <div className="mt-5 pt-5 border-t border-[#CFE6D8] space-y-2 text-center">
         <p className="text-sm text-[#144E35]/60">

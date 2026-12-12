@@ -120,7 +120,17 @@ const DemoRequestModal: React.FC<DemoRequestModalProps> = ({ onClose, audience =
     setForm({ ...form, [k]: e.target.value });
 
   const validEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email.trim());
-  const canSubmit = form.name.trim() && validEmail && (form.phone.trim() || form.message.trim()) && !submitting;
+  const phoneOk = form.phone.replace(/\D/g, '').length >= 9;
+  // Every field is required (user, 2026-12-12).
+  const canSubmit = !!(form.name.trim() && form.clinicName.trim() && validEmail && phoneOk && form.message.trim()) && !submitting;
+  const missing = (() => {
+    if (!form.name.trim()) return 'your name';
+    if (!form.clinicName.trim()) return copy.orgLabel.toLowerCase();
+    if (!validEmail) return 'a valid email';
+    if (!phoneOk) return 'your phone number';
+    if (!form.message.trim()) return 'a short note';
+    return '';
+  })();
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -131,9 +141,9 @@ const DemoRequestModal: React.FC<DemoRequestModalProps> = ({ onClose, audience =
       const res = await publicAPI.requestDemo({
         name: form.name.trim(),
         email: form.email.trim(),
-        clinicName: form.clinicName.trim() || undefined,
-        phone: form.phone.trim() || undefined,
-        message: form.message.trim() || undefined,
+        clinicName: form.clinicName.trim(),
+        phone: form.phone.trim(),
+        message: form.message.trim(),
         audience: picked,
       }, { showError: false });
       if (res.success) setDone(true);
@@ -201,22 +211,22 @@ const DemoRequestModal: React.FC<DemoRequestModalProps> = ({ onClose, audience =
                 {/* Still `clinicName` on the wire — it is the org-name column
                     on the lead, and renaming it would be a migration for a
                     label. The SERVER relabels it "Company" on a supplier lead. */}
-                <label className={fieldLabel}>{copy.orgLabel}</label>
-                <input className={fieldInput} value={form.clinicName} onChange={set('clinicName')} placeholder={copy.orgPlaceholder} />
+                <label className={fieldLabel}>{copy.orgLabel}<span className="text-red-500"> *</span></label>
+                <input className={fieldInput} value={form.clinicName} onChange={set('clinicName')} placeholder={copy.orgPlaceholder} required />
               </div>
               <div>
                 <label className={fieldLabel}>Email<span className="text-red-500"> *</span></label>
                 <input className={fieldInput} type="email" value={form.email} onChange={set('email')} placeholder={copy.emailPlaceholder} />
               </div>
               <div>
-                <label className={fieldLabel}>Phone</label>
-                <input className={fieldInput} type="tel" value={form.phone} onChange={set('phone')} placeholder="+254 7XX XXX XXX" />
+                <label className={fieldLabel}>Phone<span className="text-red-500"> *</span></label>
+                <input className={fieldInput} type="tel" value={form.phone} onChange={set('phone')} placeholder="+254 7XX XXX XXX" required />
               </div>
               <div>
-                <label className={fieldLabel}>Anything you’d like us to know?</label>
-                <textarea className={fieldTextarea} rows={3} value={form.message} onChange={set('message')} placeholder={copy.messagePlaceholder} />
+                <label className={fieldLabel}>Anything you’d like us to know?<span className="text-red-500"> *</span></label>
+                <textarea className={fieldTextarea} rows={3} value={form.message} onChange={set('message')} placeholder={copy.messagePlaceholder} required />
               </div>
-              <p className={fieldHelp}>Leave a phone number or a message so we can reach you.</p>
+              <p className={fieldHelp}>{missing ? `Still needed: ${missing}.` : 'All set. Press Request a demo.'}</p>
               {error && <p className="text-[13px] font-semibold text-red-600">{error}</p>}
             </div>
 
@@ -238,7 +248,7 @@ const DemoRequestModal: React.FC<DemoRequestModalProps> = ({ onClose, audience =
             />
             {fromGoogle && (
               <p className="mt-2 text-center text-[13px] font-semibold text-[#1C7A5B]" role="status">
-                Name and email filled in. Add your phone number, then press Request a demo.
+                Name and email filled in. Fill the other fields, then press Request a demo.
               </p>
             )}
           </form>

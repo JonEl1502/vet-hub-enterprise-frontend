@@ -167,6 +167,16 @@ const ClientLayout: React.FC = () => {
     };
   }, [menuOpen]);
 
+  // Someone who chose Both and has now subscribed: switch the farm side on, once.
+  useEffect(() => {
+    if (!holdings || holdings.farmTier !== 'FULL') return;
+    let want = false;
+    try { want = localStorage.getItem('vethub:wantsBoth') === '1'; } catch { /* private mode */ }
+    if (!want) return;
+    try { localStorage.removeItem('vethub:wantsBoth'); } catch { /* private mode */ }
+    if (!holdings.sides?.farm.optedIn) chooseSide('FARM', 'ACTIVATE').catch(() => {});
+  }, [holdings, chooseSide]);
+
   /** The free record book — the rail promo sells the upgrade instead of 403ing. */
   const farmLocked = mode === 'FARM' && holdings?.farmTier !== 'FULL';
   const NAV = mode === 'FARM' ? FARM_NAV : PET_NAV;
@@ -240,6 +250,14 @@ const ClientLayout: React.FC = () => {
         <PortalSideChooser
           farmAvailable={holdings?.sides?.farm.available ?? !!holdings?.canUseFarmMode}
           onChoose={(side) => chooseSide(side, 'DEFAULT')}
+          hasPaidFarmPlan={holdings?.farmTier === 'FULL'}
+          onChooseBoth={async () => { await chooseSide('PETS', 'DEFAULT'); return chooseSide('FARM', 'ACTIVATE'); }}
+          onSubscribeForBoth={async () => {
+            // Start on pets; the farm side switches on once the paid plan is active (effect below).
+            try { localStorage.setItem('vethub:wantsBoth', '1'); } catch { /* private mode */ }
+            await chooseSide('PETS', 'DEFAULT');
+            navigate('/client/plan');
+          }}
         />
       )}
       {/* Top bar */}
