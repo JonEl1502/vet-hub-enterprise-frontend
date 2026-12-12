@@ -40,6 +40,7 @@ import { hasFeature } from '../../../services/entitlements';
 import { suppliersAPI } from '../../../services/modules/suppliers.api';
 import type { Supplier } from '../../../services/modules/suppliers.api';
 import { toast } from '../../../services/utils/toast';
+import { uploadsAPI } from '../../../services';
 import { cache } from '../../../services/utils/cache';
 
 /**
@@ -224,6 +225,7 @@ const SupplierManagementView: React.FC<Props> = ({ setView, initialTab = 'identi
   // Appearance state
   const [appearanceSaving, setAppearanceSaving] = useState(false);
   const [logoUrl, setLogoUrl] = useState('');
+  const [logoUploading, setLogoUploading] = useState(false);
   const [slogan, setSlogan] = useState('');
   const [website, setWebsite] = useState('');
   const [primaryColor, setPrimaryColor] = useState('#1C7A5B');
@@ -736,7 +738,29 @@ const SupplierManagementView: React.FC<Props> = ({ setView, initialTab = 'identi
               {/* Logo URL — alternative to a preset, for hosted brand assets */}
               <div className="space-y-2">
                 <label className="text-[9px] font-black text-seafoam uppercase tracking-widest px-1 flex items-center gap-1.5">
-                  <Image size={10} /> Or Logo URL
+                  <Image size={10} /> Upload your logo
+                </label>
+                <label className={`flex items-center justify-center gap-2 cursor-pointer bg-slate-50 dark:bg-zinc-800 border border-dashed border-slate-300 dark:border-zinc-600 rounded-xl px-4 py-4 text-sm font-bold transition-colors ${logoUploading ? 'text-slate-300' : 'text-seafoam hover:border-seafoam'}`}>
+                  <Image size={16} /> {logoUploading ? 'Uploading…' : isImageSrc(logoUrl) ? 'Replace logo' : 'Choose an image from your device'}
+                  <input
+                    type="file" accept="image/*" className="hidden" disabled={logoUploading}
+                    onChange={async (e) => {
+                      const file = e.target.files?.[0];
+                      e.target.value = '';
+                      if (!file) return;
+                      if (file.size > 2 * 1024 * 1024) { toast.error('Image must be under 2MB'); return; }
+                      setLogoUploading(true);
+                      try {
+                        const res = await uploadsAPI.upload(file, 'misc');
+                        setLogoUrl(res.publicUrl);
+                        toast.success('Logo uploaded. Press Save Appearance to keep it.');
+                      } catch (err: any) { toast.error(err?.message || 'Image upload failed'); }
+                      finally { setLogoUploading(false); }
+                    }}
+                  />
+                </label>
+                <label className="text-[9px] font-black text-seafoam uppercase tracking-widest px-1 flex items-center gap-1.5 pt-1">
+                  <Image size={10} /> Or paste a logo URL
                 </label>
                 <input
                   type="url"
