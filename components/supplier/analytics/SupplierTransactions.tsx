@@ -9,7 +9,8 @@ import LoadingSpinner from '../../shared/common/LoadingSpinner';
 
 const SOURCES = [
   { id: 'ALL', label: 'All' },
-  { id: 'SHOP', label: 'Shop & website orders' },
+  { id: 'SHOP', label: 'VetHubCore shop' },
+  { id: 'WEBSITE', label: 'Own website' },
   { id: 'TILL', label: 'Till (POS)' },
   { id: 'CLINIC', label: 'Clinic orders' },
 ] as const;
@@ -119,7 +120,7 @@ const SupplierTransactions: React.FC = () => {
                       payment={r.payment}
                       onChanged={(n) => setRows((cur) => cur.map((x) => (x.key === r.key ? { ...x, fulfilment: n.fulfilmentStatus, payment: n.paymentStatus } : x)))}
                     />
-                  ) : statusPill(r)}
+                  ) : (<span className="inline-flex items-center gap-2">{statusPill(r)}{r.source === 'CLINIC' && <span className="text-[10px] font-semibold text-slate-400">Follows the clinic's order, not editable here</span>}</span>)}
                 </div>
               </div>
             ))}

@@ -17,6 +17,7 @@ const SupplierShopOrders: React.FC<{ currency?: string }> = ({ currency = 'KES' 
   const [orders, setOrders] = useState<ShopOrder[]>([]);
   const [loading, setLoading] = useState(true);
   const [filter, setFilter] = useState('all');
+  const [channel, setChannel] = useState<'' | 'SHOP_PAGE' | 'WEBSITE'>('');
   const [q, setQ] = useState('');
   const [range, setRange] = useState<DateRange | null>(null);
 
@@ -24,10 +25,10 @@ const SupplierShopOrders: React.FC<{ currency?: string }> = ({ currency = 'KES' 
     setLoading(true);
     const f = FILTERS.find((x) => x.id === filter)!;
     const to = range?.end ? new Date(new Date(range.end).setHours(23, 59, 59, 999)).toISOString() : undefined;
-    supplierShopAPI.listShopOrders({ ...f.params, q: q.trim() || undefined as any, from: range?.start ? range.start.toISOString() : undefined as any, to: to as any })
+    supplierShopAPI.listShopOrders({ ...f.params, channel: channel || undefined as any, q: q.trim() || undefined as any, from: range?.start ? range.start.toISOString() : undefined as any, to: to as any })
       .then((r) => { if (r.success && r.data) setOrders(r.data.orders); })
       .finally(() => setLoading(false));
-  }, [filter, q, range]);
+  }, [filter, channel, q, range]);
   useEffect(() => { const t = setTimeout(load, q ? 300 : 0); return () => clearTimeout(t); }, [load, q]);
 
   const money = (n: number) => `${currency} ${n.toLocaleString(undefined, { maximumFractionDigits: 0 })}`;
@@ -45,6 +46,10 @@ const SupplierShopOrders: React.FC<{ currency?: string }> = ({ currency = 'KES' 
         <button onClick={load} className="p-2.5 rounded-xl border border-slate-200 dark:border-zinc-800 text-slate-400 hover:text-pine" aria-label="Refresh"><RefreshCw size={15} className={loading ? 'animate-spin' : ''} /></button>
       </div>
       <div className="flex flex-wrap items-center gap-1.5">
+        {([['', 'Both'], ['SHOP_PAGE', 'VetHubCore shop'], ['WEBSITE', 'Own website']] as const).map(([id, label]) => (
+          <button key={id} onClick={() => setChannel(id)} className={`px-3 py-1.5 rounded-lg text-[11px] font-black uppercase tracking-wider border ${channel === id ? 'bg-violet-600 text-white border-violet-600' : 'bg-white dark:bg-zinc-900 text-slate-500 border-slate-200 dark:border-zinc-800'}`}>{label}</button>
+        ))}
+        <span className="w-px h-5 bg-slate-200 dark:bg-zinc-700 mx-1" />
         {FILTERS.map((f) => (
           <button key={f.id} onClick={() => setFilter(f.id)} className={`px-3 py-1.5 rounded-lg text-[11px] font-black uppercase tracking-wider border ${filter === f.id ? 'bg-pine text-white border-pine' : 'bg-white dark:bg-zinc-900 text-slate-500 border-slate-200 dark:border-zinc-800'}`}>{f.label}</button>
         ))}

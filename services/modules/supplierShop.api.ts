@@ -106,7 +106,7 @@ export const supplierShopAPI = {
     post(`/public/shop/${encodeURIComponent(slug)}/orders`, data, { silent: true, ...options }),
 
   /** The supplier's shop-page orders. */
-  listShopOrders: (params: { fulfilment?: string; payment?: string; from?: string; to?: string; q?: string } = {}, options?: RequestOptions): Promise<ApiResponse<{ orders: ShopOrder[] }>> => {
+  listShopOrders: (params: { fulfilment?: string; payment?: string; channel?: string; from?: string; to?: string; q?: string } = {}, options?: RequestOptions): Promise<ApiResponse<{ orders: ShopOrder[] }>> => {
     const qs = new URLSearchParams(Object.entries(params).filter(([, v]) => v) as [string, string][]).toString();
     return get(`/supplier-shop/orders${qs ? `?${qs}` : ''}`, { cache: false, ...options });
   },
