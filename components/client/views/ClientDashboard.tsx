@@ -1,9 +1,10 @@
-import React from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import {
   PawPrint, CalendarDays, Receipt, MessageCircle, Plus, ArrowRight, Bell, CalendarPlus, Syringe, Megaphone,
 } from 'lucide-react';
-import { format, isFuture, differenceInCalendarDays, formatDistanceToNow } from 'date-fns';
+import { format, isFuture, differenceInCalendarDays, formatDistanceToNow, startOfDay, endOfDay, subDays } from 'date-fns';
+import DateRangePicker, { DateRange } from '../../shared/common/DateRangePicker';
 import { useAuth } from '../../../contexts/AuthContext';
 import { useClientPortal } from '../../../contexts/ClientPortalContext';
 import { speciesEmoji, petAge, reminderMeta } from '../cpUtils';
@@ -31,12 +32,48 @@ const ClientDashboard: React.FC = () => {
     .sort((a, b) => +new Date(a.dueAt) - +new Date(b.dueAt))
     .slice(0, 3);
 
-  const stats = [
-    { label: 'Pets', value: pets.length, to: '/client/pets', icon: PawPrint },
-    { label: 'Upcoming visits', value: upcoming.length, to: '/client/appointments', icon: CalendarDays },
-    { label: 'Unpaid invoices', value: unpaid.length, to: '/client/invoices', icon: Receipt },
-    { label: 'New messages', value: unread, to: '/client/messages', icon: MessageCircle },
+  /**
+   * THE HERO'S DATE RANGE — the pet-side twin of the farm home hero (2026-12-13).
+   * It drives the two figures that HAVE a date: visits and spending in the
+   * range. "Upcoming" always counts from now and "Owing" is as of now; the
+   * labels say so, so nobody reads a dated number into them.
+   */
+  const [range, setRange] = useState<DateRange | null>(() => ({ start: startOfDay(subDays(new Date(), 29)), end: endOfDay(new Date()) }));
+  const inRange = (iso: string) => {
+    if (!range?.start && !range?.end) return true;
+    const t = +new Date(iso);
+    return (!range?.start || t >= +range.start) && (!range?.end || t <= +range.end);
+  };
+  const visitsInRange = useMemo(
+    () => appointments.filter((a) => !a.isBookingRequest && a.status !== 'CANCELLED' && inRange(a.scheduledAt)).length,
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [appointments, range],
+  );
+  const spentInRange = useMemo(
+    () => invoices.filter((i) => i.isPaid && inRange(i.scheduledAt)).reduce((s, i) => s + i.amount, 0),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [invoices, range],
+  );
+  const currency = unpaid[0]?.currency || invoices[0]?.currency || 'KES';
+  const money = (n: number) => `${currency} ${Math.round(n).toLocaleString()}`;
+  const rangeWord = !range?.start ? 'All time' : 'In range';
+  const heroStats: [string, string, string][] = [
+    ['Visits', String(visitsInRange), rangeWord],
+    ['Spent', money(spentInRange), rangeWord],
+    ['Upcoming', String(upcoming.length), 'From today'],
+    ['Owing', money(unpaidTotal), unread > 0 ? `${unread} new message${unread === 1 ? '' : 's'}` : 'As of now'],
   ];
+
+  // Once the hero scrolls away, a thin bar keeps the two figures that need action.
+  const [collapsed, setCollapsed] = useState(false);
+  useEffect(() => {
+    const el = document.getElementById('cp-main-scroll');
+    if (!el) return;
+    const on = () => setCollapsed(el.scrollTop > 90);
+    on();
+    el.addEventListener('scroll', on, { passive: true });
+    return () => el.removeEventListener('scroll', on);
+  }, []);
 
   const dueTone = (dueAt: string) => {
     const days = differenceInCalendarDays(new Date(dueAt), new Date());
@@ -47,12 +84,27 @@ const ClientDashboard: React.FC = () => {
 
   return (
     <div className="space-y-5 fade-in">
-      {/* Hero */}
-      <div className="cp-hero p-5 sm:p-6">
+      {/* Thin bar that takes the hero's place once you scroll. */}
+      <div className="sticky top-0 z-20 h-0 overflow-visible pointer-events-none">
+        <div className={`absolute left-0 right-0 transition-all duration-200 ${collapsed ? 'opacity-100 translate-y-0 pointer-events-auto' : 'opacity-0 -translate-y-3'}`}>
+          <div className="cp-hero !rounded-xl flex items-center justify-between gap-3 px-3 h-9 text-white">
+            <p className="text-[11px] font-black truncate">Hi {firstName}</p>
+            <p className="text-[11px] font-black tabular-nums whitespace-nowrap">
+              <button type="button" onClick={() => navigate('/client/appointments')}>{upcoming.length} <span className="text-white/60 font-semibold">upcoming</span></button>
+              <span className="mx-1.5 text-white/30">·</span>
+              <button type="button" onClick={() => navigate('/client/invoices')}>{money(unpaidTotal)} <span className="text-white/60 font-semibold">owing</span></button>
+            </p>
+          </div>
+        </div>
+      </div>
+
+      {/* Hero — greeting, a date range, and the figures it drives. No
+          overflow-hidden: the date picker's panel opens below the card. */}
+      <div className="cp-hero relative p-4 sm:p-6 text-white">
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0 flex-1">
-            <h1 className="text-2xl font-black text-white">Hi {firstName} 👋</h1>
-            <p className="text-sm text-white/70">{format(new Date(), 'EEEE d MMMM')} · here's what's happening with your pets.</p>
+            <h1 className="text-xl sm:text-2xl font-black text-white">Hi {firstName} 👋</h1>
+            <p className="text-xs sm:text-sm text-white/70">{format(new Date(), 'EEEE d MMMM')} · your pets at a glance.</p>
           </div>
           {/* Quick actions — visibility lives on the WRAPPERS (plain divs), not
               the buttons: cp-btn/cp-hero-btn set display themselves and would
@@ -73,6 +125,23 @@ const ClientDashboard: React.FC = () => {
               <MessageCircle className="w-5 h-5" />
             </button>
           </div>
+        </div>
+
+        <div className="mt-3">
+          <DateRangePicker
+            value={range}
+            onChange={setRange}
+            buttonClassName="!bg-white/10 !border-white/20 !text-white w-full sm:w-auto"
+          />
+        </div>
+        <div className="mt-3 grid grid-cols-2 sm:grid-cols-4 gap-2">
+          {heroStats.map(([label, value, hint]) => (
+            <div key={label} className="rounded-xl bg-white/10 border border-white/15 px-3 py-2 min-w-0">
+              <p className="text-[9px] uppercase tracking-widest text-white/60">{label}</p>
+              <p className="text-[15px] font-black text-white tabular-nums leading-tight mt-0.5 truncate">{value}</p>
+              <p className="text-[9px] text-white/50 truncate">{hint}</p>
+            </div>
+          ))}
         </div>
 
         {/* Pet strip */}
@@ -117,17 +186,6 @@ const ClientDashboard: React.FC = () => {
           <Link to="/client/pets" className="cp-btn"><Plus className="w-4 h-4" /> Add pet</Link>
         </div>
       )}
-
-      {/* Stat tiles */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-        {stats.map(({ label, value, to, icon: Icon }) => (
-          <Link key={label} to={to} className="cp-card p-4 hover:scale-[1.02] transition-transform">
-            <Icon className="w-5 h-5 cp-accent-text mb-2" />
-            <div className="text-2xl font-black" style={{ color: 'var(--cp-ink)' }}>{value}</div>
-            <div className="text-xs cp-muted font-bold">{label}</div>
-          </Link>
-        ))}
-      </div>
 
       {/* Unpaid callout */}
       {unpaid.length > 0 && (
