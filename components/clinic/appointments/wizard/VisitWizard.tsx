@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
-  ChevronLeft, ChevronRight, CheckCircle2, Clock, Receipt,
+  ChevronLeft, ChevronRight, ChevronUp, CheckCircle2, Clock, Receipt,
   PanelRightClose, PanelRightOpen, RefreshCw,
   ExternalLink, AlertTriangle, Loader2, Siren,
   Workflow, Lock,
@@ -160,6 +160,9 @@ const StepActionSlot: React.FC = () => {
 
 const VisitWizardInner: React.FC<Props> = ({ visit, pet, client, staff, activeClinic, wiz, locked, lockReason = 'billed', goServices, goBilling, onAddService, onOpenModule, moduleLinks, onEscalate, escalating, onHospitalize, onStepComplete, onWorkStarted, onDeleteTask, onUpdateTask, onSwapTask, onRefreshVisit, onRequestUnlock, canUnlock, billPaid, onTriageStatusChange, onTriageDischarged, onWorkflowComplete, sideRail, onAddEncounter, onDeleteEncounter, surgeryProgress }) => {
   const { entry, steps, currentStep, goTo, prev, next, completeStep, isComplete, setStepData, emit, progress, state, resetWizard, availableEntries, switchEntry, templateStages, templateFields, template, setVisitTemplate } = wiz;
+  // Phones: the bottom bar is only Previous · More · Next; everything else lives in a panel that opens upwards.
+  const [moreOpen, setMoreOpen] = useState(false);
+  const stepAction = useStepActionSlot();
   const [billOpen, setBillOpen] = useState(true);
   /**
    * Consumables logged with NO parent task — gloves, syringes, a vial used
@@ -961,10 +964,10 @@ const VisitWizardInner: React.FC<Props> = ({ visit, pet, client, staff, activeCl
       <div className="h-16" aria-hidden />
       <div
         style={barRect ? { left: barRect.left, width: barRect.width, right: 'auto' } : undefined}
-        className="fixed bottom-0 inset-x-0 z-40 px-3 sm:px-4 py-2 sm:py-3 border-t border-slate-200 dark:border-zinc-800 bg-slate-50/95 dark:bg-zinc-950/95 backdrop-blur-sm shadow-[0_-4px_16px_rgba(0,0,0,0.10)] flex items-center gap-2">
-        <button type="button" onClick={() => { maybeWorkStarted(); prev(); }} disabled={idx === 0}
+        className="fixed bottom-0 inset-x-0 z-40 px-3 sm:px-4 py-2 sm:py-3 border-t border-slate-200 dark:border-zinc-800 bg-slate-50/95 dark:bg-zinc-950/95 backdrop-blur-sm shadow-[0_-4px_16px_rgba(0,0,0,0.10)] hidden sm:flex items-center gap-2">
+        <button type="button" onClick={() => { maybeWorkStarted(); prev(); }} disabled={idx === 0} title={idx > 0 ? stageDef(steps[idx - 1]).short : undefined}
           className="flex items-center gap-1.5 px-3 py-2 rounded-lg text-[10px] font-black uppercase tracking-widest border border-slate-200 dark:border-zinc-800 text-slate-500 hover:text-pine dark:hover:text-zinc-100 transition-all disabled:opacity-40 disabled:cursor-not-allowed">
-          <ChevronLeft size={12} /> {idx > 0 ? stageDef(steps[idx - 1]).short : 'Back'}
+          <ChevronLeft size={12} /> Previous
         </button>
         {!locked && (
           <button type="button" onClick={resetWizard} title="Clear this visit's wizard draft (design phase only)"
@@ -984,23 +987,84 @@ const VisitWizardInner: React.FC<Props> = ({ visit, pet, client, staff, activeCl
                 View medical report <CheckCircle2 size={12} />
               </button>
             ) : (
-              <button type="button" onClick={next}
+              <button type="button" onClick={next} title={stageDef(steps[idx + 1]).short}
                 className="flex items-center gap-1.5 px-4 py-2 rounded-lg text-[10px] font-black uppercase tracking-widest border border-slate-200 dark:border-zinc-800 text-slate-500 hover:text-pine dark:hover:text-zinc-100 transition-all">
-                {stageDef(steps[idx + 1]).short} <ChevronRight size={12} />
+                Next <ChevronRight size={12} />
               </button>
             )}
           </>
         ) : (
           <>
             <span className="text-[9px] font-bold text-slate-400 dark:text-zinc-500 uppercase tracking-widest hidden sm:block">Draft auto-saves locally</span>
-            <button type="button" onClick={completeAndNext}
+            <button type="button" onClick={completeAndNext} title={isLast ? undefined : stageDef(steps[idx + 1]).short}
               className={`flex items-center gap-1.5 px-4 py-2 rounded-lg text-[10px] font-black uppercase tracking-widest text-white transition-all ${isLast ? 'bg-pine hover:bg-pine/90' : 'bg-seafoam hover:bg-pine'}`}>
               {isLast
                 ? <>Complete workflow · Medical report <CheckCircle2 size={12} /></>
-                : <>Done → {stageDef(steps[idx + 1]).short} <ChevronRight size={12} /></>}
+                : <>Next <ChevronRight size={12} /></>}
             </button>
           </>
         )}
+      </div>
+
+      {/* ── Phones: Previous · More · Next. Step names and the extra actions sit in a panel that opens upwards. ── */}
+      {moreOpen && <div className="sm:hidden fixed inset-0 z-40 bg-black/30" onClick={() => setMoreOpen(false)} aria-hidden="true" />}
+      <div className="sm:hidden fixed bottom-0 inset-x-0 z-50">
+        <div className={`overflow-hidden transition-all duration-200 bg-white dark:bg-zinc-900 border-t border-slate-200 dark:border-zinc-800 rounded-t-2xl shadow-[0_-8px_24px_rgba(0,0,0,0.15)] ${moreOpen ? 'max-h-[60vh] opacity-100' : 'max-h-0 opacity-0 border-t-0'}`}>
+          <div className="p-3.5 space-y-3 overflow-y-auto max-h-[60vh]">
+            <div>
+              <p className="text-[9px] font-black uppercase tracking-widest text-slate-400 mb-1.5">Go to step</p>
+              <div className="flex flex-wrap gap-1.5">
+                {steps.map((sid, n) => (
+                  <button key={sid} type="button" onClick={() => { maybeWorkStarted(); goTo(sid); setMoreOpen(false); }}
+                    className={`px-3 py-2 rounded-full text-[10px] font-black uppercase tracking-wider border ${n === idx ? 'bg-seafoam text-white border-seafoam' : 'border-slate-200 dark:border-zinc-700 text-slate-600 dark:text-zinc-300'}`}>
+                    {stageDef(sid).short}
+                  </button>
+                ))}
+              </div>
+            </div>
+            {(stepAction || !locked) && (
+              <div>
+                <p className="text-[9px] font-black uppercase tracking-widest text-slate-400 mb-1.5">Actions</p>
+                <div className="flex flex-wrap gap-1.5">
+                  {stepAction && (
+                    <button type="button" disabled={stepAction.busy || stepAction.disabled} onClick={() => { stepAction.onClick(); setMoreOpen(false); }}
+                      className="px-3 py-2 rounded-full text-[10px] font-black uppercase tracking-wider bg-seafoam text-white disabled:opacity-50">
+                      {stepAction.busy ? 'Saving…' : stepAction.label}
+                    </button>
+                  )}
+                  {!locked && (
+                    <button type="button" onClick={() => { resetWizard(); setMoreOpen(false); }}
+                      className="px-3 py-2 rounded-full text-[10px] font-black uppercase tracking-wider border border-slate-200 dark:border-zinc-700 text-slate-500 flex items-center gap-1"><RefreshCw size={11} /> Reset draft</button>
+                  )}
+                </div>
+                {stepAction?.note && <p className="mt-1.5 text-[9px] font-black uppercase tracking-widest text-emerald-600">{stepAction.note}</p>}
+                {!locked && <p className="mt-1.5 text-[9px] font-bold uppercase tracking-widest text-slate-400">Draft auto-saves locally</p>}
+              </div>
+            )}
+          </div>
+        </div>
+        <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-2 px-3 py-2 border-t border-slate-200 dark:border-zinc-800 bg-slate-50/95 dark:bg-zinc-950/95 backdrop-blur-sm pb-[max(0.5rem,env(safe-area-inset-bottom))]">
+          <button type="button" onClick={() => { maybeWorkStarted(); prev(); }} disabled={idx === 0}
+            className="justify-self-start flex items-center gap-1 px-3.5 py-2.5 rounded-xl text-[11px] font-black uppercase tracking-wider border border-slate-200 dark:border-zinc-800 text-slate-600 dark:text-zinc-300 disabled:opacity-40">
+            <ChevronLeft size={14} /> Previous
+          </button>
+          <button type="button" onClick={() => setMoreOpen((o) => !o)} aria-expanded={moreOpen} aria-label="More"
+            className="w-11 h-11 rounded-full grid place-items-center bg-white dark:bg-zinc-800 border border-slate-200 dark:border-zinc-700 shadow text-slate-600 dark:text-zinc-200">
+            <ChevronUp size={20} className={`transition-transform ${moreOpen ? 'rotate-180' : ''}`} />
+          </button>
+          {locked ? (
+            isLast ? (
+              <button type="button" onClick={() => onWorkflowComplete?.()} className="justify-self-end flex items-center gap-1 px-3.5 py-2.5 rounded-xl text-[11px] font-black uppercase tracking-wider text-white bg-pine">Report <CheckCircle2 size={14} /></button>
+            ) : (
+              <button type="button" onClick={next} className="justify-self-end flex items-center gap-1 px-3.5 py-2.5 rounded-xl text-[11px] font-black uppercase tracking-wider border border-slate-200 dark:border-zinc-800 text-slate-600">Next <ChevronRight size={14} /></button>
+            )
+          ) : (
+            <button type="button" onClick={completeAndNext}
+              className={`justify-self-end flex items-center gap-1 px-3.5 py-2.5 rounded-xl text-[11px] font-black uppercase tracking-wider text-white ${isLast ? 'bg-pine' : 'bg-seafoam'}`}>
+              {isLast ? <>Finish <CheckCircle2 size={14} /></> : <>Next <ChevronRight size={14} /></>}
+            </button>
+          )}
+        </div>
       </div>
     </div>
   );
