@@ -13,7 +13,7 @@ import {
   clientPortalAPI, type FarmStockItem, type PortalAnimalGroup, type FarmAnimal, type StockCategory,
 } from '../../../services/modules/clientPortal.api';
 import { toast } from '../../../services';
-import { Chip, WhenRow, SubmitButton, onEnter, localToday } from './AnimalRecordForms';
+import { Chip, CardRow, CardPick, CardSelect, UnitPicker, WhenFields, SubmitButton, onEnter, localToday } from './AnimalRecordForms';
 import { STOCK_CATEGORIES, catOf, unitChoices, fmtQty, unitSize, trim } from './farmStock';
 import LoadingSpinner from '../../shared/common/LoadingSpinner';
 
@@ -128,14 +128,13 @@ const FeedFromStoreForm: React.FC<Props> = ({ farmId, groups, animals, isFull, a
       {/* What */}
       <div>
         <label className="cp-label">What did you feed?</label>
-        <div className="flex flex-wrap gap-1.5">
-          {items.map((i) => (
-            <Chip key={i.id} active={i.id === itemId && !adding} onClick={() => { setItemId(i.id); setAdding(false); }}>
-              {i.name} · {fmtQty(i)}
-            </Chip>
+        <CardRow>
+          {items.slice(0, 8).map((i) => (
+            <CardPick key={i.id} title={i.name} sub={fmtQty(i)} active={i.id === itemId && !adding} onClick={() => { setItemId(i.id); setAdding(false); }} />
           ))}
-          <Chip active={adding} onClick={() => setAdding(true)}><Plus size={12} className="inline -mt-0.5" /> New item</Chip>
-        </div>
+          <CardSelect label={items.length > 8 ? 'All items' : 'More'} options={[...items.map((i) => ({ value: i.id, label: `${i.name} · ${fmtQty(i)}` })), { value: '__new', label: '+ New item' }]}
+            onPick={(v) => { if (v === '__new') setAdding(true); else { setItemId(v); setAdding(false); } }} />
+        </CardRow>
         {adding && (
           <div className="mt-2 cp-card-soft p-3 space-y-2">
             <input className="cp-input w-full" placeholder="Name — Dairy meal, Hay, Salt lick…" value={newName}
@@ -152,11 +151,11 @@ const FeedFromStoreForm: React.FC<Props> = ({ farmId, groups, animals, isFull, a
       {!animal && (
         <div>
           <label className="cp-label">Who ate it?</label>
-          <div className="flex flex-wrap gap-1.5">
-            <Chip active={who === 'ALL'} onClick={() => setWho('ALL')}>All animals</Chip>
-            {groups.length > 0 && <Chip active={who === 'GROUP'} onClick={() => setWho('GROUP')}>A herd / flock</Chip>}
-            {isFull && animals.length > 0 && <Chip active={who === 'ANIMAL'} onClick={() => setWho('ANIMAL')}>One animal</Chip>}
-          </div>
+          <CardRow>
+            <CardPick title="All animals" active={who === 'ALL'} onClick={() => setWho('ALL')} />
+            {groups.length > 0 && <CardPick title="A herd / flock" active={who === 'GROUP'} onClick={() => setWho('GROUP')} />}
+            {isFull && animals.length > 0 && <CardPick title="One animal" active={who === 'ANIMAL'} onClick={() => setWho('ANIMAL')} />}
+          </CardRow>
           {who === 'GROUP' && (
             <select className="cp-input w-full mt-2" value={groupId} onChange={(e) => setGroupId(e.target.value)}>
               <option value="">Choose…</option>
@@ -177,10 +176,10 @@ const FeedFromStoreForm: React.FC<Props> = ({ farmId, groups, animals, isFull, a
       {item && (
         <div>
           <label className="cp-label" htmlFor="feed-store-qty">How much?</label>
-          <input id="feed-store-qty" className="cp-input w-full text-center text-2xl font-black tabular-nums" type="number" inputMode="decimal"
-            min="0" step="0.1" placeholder="0" value={qty} onChange={(e) => setQty(e.target.value)} onKeyDown={onEnter(submit)} />
-          <div className="mt-2 flex flex-wrap gap-1.5">
-            {unitChoices(item, 'DISPENSE').map((u) => <Chip key={u.code} active={unit === u.code} onClick={() => setUnit(u.code)}>{u.label}</Chip>)}
+          <div className="flex gap-2 items-stretch">
+            <input id="feed-store-qty" className="cp-input w-1/2 shrink-0 text-center text-2xl font-black tabular-nums" type="number" inputMode="decimal"
+              min="0" step="0.1" placeholder="0" value={qty} onChange={(e) => setQty(e.target.value)} onKeyDown={onEnter(submit)} />
+            <UnitPicker units={unitChoices(item, 'DISPENSE')} value={unit} onChange={setUnit} />
           </div>
           {onHandInUnit != null && !item.empty && (
             <p className={`mt-2 text-[11px] ${over ? 'text-rose-600 font-semibold' : 'text-slate-500'}`}>
@@ -205,13 +204,7 @@ const FeedFromStoreForm: React.FC<Props> = ({ farmId, groups, animals, isFull, a
         </div>
       )}
 
-      <WhenRow date={date} onDate={setDate}>
-        <label className="block mt-2"><span className="text-[11px] font-black uppercase tracking-widest cp-muted">Time (now unless you change it)</span>
-          <input type="time" value={time || (() => { const d = new Date(); return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`; })()} onChange={(e) => setTime(e.target.value)} className="cp-input w-full mt-1.5" /></label>
-        <div className="mt-2 flex gap-1.5">
-          {TIMES.map((t) => <Chip key={t.value} active={time === t.value} onClick={() => setTime(time === t.value ? '' : t.value)}>{t.label}</Chip>)}
-        </div>
-      </WhenRow>
+      <WhenFields date={date} onDate={setDate} time={time} onTime={setTime} presets={[...TIMES]} />
 
       <SubmitButton saving={saving} disabled={!valid} onClick={submit}>Record feeding</SubmitButton>
     </div>

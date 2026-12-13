@@ -276,8 +276,8 @@ const MoveForm: React.FC<{ farmId: string; farmName: string; items: ProduceItem[
         <div className="grid grid-cols-2 gap-3">
           <label className="block"><span className={label}>Date</span>
             <input type="date" value={date} max={dayKey(new Date())} onChange={(e) => setDate(e.target.value)} className="cp-input w-full mt-1.5" /></label>
-          <label className="block"><span className={label}>Time (now unless you change it)</span>
-            <input type="time" value={time || nowHHMM()} onChange={(e) => setTime(e.target.value)} className="cp-input w-full mt-1.5" /></label>
+          <label className="block"><span className={label}>Time</span>
+            <div className="flex gap-1.5 mt-1.5"><input type="time" value={time || nowHHMM()} onChange={(e) => setTime(e.target.value)} className="cp-input w-full min-w-0" /><button type="button" onClick={() => setTime('')} className={`shrink-0 px-3 rounded-xl border text-[10px] font-black uppercase ${time === '' ? 'cp-tab-on border-transparent' : 'border-slate-200 text-slate-500 bg-white'}`}>Now</button></div></label>
           <label className="block"><span className={label}>Note</span>
             <input value={note} onChange={(e) => setNote(e.target.value)} className="cp-input w-full mt-1.5" placeholder="Optional" /></label>
         </div>

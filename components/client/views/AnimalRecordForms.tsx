@@ -312,3 +312,82 @@ export const ProduceForm: React.FC<{
     </div>
   );
 };
+
+// ─── Compact pickers (feeding forms) ─────────────────────────────────────────
+
+/** One horizontal line that scrolls sideways instead of wrapping. */
+export const CardRow: React.FC<{ children: React.ReactNode }> = ({ children }) => (
+  <div className="flex gap-2 overflow-x-auto no-scrollbar -mx-1 px-1 pb-1 snap-x">{children}</div>
+);
+
+/** A small square card: a name over a figure. */
+export const CardPick: React.FC<{ title: string; sub?: string; active?: boolean; onClick: () => void; icon?: React.ReactNode }> = ({ title, sub, active, onClick, icon }) => (
+  <button type="button" onClick={onClick} aria-pressed={!!active}
+    className={`snap-start shrink-0 w-[92px] h-[68px] px-2 rounded-xl border flex flex-col items-center justify-center text-center transition-all active:scale-95 ${active ? 'cp-tab-on border-transparent' : 'border-slate-200 dark:border-zinc-700 bg-white dark:bg-zinc-800/50 text-slate-600 dark:text-zinc-300'}`}>
+    {icon}
+    <span className="block w-full text-[11px] font-black uppercase tracking-wide leading-tight truncate">{title}</span>
+    {sub && <span className="block w-full text-[10px] font-semibold opacity-75 truncate mt-0.5">{sub}</span>}
+  </button>
+);
+
+/** The last card of a row: a dropdown to choose any other option. */
+export const CardSelect: React.FC<{ label?: string; options: { value: string; label: string }[]; onPick: (v: string) => void }> = ({ label = 'More', options, onPick }) => (
+  <label className="snap-start shrink-0 w-[92px] h-[68px] rounded-xl border border-dashed border-slate-300 dark:border-zinc-600 bg-white dark:bg-zinc-800/50 flex flex-col items-center justify-center text-slate-500 relative cursor-pointer">
+    <span className="text-[11px] font-black uppercase tracking-wide">{label} ▾</span>
+    <select value="" onChange={(e) => e.target.value && onPick(e.target.value)} className="absolute inset-0 w-full h-full opacity-0 cursor-pointer" aria-label={label}>
+      <option value="">{label}</option>
+      {options.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+    </select>
+  </label>
+);
+
+/** Units on one line: up to three buttons, or two and a dropdown when there are more. */
+export const UnitPicker: React.FC<{ units: { code: string; label: string }[]; value: string; onChange: (c: string) => void }> = ({ units, value, onChange }) => {
+  const shown = units.length > 3 ? units.slice(0, 2) : units;
+  const rest = units.length > 3 ? units.slice(2) : [];
+  const restActive = rest.some((u) => u.code === value);
+  return (
+    <div className="flex gap-1.5 flex-1 min-w-0">
+      {shown.map((u) => <button key={u.code} type="button" onClick={() => onChange(u.code)} className={`flex-1 min-w-0 min-h-[48px] px-1 rounded-xl border text-[11px] font-black uppercase tracking-wide truncate ${value === u.code ? 'cp-tab-on border-transparent' : 'border-slate-200 dark:border-zinc-700 bg-white dark:bg-zinc-800/50 text-slate-500'}`}>{u.label}</button>)}
+      {rest.length > 0 && (
+        <select value={restActive ? value : ''} onChange={(e) => e.target.value && onChange(e.target.value)} className={`flex-1 min-w-0 min-h-[48px] px-1 rounded-xl border text-[11px] font-black uppercase ${restActive ? 'cp-tab-on border-transparent' : 'border-slate-200 dark:border-zinc-700 bg-white dark:bg-zinc-800/50 text-slate-500'}`}>
+          <option value="">More</option>
+          {rest.map((u) => <option key={u.code} value={u.code}>{u.label}</option>)}
+        </select>
+      )}
+    </div>
+  );
+};
+
+const nowHHMM = () => { const d = new Date(); return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`; };
+
+/** When: Today/Yesterday beside the title, date and time side by side (Now resets the time), and optional preset times as full-width cards. */
+export const WhenFields: React.FC<{
+  date: string; onDate: (d: string) => void; time: string; onTime: (t: string) => void;
+  presets?: { label: string; value: string }[];
+}> = ({ date, onDate, time, onTime, presets }) => (
+  <div>
+    <div className="flex items-center justify-between gap-2 mb-1.5">
+      <label className="cp-label !mb-0">When</label>
+      <div className="flex gap-1">
+        <Chip active={date === localToday()} onClick={() => onDate(localToday())} testId="when-today">Today</Chip>
+        <Chip active={date === daysAgo(1)} onClick={() => onDate(daysAgo(1))} testId="when-yesterday">Yesterday</Chip>
+      </div>
+    </div>
+    <div className="grid grid-cols-2 gap-2">
+      <input className="cp-input w-full" type="date" value={date} max={localToday()} onChange={(e) => e.target.value && onDate(e.target.value)} aria-label="Date" />
+      <div className="flex gap-1.5 min-w-0">
+        <input className="cp-input w-full min-w-0" type="time" value={time || nowHHMM()} onChange={(e) => onTime(e.target.value)} aria-label="Time" />
+        <button type="button" onClick={() => onTime('')} className={`shrink-0 px-2.5 rounded-xl border text-[10px] font-black uppercase ${time === '' ? 'cp-tab-on border-transparent' : 'border-slate-200 dark:border-zinc-700 text-slate-500 bg-white dark:bg-zinc-800/50'}`}>Now</button>
+      </div>
+    </div>
+    {presets && (
+      <div className="grid grid-cols-3 gap-2 mt-2">
+        {presets.map((t) => (
+          <button key={t.value} type="button" onClick={() => onTime(time === t.value ? '' : t.value)}
+            className={`min-h-[44px] rounded-xl border text-[11px] font-black uppercase tracking-wide ${time === t.value ? 'cp-tab-on border-transparent' : 'border-slate-200 dark:border-zinc-700 bg-white dark:bg-zinc-800/50 text-slate-500'}`}>{t.label}</button>
+        ))}
+      </div>
+    )}
+  </div>
+);

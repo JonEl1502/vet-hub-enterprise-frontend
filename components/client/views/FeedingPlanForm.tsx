@@ -6,7 +6,7 @@ import {
 } from '../../../services/modules/clientPortal.api';
 import { toast } from '../../../services';
 import CpPage from '../CpPage';
-import { Chip, SubmitButton } from './AnimalRecordForms';
+import { CardRow, CardPick, CardSelect, UnitPicker, Chip, SubmitButton } from './AnimalRecordForms';
 import { unitChoices, unitSize, fmtQty, trim, baseWord } from './farmStock';
 
 /**
@@ -128,19 +128,20 @@ const FeedingPlanForm: React.FC<Props> = ({ farmId, groups, plan, onDone, onCanc
           {items === null ? <p className="text-xs text-slate-400">Loading your store…</p>
             : items.length === 0 ? <p className="text-xs text-amber-700">Your store is empty. Add the feed under Store first, then come back.</p>
             : (
-              <div className="flex flex-wrap gap-1.5">
-                {items.map((i) => <Chip key={i.id} active={i.id === itemId} onClick={() => setItemId(i.id)}>{i.name} · {fmtQty(i)}</Chip>)}
-              </div>
+              <CardRow>
+                {items.slice(0, 8).map((i) => <CardPick key={i.id} title={i.name} sub={fmtQty(i)} active={i.id === itemId} onClick={() => setItemId(i.id)} />)}
+                <CardSelect label="More" options={items.map((i) => ({ value: i.id, label: `${i.name} · ${fmtQty(i)}` }))} onPick={setItemId} />
+              </CardRow>
             )}
         </div>
 
         {item && (
           <div>
             <label className="cp-label">How much each time</label>
-            <input className="cp-input w-full text-center text-2xl font-black tabular-nums" type="number" inputMode="decimal" min="0" step="any" placeholder="0"
-              value={qty} onChange={(e) => setQty(e.target.value)} />
-            <div className="mt-2 flex flex-wrap gap-1.5">
-              {unitChoices(item, 'DISPENSE').map((u) => <Chip key={u.code} active={unit === u.code} onClick={() => setUnit(u.code)}>{u.label}</Chip>)}
+            <div className="flex gap-2 items-stretch">
+              <input className="cp-input w-1/2 shrink-0 text-center text-2xl font-black tabular-nums" type="number" inputMode="decimal" min="0" step="any" placeholder="0"
+                value={qty} onChange={(e) => setQty(e.target.value)} />
+              <UnitPicker units={unitChoices(item, 'DISPENSE')} value={unit} onChange={setUnit} />
             </div>
             {unit === 'BALE' && !item.baleKg && <p className="mt-1.5 text-[11px] text-amber-700">Set how many kg a bale weighs (Store → Units) to feed by the bale.</p>}
           </div>
@@ -148,11 +149,11 @@ const FeedingPlanForm: React.FC<Props> = ({ farmId, groups, plan, onDone, onCanc
 
         <div>
           <label className="cp-label">Who eats it</label>
-          <div className="flex flex-wrap gap-1.5">
-            <Chip active={who === 'ALL'} onClick={() => setWho('ALL')}>All animals</Chip>
-            {groups.length > 0 && <Chip active={who === 'GROUP'} onClick={() => setWho('GROUP')}>A herd / flock</Chip>}
-            {animals.length > 0 && <Chip active={who === 'ANIMAL'} onClick={() => setWho('ANIMAL')}>One animal</Chip>}
-          </div>
+          <CardRow>
+            <CardPick title="All animals" active={who === 'ALL'} onClick={() => setWho('ALL')} />
+            {groups.length > 0 && <CardPick title="A herd / flock" active={who === 'GROUP'} onClick={() => setWho('GROUP')} />}
+            {animals.length > 0 && <CardPick title="One animal" active={who === 'ANIMAL'} onClick={() => setWho('ANIMAL')} />}
+          </CardRow>
           {who === 'GROUP' && (
             <select className="cp-input w-full mt-2" value={groupId} onChange={(e) => setGroupId(e.target.value)}>
               <option value="">Choose…</option>
@@ -169,15 +170,15 @@ const FeedingPlanForm: React.FC<Props> = ({ farmId, groups, plan, onDone, onCanc
 
         <div>
           <label className="cp-label">When, every day</label>
-          <div className="flex flex-wrap gap-1.5">
-            {PRESETS.map((w) => <Chip key={w.label} active={windows.some((x) => x.label === w.label)} onClick={() => toggle(w)}>{w.label} · {w.at}</Chip>)}
+          <CardRow>
+            {PRESETS.map((w) => <CardPick key={w.label} title={w.label} sub={w.at} active={windows.some((x) => x.label === w.label)} onClick={() => toggle(w)} />)}
             {windows.filter((w) => !PRESETS.some((p) => p.label === w.label)).map((w) => (
               <span key={w.label} className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full text-[11px] font-bold bg-emerald-600 text-white">
                 {w.label} · {w.at}
                 <button type="button" aria-label={`Remove ${w.label}`} onClick={() => setWindows((ws) => ws.filter((x) => x.label !== w.label))}><X size={11} /></button>
               </span>
             ))}
-          </div>
+          </CardRow>
           <div className="mt-2 flex gap-2">
             {/* `.cp-input` is width:100%, so each field gets a sized wrapper. */}
             <div className="flex-1 min-w-0"><input className="cp-input w-full" placeholder="Another time — e.g. Night" value={customLabel} onChange={(e) => setCustomLabel(e.target.value)} /></div>
