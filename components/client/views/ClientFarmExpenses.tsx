@@ -1,7 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Receipt, Plus } from 'lucide-react';
-import CpBand from '../CpBand';
+import { Plus, ChevronRight } from 'lucide-react';
 import FarmRangeBar, { rangeFor, rangeLabel, type FarmRange } from './FarmRangeBar';
 import LoadingSpinner from '../../shared/common/LoadingSpinner';
 import { clientPortalAPI, LEDGER_CATEGORIES, type PortalLedgerEntry } from '../../../services/modules/clientPortal.api';
@@ -41,8 +40,7 @@ const ClientFarmExpenses: React.FC = () => {
   const who = (e: PortalLedgerEntry) => e.farmAnimalName || e.animalGroupName || 'Whole farm';
   return (
     <div className="space-y-4">
-      <CpBand icon={Receipt} title="Expenses" eyebrow={f.farm.name} subtitle="Everything the farm paid for."
-        actions={<button type="button" onClick={() => navigate('/client/farm?record=EXPENSE')} className="cp-btn !py-2 !px-3.5 text-[11px] inline-flex items-center gap-1.5"><Plus className="w-3.5 h-3.5" /> Add expense</button>} />
+      <h1 className="sr-only">Expenses</h1>
       <FarmRangeBar
         range={range} onRange={setRange} q={q} onQ={setQ} placeholder="Search expenses"
         filters={[{ key: 'ALL', label: 'All' }, ...LEDGER_CATEGORIES.EXPENSE.map((c) => ({ key: c.key, label: c.label }))]}
@@ -53,7 +51,10 @@ const ClientFarmExpenses: React.FC = () => {
           <p className="text-[11px] font-black uppercase tracking-widest cp-muted">Spent · {rangeLabel(range)}</p>
           <p className="text-xl font-black tabular-nums mt-0.5">{KES(total)}</p>
         </div>
-        <p className="text-[11px] cp-muted">{shown.length} expense{shown.length === 1 ? '' : 's'}</p>
+        <div className="flex items-center gap-3 shrink-0">
+          <p className="text-[11px] cp-muted">{shown.length} expense{shown.length === 1 ? '' : 's'}</p>
+          <button type="button" onClick={() => navigate('/client/farm?record=EXPENSE')} className="cp-btn !py-2 !px-3.5 text-[11px] inline-flex items-center gap-1.5"><Plus className="w-3.5 h-3.5" /> Add expense</button>
+        </div>
       </div>
       {loading && shown.length === 0 ? <div className="py-8 text-center"><LoadingSpinner size="sm" /></div> : shown.length === 0 ? (
         <div className="cp-card py-8 text-center"><p className="text-sm cp-muted">No expenses in this period.</p></div>
@@ -61,13 +62,14 @@ const ClientFarmExpenses: React.FC = () => {
         <>
           <div className="space-y-2 md:hidden">
             {shown.map((e) => (
-              <div key={e.id} className="cp-card p-3.5 flex items-center gap-3">
+              <div key={e.id} className="cp-card p-3.5 flex items-center gap-3 cursor-pointer" onClick={() => navigate(`/client/farm/record/expense/${e.id}`)}>
                 <div className="min-w-0 flex-1">
                   <p className="text-[11px] cp-muted">{new Date(e.entryDate).toLocaleDateString(undefined, { day: 'numeric', month: 'short' })} · {catLabel(e.category)}</p>
                   <p className="text-[13px] font-black truncate mt-0.5">{e.item}</p>
                   <p className="text-[11px] cp-muted truncate">{[who(e), e.quantity != null ? `${trim(e.quantity)} ${(e.unit || '').toLowerCase()}` : null, e.vendorName].filter(Boolean).join(' · ')}</p>
                 </div>
                 <p className="text-[13px] font-black tabular-nums shrink-0">{KES(e.amount)}</p>
+                <ChevronRight className="w-4 h-4 text-slate-400 shrink-0" />
               </div>
             ))}
           </div>
@@ -78,7 +80,7 @@ const ClientFarmExpenses: React.FC = () => {
               </thead>
               <tbody className="divide-y" style={{ borderColor: 'var(--cp-border)' }}>
                 {shown.map((e) => (
-                  <tr key={e.id}>
+                  <tr key={e.id} className="cursor-pointer hover:bg-slate-50 dark:hover:bg-zinc-800/40" onClick={() => navigate(`/client/farm/record/expense/${e.id}`)}>
                     <td className="px-4 py-2.5 whitespace-nowrap cp-muted">{new Date(e.entryDate).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' })}</td>
                     <td>{catLabel(e.category)}</td><td className="font-bold">{e.item}</td><td>{who(e)}</td>
                     <td className="tabular-nums cp-muted">{e.quantity != null ? `${trim(e.quantity)} ${(e.unit || '').toLowerCase()}` : '—'}</td>

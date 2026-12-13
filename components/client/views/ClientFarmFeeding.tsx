@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { Plus, ChevronDown } from 'lucide-react';
+import { Plus, ChevronRight } from 'lucide-react';
 import CpPage from '../CpPage';
 import FarmRangeBar, { rangeFor, rangeLabel, type FarmRange } from './FarmRangeBar';
 import FeedFromStoreForm from './FeedFromStoreForm';
@@ -26,7 +26,6 @@ const ClientFarmFeeding: React.FC = () => {
   const [rows, setRows] = useState<PortalFeeding[]>([]);
   const [loading, setLoading] = useState(false);
   const [recording, setRecording] = useState(false);
-  const [openId, setOpenId] = useState<string | null>(null);
   // The Record buttons elsewhere land here with ?record=1: open the form straight away.
   useEffect(() => { if (sp.get('record')) { setRecording(true); setSp({}, { replace: true }); } }, [sp, setSp]);
   const load = useCallback(() => {
@@ -103,7 +102,7 @@ const ClientFarmFeeding: React.FC = () => {
         <div className="space-y-2">
           {shown.map((r) => (
             <div key={r.id} className="cp-card">
-              <div className="p-3.5 flex items-center gap-3 cursor-pointer" onClick={() => setOpenId(openId === r.id ? null : r.id)}>
+              <div className="p-3.5 flex items-center gap-3 cursor-pointer" onClick={() => navigate(`/client/farm/record/feeding/${r.id}`)}>
                 <div className="min-w-0 flex-1">
                   <p className="text-[11px] cp-muted">{new Date(r.occurredAt).toLocaleDateString(undefined, { day: 'numeric', month: 'short' })} · {hhmm(r.occurredAt)}</p>
                   <p className="text-[13px] font-black truncate mt-0.5">{r.itemName}</p>
@@ -113,18 +112,8 @@ const ClientFarmFeeding: React.FC = () => {
                   <p className="text-[13px] font-black tabular-nums">{trim(r.enteredQty ?? r.quantity)} {(r.enteredUnit || r.baseUnit || '').toLowerCase().replace('_', ' ')}</p>
                   {r.cost != null && <p className="text-[11px] cp-muted tabular-nums">KES {Math.round(r.cost).toLocaleString()}</p>}
                 </div>
-                <ChevronDown className={`w-4 h-4 text-slate-400 shrink-0 transition-transform ${openId === r.id ? 'rotate-180' : ''}`} />
+                <ChevronRight className="w-4 h-4 text-slate-400 shrink-0" />
               </div>
-              {openId === r.id && (
-                <div className="px-3.5 pb-3.5 text-[12px] space-y-1 border-t" style={{ borderColor: 'var(--cp-border)' }}>
-                  <p className="pt-2.5"><span className="cp-muted">Fed</span> · {new Date(r.occurredAt).toLocaleString(undefined, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit' })}</p>
-                  <p><span className="cp-muted">To</span> · {r.whoName}</p>
-                  <p><span className="cp-muted">Amount</span> · {trim(r.enteredQty ?? r.quantity)} {(r.enteredUnit || r.baseUnit || '').toLowerCase().replace('_', ' ')}{r.enteredQty != null && r.quantity !== r.enteredQty ? ` (${trim(r.quantity)} ${(r.baseUnit || '').toLowerCase()})` : ''}</p>
-                  {r.cost != null && <p><span className="cp-muted">Cost</span> · KES {Math.round(r.cost).toLocaleString()}</p>}
-                  {r.note && <p><span className="cp-muted">Note</span> · {r.note}</p>}
-                  {(r as any).updatedAt && new Date((r as any).updatedAt).getTime() - new Date(r.occurredAt).getTime() > 60000 && <p><span className="cp-muted">Updated</span> · {new Date((r as any).updatedAt).toLocaleString()}</p>}
-                </div>
-              )}
             </div>
           ))}
         </div>

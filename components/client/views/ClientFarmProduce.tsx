@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { Plus, Trash2, Pencil, Boxes, ChevronDown } from 'lucide-react';
+import { Plus, Trash2, Pencil, Boxes, ChevronRight } from 'lucide-react';
 import CpPage from '../CpPage';
 import FarmRangeBar, { rangeFor, rangeLabel, type FarmRange } from './FarmRangeBar';
 import LoadingSpinner from '../../shared/common/LoadingSpinner';
@@ -34,7 +34,6 @@ const ClientFarmProduce: React.FC = () => {
   const [loading, setLoading] = useState(false);
   const [recording, setRecording] = useState<string | null>(null); // the kind being added
   const [editing, setEditing] = useState<ProduceItem | 'NEW' | null>(null);
-  const [openId, setOpenId] = useState<string | null>(null);
   useEffect(() => { if (sp.get('record')) { setRecording('PRODUCED'); setSp({}, { replace: true }); } }, [sp, setSp]);
 
   const load = useCallback(() => {
@@ -126,7 +125,7 @@ const ClientFarmProduce: React.FC = () => {
         <div className="space-y-2">
           {shown.map((m) => (
             <div key={m.id} className="cp-card">
-              <div className="p-3.5 flex items-center gap-3 cursor-pointer" onClick={() => setOpenId(openId === m.id ? null : m.id)}>
+              <div className="p-3.5 flex items-center gap-3 cursor-pointer" onClick={() => navigate(`/client/farm/record/produce/${m.id}`)}>
                 <div className="min-w-0 flex-1">
                   <div className="flex items-center gap-2">
                     <span className={`px-2 py-0.5 rounded-md text-[10px] font-black uppercase tracking-wider ${KIND_TONE[m.kind]}`}>{KIND_LABEL[m.kind]}</span>
@@ -138,19 +137,8 @@ const ClientFarmProduce: React.FC = () => {
                   <p className="text-[13px] font-black tabular-nums">{m.kind === 'PRODUCED' ? '+' : m.kind === 'ADJUST' ? '' : '−'}{trim(m.quantity)} {m.unit}</p>
                   {m.amount > 0 && <p className="text-[11px] cp-muted tabular-nums">{KES(m.amount)}</p>}
                 </div>
-                <ChevronDown className={`w-4 h-4 text-slate-400 shrink-0 transition-transform ${openId === m.id ? 'rotate-180' : ''}`} />
+                <ChevronRight className="w-4 h-4 text-slate-400 shrink-0" />
               </div>
-              {openId === m.id && (
-                <div className="px-3.5 pb-3.5 pt-0 text-[12px] space-y-1 border-t" style={{ borderColor: 'var(--cp-border)' }}>
-                  <p className="pt-2.5"><span className="cp-muted">Date</span> · {new Date(`${m.date}T12:00:00`).toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}</p>
-                  {m.unitPrice > 0 && <p><span className="cp-muted">Price</span> · {KES(m.unitPrice)} per {m.unit}</p>}
-                  {m.buyer && <p><span className="cp-muted">Sold to</span> · {m.buyer}</p>}
-                  {m.notes && <p><span className="cp-muted">Notes</span> · {m.notes}</p>}
-                  {m.kind !== 'ADJUST' && (
-                    <button type="button" onClick={async () => { if (!window.confirm('Delete this record? Stock goes back as it was.')) return; const r = await clientPortalAPI.deleteProduceMove(f.farmId, m.id); if (r.success) { toast.success('Deleted'); load(); } }} className="mt-1 inline-flex items-center gap-1 text-[11px] font-bold text-rose-500"><Trash2 className="w-3.5 h-3.5" /> Delete record</button>
-                  )}
-                </div>
-              )}
             </div>
           ))}
         </div>
