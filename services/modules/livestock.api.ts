@@ -15,6 +15,8 @@ export interface Farm {
   linkedClinicId: string | null;
   linkedClinicName: string | null;
   linkedVetUserId: string | null;
+  linkedClinicAt?: string | null;
+  ownerClientPhone?: string | null;
   name: string;
   farmType: FarmType;
   county: string | null;
@@ -329,6 +331,8 @@ export const livestockAPI = {
   // profile. It narrows the clinic scope, never widens it.
   listFarms: (opts: { search?: string; includeInactive?: boolean; clientId?: string } = {}): Promise<ApiResponse<{ farms: Farm[] }>> =>
     get(`${BASE}/farms${qs(opts)}`, { cache: false }),
+  listConnections: (): Promise<ApiResponse<{ farms: Farm[] }>> =>
+    get(`${BASE}/farms/connections`, { cache: false }),
   getFarm: (id: string): Promise<ApiResponse<{ farm: Farm }>> =>
     get(`${BASE}/farms/${id}`, { cache: false }),
   createFarm: (data: Partial<Farm> & { name: string; ownerClientId: string }): Promise<ApiResponse<{ farm: Farm }>> =>

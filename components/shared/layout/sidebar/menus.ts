@@ -17,7 +17,7 @@ import {
   Warehouse,
   LayoutDashboard,
   CalendarClock,
-  Users,
+  Users, Link2,
   Dog,
   Repeat,
   CircleDollarSign,
@@ -265,7 +265,8 @@ const CLINIC_ITEMS: MenuItem[] = [
       // Phase D (user 2026-10-10): same words and icons as the farmer's side —
       // "Farms" (Sprout, their "My Farm"), "Animals" (Beef), Siren for call-outs.
       { id: 'farms',         label: 'Farms',          icon: Sprout,       showWhenLocked: true },
-      { id: 'animal-groups', label: 'Herds & Flocks', icon: Beef,         showWhenLocked: true },
+      { id: 'farm-clients',  label: 'Farm clients',   icon: Users,        showWhenLocked: true },
+      { id: 'farm-connections', label: 'Connect requests', icon: Link2,   showWhenLocked: true },
       /**
        * The call-out queue. It was only in the FARM-org sidebar, so a general
        * clinic whose farmers send visit requests had nowhere to open them.
@@ -472,7 +473,8 @@ const LIVESTOCK_ITEMS: MenuItem[] = [
   { id: 'livestock-dashboard', label: 'Dashboard',       icon: LayoutDashboard },
   COMMUNITY_ITEM,
   { id: 'farms',               label: 'Farms',           icon: Sprout },
-  { id: 'animal-groups',       label: 'Herds & Flocks',  icon: Beef },
+  { id: 'farm-clients',        label: 'Farm clients',    icon: Users },
+  { id: 'farm-connections',    label: 'Connect requests', icon: Link2 },
   { id: 'crop-plots',          label: 'Crop Plots',      icon: Wheat },
   { id: 'feeding',             label: 'Feeding',         icon: Sprout },
   { id: 'produce-schedule',    label: 'Produce',         icon: CalendarClock },

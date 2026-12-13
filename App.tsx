@@ -8,6 +8,8 @@ import { useManagementScope } from './contexts/ManagementScopeContext';
 import { usePlanAccess } from './contexts/PlanAccessContext';
 import LivestockPlaceholder from './components/livestock/LivestockPlaceholder';
 import LivestockDashboardView from './components/livestock/LivestockDashboardView';
+import FarmClientsView from './components/livestock/FarmClientsView';
+import FarmConnectionsView from './components/livestock/FarmConnectionsView';
 import FarmsView from './components/livestock/FarmsView';
 import AnimalGroupsView from './components/livestock/AnimalGroupsView';
 import CropPlotsView from './components/livestock/CropPlotsView';
@@ -3250,6 +3252,8 @@ const App: React.FC<AppProps> = ({ initialAuthView = 'landing' }) => {
       // module shells until the CRUD lands. See docs/SESSION_BOARD.md lane S6.
       case 'livestock-dashboard': return <LivestockDashboardView />;
       case 'farms':              return <FarmsView />;
+      case 'farm-clients':       return <FarmClientsView />;
+      case 'farm-connections':   return <FarmConnectionsView onOpenFarms={() => navigateTo('farms')} />;
       case 'animal-groups':      return <AnimalGroupsView />;
       case 'crop-plots':         return <CropPlotsView />;
       case 'feeding':            return <FeedingView />;

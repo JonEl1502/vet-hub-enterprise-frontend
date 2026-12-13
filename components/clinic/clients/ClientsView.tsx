@@ -1012,6 +1012,9 @@ const ClientsView: React.FC<ClientsViewProps> = ({ transactions, onViewClient, o
                             {hasFullAccess && (
                               <span className={`px-1.5 py-0.5 rounded-md text-[8px] font-black uppercase tracking-widest ${tier.cls}`}>{tier.label}</span>
                             )}
+                            {(client as any).owner && (client as any).owner !== 'PETS' && (
+                              <span className={`px-1.5 py-0.5 rounded-md text-[8px] font-black uppercase tracking-widest ${(client as any).owner === 'BOTH' ? 'bg-violet-100 text-violet-700' : 'bg-emerald-100 text-emerald-700'}`}>{(client as any).owner === 'BOTH' ? 'Farm + pets' : 'Farm owner'}</span>
+                            )}
                             {clientType && clientType.toUpperCase() !== 'REGULAR' && clientType.toUpperCase() !== 'STANDARD' && (
                               <span className="px-1.5 py-0.5 rounded-md bg-indigo-100 dark:bg-indigo-900/30 text-indigo-700 dark:text-indigo-300 text-[8px] font-black uppercase tracking-widest">{clientType}</span>
                             )}

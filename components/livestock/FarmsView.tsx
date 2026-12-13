@@ -174,6 +174,16 @@ const FarmsView: React.FC = () => {
       icon={Sprout}
       actions={<PrimaryButton onClick={openNew}>New farm</PrimaryButton>}
     >
+      <div className="rounded-2xl border border-slate-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-4 grid grid-cols-2 sm:grid-cols-4 gap-3">
+        {[
+          ['Farms', farms.length],
+          ['Herds & flocks', farms.reduce((n, f) => n + (f.animalGroupCount ?? 0), 0)],
+          ['Total head', farms.reduce((n, f) => n + (f.headCount ?? 0), 0)],
+          ['Connected', farms.filter((f) => f.linkedClinicId).length],
+        ].map(([l, v]) => (
+          <div key={String(l)}><p className="text-2xl font-black tabular-nums text-slate-800 dark:text-white leading-none">{v}</p><p className="text-[10px] font-black uppercase tracking-widest text-slate-400 mt-1">{l}</p></div>
+        ))}
+      </div>
       <div className="relative max-w-sm">
         <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
         <input
@@ -191,73 +201,35 @@ const FarmsView: React.FC = () => {
           hint={search ? 'Try a different search.' : 'Register a farm to start tracking herds, feeding and produce.'}
         />
       ) : (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-          {filtered.map((f) => (
-            <Card key={f.id}>
-              {/* Identity — a mark, the farm, then who owns it. The owner is
-                  the person a vet rings, so it is not a footnote. */}
-              <div className="flex items-start gap-3">
-                <span className="cp-icon-chip shrink-0"><Sprout size={18} /></span>
-                <div className="min-w-0 flex-1">
-                  <div className="flex items-start justify-between gap-2">
-                    <p className="text-sm font-black text-slate-800 dark:text-white truncate">{f.name}</p>
-                    <span className="shrink-0 px-2 py-0.5 rounded-md text-[9px] font-black uppercase tracking-wider bg-slate-100 dark:bg-zinc-800 text-slate-600 dark:text-zinc-300">
-                      {f.farmType}
-                    </span>
-                  </div>
-                  <p className="text-[11px] font-bold text-slate-500 dark:text-zinc-400 truncate">
-                    {f.ownerClientName || 'Owner unknown'}
-                  </p>
-                  {(f.county || f.location) && (
-                    <p className="text-[11px] text-slate-400 dark:text-zinc-500 flex items-center gap-1 truncate">
-                      <MapPin size={10} className="shrink-0" />
-                      {[f.county, f.location].filter(Boolean).join(' · ')}
-                    </p>
-                  )}
-                </div>
-              </div>
-
-              {/* The numbers, given the room the old single line denied them —
-                  head count is what a vet reads first. */}
-              <div className="mt-3 grid grid-cols-3 gap-2">
-                {[
-                  { icon: Milk, label: 'Head', value: f.headCount ?? 0 },
-                  { icon: Layers, label: 'Kinds', value: f.animalGroupCount ?? 0 },
-                  { icon: Wheat, label: 'Plots', value: f.cropPlotCount ?? 0 },
-                ].map(({ icon: Icon, label, value }) => (
-                  <div key={label} className="cp-card-soft px-2.5 py-2">
-                    <Icon size={11} className="text-slate-400" />
-                    <p className="text-base font-black text-slate-800 dark:text-zinc-100 leading-none mt-1 tabular-nums">{value}</p>
-                    <p className="text-[9px] font-black uppercase tracking-widest text-slate-400 mt-0.5">{label}</p>
-                  </div>
-                ))}
-              </div>
-
-              {f.sizeAcres != null && (
-                <p className="mt-2 text-[11px] text-slate-400 dark:text-zinc-500">{f.sizeAcres} acres</p>
-              )}
-              {/* Says WHY this clinic can see it — their client, or a farm the
-                  owner linked from the portal. */}
-              {f.linkedClinicId && (
-                <p className="mt-2 text-[10px] font-black uppercase tracking-widest cp-accent-text flex items-center gap-1">
-                  <Stethoscope size={11} /> Linked to this clinic
-                </p>
-              )}
-
-              <div className="mt-3 pt-3 border-t border-slate-100 dark:border-zinc-800 flex items-center gap-1">
-                <button
-                  onClick={() => setDetail(f)}
-                  className="cp-btn flex-1 !py-2 !text-xs"
-                >
-                  View details <ArrowRight size={12} />
-                </button>
-                <button onClick={() => openEdit(f)} title="Edit"
-                  className="p-2 rounded-lg text-slate-400 hover:text-pine dark:hover:text-seafoam"><Pencil size={13} /></button>
-                <button onClick={() => remove(f)} title="Archive"
-                  className="p-2 rounded-lg text-slate-400 hover:text-rose-500"><Trash2 size={13} /></button>
-              </div>
-            </Card>
-          ))}
+        <div className="cp-card-soft rounded-2xl border border-slate-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 overflow-x-auto">
+          <table className="w-full text-left text-[12px] min-w-[720px]">
+            <thead className="text-[10px] uppercase tracking-widest text-slate-400 border-b border-slate-100 dark:border-zinc-800">
+              <tr><th className="px-4 py-3">Farm</th><th>Owner</th><th>Type</th><th>Location</th><th className="text-right">Head</th><th className="text-right">Herds</th><th className="text-right">Plots</th><th className="pr-3" /></tr>
+            </thead>
+            <tbody className="divide-y divide-slate-100 dark:divide-zinc-800">
+              {filtered.map((f) => (
+                <tr key={f.id} className="hover:bg-slate-50 dark:hover:bg-zinc-800/40 cursor-pointer" onClick={() => setDetail(f)}>
+                  <td className="px-4 py-3">
+                    <p className="font-black text-slate-800 dark:text-white">{f.name}</p>
+                    {f.linkedClinicId && <p className="text-[9px] font-black uppercase tracking-widest cp-accent-text flex items-center gap-1 mt-0.5"><Stethoscope size={10} /> Connected</p>}
+                  </td>
+                  <td>
+                    <p className="font-bold text-slate-600 dark:text-zinc-300">{f.ownerClientName || 'Owner unknown'}</p>
+                    {f.ownerClientPhone && <p className="text-[10px] text-slate-400">{f.ownerClientPhone}</p>}
+                  </td>
+                  <td><span className="px-2 py-0.5 rounded-md text-[9px] font-black uppercase tracking-wider bg-slate-100 dark:bg-zinc-800 text-slate-600 dark:text-zinc-300">{f.farmType}</span></td>
+                  <td className="text-slate-500">{[f.county, f.location].filter(Boolean).join(' · ') || '—'}</td>
+                  <td className="text-right font-black tabular-nums">{f.headCount ?? 0}</td>
+                  <td className="text-right tabular-nums">{f.animalGroupCount ?? 0}</td>
+                  <td className="text-right tabular-nums">{f.cropPlotCount ?? 0}</td>
+                  <td className="pr-3 text-right whitespace-nowrap" onClick={(e) => e.stopPropagation()}>
+                    <button onClick={() => openEdit(f)} title="Edit" className="p-2 rounded-lg text-slate-400 hover:text-pine dark:hover:text-seafoam"><Pencil size={13} /></button>
+                    <button onClick={() => remove(f)} title="Archive" className="p-2 rounded-lg text-slate-400 hover:text-rose-500"><Trash2 size={13} /></button>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
         </div>
       )}
 
