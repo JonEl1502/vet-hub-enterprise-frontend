@@ -21,14 +21,19 @@ export const AnimalsTopStats: React.FC<{ farmId: string; groups: PortalAnimalGro
       }).catch(() => {});
   }, [farmId]);
   const heads = groups.reduce((n, g) => n + (g.headCount ?? 0), 0);
+  // Only animals that CAN be named count (cows, goats, pigs...). A flock of birds is counted, never named.
+  const nameable = groups.filter((g) => speciesConfig(g.species).identity === 'INDIVIDUAL').reduce((n, g) => n + (g.headCount ?? 0), 0);
+  const notNamed = Math.max(0, nameable - animals.length);
   const kgs = animals.map(toKg).filter((x): x is number => x != null && x > 0);
   const best = groups.map((g) => ({ g, v: net[g.id] ?? 0 })).filter((x) => x.v !== 0).sort((a, b) => b.v - a.v)[0];
   const tiles: [string, string][] = [
     ['Animals', String(heads)],
     ['Groups', String(groups.length)],
     ['Named', String(animals.length)],
+    ['Not named', String(notNamed)],
     ['Heaviest', kgs.length ? `${Math.round(Math.max(...kgs))} kg` : '—'],
     ['Lightest', kgs.length ? `${Math.round(Math.min(...kgs))} kg` : '—'],
+    ['Average', kgs.length ? `${Math.round(kgs.reduce((a, b) => a + b, 0) / kgs.length)} kg` : '—'],
     ['Best earner · 30d', best ? best.g.name : '—'],
   ];
   return (

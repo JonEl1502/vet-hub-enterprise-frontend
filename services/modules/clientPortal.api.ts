@@ -376,7 +376,7 @@ export interface FarmStockMovement {
 }
 /** One feeding, as the Feeding page lists it. */
 export interface ProduceItem { id: string; name: string; kind: 'MILK' | 'EGGS' | 'OTHER'; unit: string; unitPrice: number; quantity: number; value: number }
-export interface ProduceMove { id: string; itemId: string; itemName: string; unit: string; kind: 'PRODUCED' | 'SOLD' | 'LOST' | 'ADJUST'; quantity: number; unitPrice: number; amount: number; date: string; buyer: string | null; notes: string | null }
+export interface ProduceMove { id: string; itemId: string; itemName: string; unit: string; kind: 'PRODUCED' | 'SOLD' | 'LOST' | 'ADJUST'; quantity: number; unitPrice: number; amount: number; date: string; time: string | null; buyer: string | null; notes: string | null }
 
 export interface PortalFeeding extends FarmStockMovement {
   itemName: string; category: string; baseUnit: string; whoName: string; who: 'ALL' | 'GROUP' | 'ANIMAL';
@@ -951,7 +951,7 @@ export const clientPortalAPI = {
     const q = new URLSearchParams(Object.entries(params).filter(([, v]) => v) as [string, string][]).toString();
     return get(`/portal/me/farms/${farmId}/produce-moves${q ? `?${q}` : ''}`, { cache: false, silent: true, ...options });
   },
-  recordProduceMove: (farmId: string, data: { itemId: string; kind: string; quantity: number; unitPrice?: number; amount?: number; date?: string; buyer?: string; notes?: string }, options?: RequestOptions): Promise<ApiResponse<{ move: ProduceMove }>> =>
+  recordProduceMove: (farmId: string, data: { itemId: string; kind: string; quantity: number; unitPrice?: number; amount?: number; date?: string; time?: string; buyer?: string; notes?: string }, options?: RequestOptions): Promise<ApiResponse<{ move: ProduceMove }>> =>
     post(`/portal/me/farms/${farmId}/produce-moves`, data, { showError: true, ...options }),
   deleteProduceMove: (farmId: string, moveId: string, options?: RequestOptions): Promise<ApiResponse<{ ok: boolean }>> =>
     del(`/portal/me/farms/${farmId}/produce-moves/${moveId}`, { showError: true, ...options }),

@@ -206,6 +206,8 @@ const FeedFromStoreForm: React.FC<Props> = ({ farmId, groups, animals, isFull, a
       )}
 
       <WhenRow date={date} onDate={setDate}>
+        <label className="block mt-2"><span className="text-[11px] font-black uppercase tracking-widest cp-muted">Time (now unless you change it)</span>
+          <input type="time" value={time || (() => { const d = new Date(); return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`; })()} onChange={(e) => setTime(e.target.value)} className="cp-input w-full mt-1.5" /></label>
         <div className="mt-2 flex gap-1.5">
           {TIMES.map((t) => <Chip key={t.value} active={time === t.value} onClick={() => setTime(time === t.value ? '' : t.value)}>{t.label}</Chip>)}
         </div>
