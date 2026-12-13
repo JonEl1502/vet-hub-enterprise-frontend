@@ -1,5 +1,6 @@
 import React, { ReactNode, useEffect } from 'react';
 import { ArrowLeft } from 'lucide-react';
+import { useNoAutofill } from './useNoAutofill';
 
 /**
  * A sub-page INSIDE the portal shell.
@@ -58,6 +59,7 @@ const CpPage: React.FC<{
    */
   aside?: ReactNode;
 }> = ({ title, subtitle, onBack, children, maxWidth = '42rem', actions, section, aside }) => {
+  useNoAutofill();
   // Arriving at a page from halfway down a long list should not deposit you
   // halfway down the page. ⚠️ The shell scrolls its `<main id="cp-main-scroll">`
   // now, not the document (2026-09-28, fixed-viewport shell) — `window.scrollTo`

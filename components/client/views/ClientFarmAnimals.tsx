@@ -879,8 +879,8 @@ const ClientFarmAnimals: React.FC<Props> = ({ farmId, groups, tier, onChanged, o
   return (
     <div className="space-y-3">
       <AnimalsTopStats farmId={farmId} groups={groups} animals={animals} />
-      <div className="flex flex-wrap items-center gap-2">
-        <div className="relative w-full sm:w-auto sm:flex-1 sm:min-w-[180px]">
+      <div className="flex items-center gap-2">
+        <div className="relative flex-1 min-w-0">
           <Search size={13} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
           <input
             className="cp-input w-full !pl-8"
@@ -890,7 +890,7 @@ const ClientFarmAnimals: React.FC<Props> = ({ farmId, groups, tier, onChanged, o
           />
         </div>
         {groups.length > 0 && (
-          <select className="cp-input" value={groupFilter} onChange={(e) => setGroupFilter(e.target.value)}>
+          <select className="cp-input max-w-[120px] sm:max-w-none shrink-0" value={groupFilter} onChange={(e) => setGroupFilter(e.target.value)}>
             <option value="">All herds</option>
             {groups.map((g) => <option key={g.id} value={g.id}>{g.name}</option>)}
           </select>
@@ -899,7 +899,7 @@ const ClientFarmAnimals: React.FC<Props> = ({ farmId, groups, tier, onChanged, o
           className="shrink-0 px-3 py-2 rounded-xl border border-slate-200 dark:border-zinc-700 text-[10px] font-black uppercase tracking-widest text-slate-500"
           onClick={() => setUnitOpen(true)}
         >
-          + Unit
+          Add unit
         </button>
         <button className="cp-btn shrink-0" onClick={() => setAddOpen(true)}>
           <Plus size={14} /> Add animal

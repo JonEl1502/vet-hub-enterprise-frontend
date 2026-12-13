@@ -1,16 +1,15 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { Milk, Plus, Trash2, Pencil, Boxes } from 'lucide-react';
-import CpBand from '../CpBand';
+import { Plus, Trash2, Pencil, Boxes, ChevronDown } from 'lucide-react';
 import CpPage from '../CpPage';
 import FarmRangeBar, { rangeFor, rangeLabel, type FarmRange } from './FarmRangeBar';
 import LoadingSpinner from '../../shared/common/LoadingSpinner';
 import SearchableDropdown from '../../shared/common/SearchableDropdown';
-import { clientPortalAPI, type ProduceItem, type ProduceMove } from '../../../services/modules/clientPortal.api';
+import { clientPortalAPI, type ProduceItem, type ProduceMove, type PortalAnimalGroup } from '../../../services/modules/clientPortal.api';
 import { toast } from '../../../services';
 import { useActiveFarm, dayKey } from '../useActiveFarm';
 import { trim } from './farmStock';
-import { PRODUCE_UNITS } from './farmSpecies';
+import { PRODUCE_UNITS, speciesConfig } from './farmSpecies';
 
 const KES = (n: number) => `KES ${Math.round(n).toLocaleString()}`;
 const KIND_LABEL: Record<string, string> = { PRODUCED: 'Produced', SOLD: 'Sold', LOST: 'Lost', ADJUST: 'Stock count' };
@@ -35,6 +34,7 @@ const ClientFarmProduce: React.FC = () => {
   const [loading, setLoading] = useState(false);
   const [recording, setRecording] = useState<string | null>(null); // the kind being added
   const [editing, setEditing] = useState<ProduceItem | 'NEW' | null>(null);
+  const [openId, setOpenId] = useState<string | null>(null);
   useEffect(() => { if (sp.get('record')) { setRecording('PRODUCED'); setSp({}, { replace: true }); } }, [sp, setSp]);
 
   const load = useCallback(() => {
@@ -64,17 +64,11 @@ const ClientFarmProduce: React.FC = () => {
   }
 
   if (editing) return <ItemForm farmId={f.farmId} farmName={f.farm.name} item={editing === 'NEW' ? null : editing} onBack={() => setEditing(null)} onDone={() => { setEditing(null); load(); }} />;
-  if (recording) return <MoveForm farmId={f.farmId} farmName={f.farm.name} items={items} initialKind={recording} onBack={() => setRecording(null)} onDone={() => { setRecording(null); load(); }} onNewItem={() => { setRecording(null); setEditing('NEW'); }} />;
+  if (recording) return <MoveForm farmId={f.farmId} farmName={f.farm.name} items={items} initialKind={recording} onBack={() => setRecording(null)} onDone={() => { setRecording(null); load(); }} onNewItem={() => { setRecording(null); setEditing('NEW'); }} groups={f.groups} />;
 
   return (
     <div className="space-y-4">
-      <CpBand
-        icon={Milk}
-        title="Produce"
-        eyebrow={f.farm.name}
-        subtitle="What the farm makes, what is in stock, and what sold."
-        actions={<button type="button" onClick={() => setRecording('PRODUCED')} className="cp-btn !py-2 !px-3.5 text-[11px] inline-flex items-center gap-1.5"><Plus className="w-3.5 h-3.5" /> Add record</button>}
-      />
+      <h1 className="sr-only">Produce</h1>
       {f.farms.length > 1 && (
         <div className="flex gap-2 overflow-x-auto pb-1">
           {f.farms.map((x) => (
@@ -90,7 +84,10 @@ const ClientFarmProduce: React.FC = () => {
             <p className="text-[11px] font-black uppercase tracking-widest cp-muted flex items-center gap-1.5"><Boxes className="w-3.5 h-3.5" /> Inventory</p>
             <p className="text-xl font-black tabular-nums mt-0.5">{KES(invValue)} <span className="text-[11px] font-semibold cp-muted">at your selling prices</span></p>
           </div>
-          <button type="button" onClick={() => setEditing('NEW')} className="cp-btn !py-2 !px-3 text-[11px] shrink-0">New item</button>
+          <div className="flex items-center gap-2 shrink-0">
+            <button type="button" onClick={() => setEditing('NEW')} className="px-3 py-2 rounded-xl border text-[11px] font-black" style={{ borderColor: 'var(--cp-border)' }}>New item</button>
+            <button type="button" onClick={() => setRecording('PRODUCED')} className="cp-btn !py-2 !px-3 text-[11px] inline-flex items-center gap-1.5"><Plus className="w-3.5 h-3.5" /> Add record</button>
+          </div>
         </div>
         {items.length === 0 ? (
           <p className="text-sm cp-muted mt-3">Add what you produce (milk, eggs, maize…) and the price you sell it at. Stock on hand then shows its cash value.</p>
@@ -128,20 +125,31 @@ const ClientFarmProduce: React.FC = () => {
       ) : (
         <div className="space-y-2">
           {shown.map((m) => (
-            <div key={m.id} className="cp-card p-3.5 flex items-center gap-3">
-              <div className="min-w-0 flex-1">
-                <div className="flex items-center gap-2">
-                  <span className={`px-2 py-0.5 rounded-md text-[10px] font-black uppercase tracking-wider ${KIND_TONE[m.kind]}`}>{KIND_LABEL[m.kind]}</span>
-                  <span className="text-[11px] cp-muted">{new Date(`${m.date}T12:00:00`).toLocaleDateString(undefined, { day: 'numeric', month: 'short' })}</span>
+            <div key={m.id} className="cp-card">
+              <div className="p-3.5 flex items-center gap-3 cursor-pointer" onClick={() => setOpenId(openId === m.id ? null : m.id)}>
+                <div className="min-w-0 flex-1">
+                  <div className="flex items-center gap-2">
+                    <span className={`px-2 py-0.5 rounded-md text-[10px] font-black uppercase tracking-wider ${KIND_TONE[m.kind]}`}>{KIND_LABEL[m.kind]}</span>
+                    <span className="text-[11px] cp-muted">{new Date(`${m.date}T12:00:00`).toLocaleDateString(undefined, { day: 'numeric', month: 'short' })}</span>
+                  </div>
+                  <p className="text-[13px] font-black truncate mt-1">{m.itemName}{m.buyer ? ` · ${m.buyer}` : ''}</p>
                 </div>
-                <p className="text-[13px] font-black truncate mt-1">{m.itemName}{m.buyer ? ` · ${m.buyer}` : ''}</p>
+                <div className="text-right shrink-0">
+                  <p className="text-[13px] font-black tabular-nums">{m.kind === 'PRODUCED' ? '+' : m.kind === 'ADJUST' ? '' : '−'}{trim(m.quantity)} {m.unit}</p>
+                  {m.amount > 0 && <p className="text-[11px] cp-muted tabular-nums">{KES(m.amount)}</p>}
+                </div>
+                <ChevronDown className={`w-4 h-4 text-slate-400 shrink-0 transition-transform ${openId === m.id ? 'rotate-180' : ''}`} />
               </div>
-              <div className="text-right shrink-0">
-                <p className="text-[13px] font-black tabular-nums">{m.kind === 'PRODUCED' ? '+' : m.kind === 'ADJUST' ? '' : '−'}{trim(m.quantity)} {m.unit}</p>
-                {m.amount > 0 && <p className="text-[11px] cp-muted tabular-nums">{KES(m.amount)}</p>}
-              </div>
-              {m.kind !== 'ADJUST' && (
-                <button type="button" aria-label="Delete record" onClick={async () => { if (!window.confirm('Delete this record? Stock goes back as it was.')) return; const r = await clientPortalAPI.deleteProduceMove(f.farmId, m.id); if (r.success) { toast.success('Deleted'); load(); } }} className="p-1.5 text-slate-300"><Trash2 className="w-3.5 h-3.5" /></button>
+              {openId === m.id && (
+                <div className="px-3.5 pb-3.5 pt-0 text-[12px] space-y-1 border-t" style={{ borderColor: 'var(--cp-border)' }}>
+                  <p className="pt-2.5"><span className="cp-muted">Date</span> · {new Date(`${m.date}T12:00:00`).toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}</p>
+                  {m.unitPrice > 0 && <p><span className="cp-muted">Price</span> · {KES(m.unitPrice)} per {m.unit}</p>}
+                  {m.buyer && <p><span className="cp-muted">Sold to</span> · {m.buyer}</p>}
+                  {m.notes && <p><span className="cp-muted">Notes</span> · {m.notes}</p>}
+                  {m.kind !== 'ADJUST' && (
+                    <button type="button" onClick={async () => { if (!window.confirm('Delete this record? Stock goes back as it was.')) return; const r = await clientPortalAPI.deleteProduceMove(f.farmId, m.id); if (r.success) { toast.success('Deleted'); load(); } }} className="mt-1 inline-flex items-center gap-1 text-[11px] font-bold text-rose-500"><Trash2 className="w-3.5 h-3.5" /> Delete record</button>
+                  )}
+                </div>
               )}
             </div>
           ))}
@@ -179,17 +187,30 @@ const ItemForm: React.FC<{ farmId: string; farmName: string; item: ProduceItem |
   );
 };
 
-const MoveForm: React.FC<{ farmId: string; farmName: string; items: ProduceItem[]; initialKind: string; onBack: () => void; onDone: () => void; onNewItem: () => void }> = ({ farmId, farmName, items, initialKind, onBack, onDone, onNewItem }) => {
-  const [kind, setKind] = useState(initialKind);
+/**
+ * ONE record holds what was produced, what was sold and what was lost (user,
+ * 2026-12-13). Each non-zero amount is saved as its own movement so stock and
+ * the farm's money-in keep working off the same ledger; the statistics are read
+ * from those. The animal group + what it is kept for (dairy / beef / eggs / meat)
+ * is noted on every one of them.
+ */
+const MoveForm: React.FC<{ farmId: string; farmName: string; items: ProduceItem[]; groups: PortalAnimalGroup[]; initialKind: string; onBack: () => void; onDone: () => void; onNewItem: () => void }> = ({ farmId, farmName, items, groups, onBack, onDone, onNewItem }) => {
   const [itemId, setItemId] = useState(items[0]?.id ?? '');
-  const [qty, setQty] = useState('');
+  const [produced, setProduced] = useState('');
+  const [sold, setSold] = useState('');
+  const [lost, setLost] = useState('');
   const [price, setPrice] = useState('');
   const [buyer, setBuyer] = useState('');
+  const [note, setNote] = useState('');
+  const [groupId, setGroupId] = useState('');
+  const [purpose, setPurpose] = useState('');
   const [date, setDate] = useState(dayKey(new Date()));
   const [saving, setSaving] = useState(false);
   const item = items.find((i) => i.id === itemId);
+  const group = groups.find((g) => g.id === groupId);
+  const purposes = group ? speciesConfig(group.species).purposes : [];
   const unitPrice = price !== '' ? Number(price) : item?.unitPrice ?? 0;
-  const total = Number(qty || 0) * unitPrice;
+  const total = Number(sold || 0) * unitPrice;
   if (items.length === 0) {
     return (
       <CpPage title="Add record" subtitle={farmName} onBack={onBack}>
@@ -201,46 +222,73 @@ const MoveForm: React.FC<{ farmId: string; farmName: string; items: ProduceItem[
       </CpPage>
     );
   }
+  const num = (v: string) => (Number(v) > 0 ? Number(v) : 0);
   const save = async () => {
-    if (!item || !(Number(qty) > 0)) return toast.error('How much was it?');
+    if (!item || !(num(produced) || num(sold) || num(lost))) return toast.error('Enter what was produced, sold or lost');
     setSaving(true);
     try {
-      const r = await clientPortalAPI.recordProduceMove(farmId, { itemId, kind, quantity: Number(qty), date, ...(kind === 'SOLD' ? { unitPrice, buyer: buyer || undefined } : {}) });
-      if (r.success) { toast.success('Recorded'); onDone(); }
+      const tag = [group?.name, purposes.find((p) => p.key === purpose)?.label, note.trim()].filter(Boolean).join(' · ') || undefined;
+      const calls: [string, number, object][] = [['PRODUCED', num(produced), {}], ['SOLD', num(sold), { unitPrice, buyer: buyer || undefined }], ['LOST', num(lost), {}]];
+      for (const [kind, qty, extra] of calls) {
+        if (!qty) continue;
+        const r = await clientPortalAPI.recordProduceMove(farmId, { itemId, kind, quantity: qty, date, notes: tag, ...extra });
+        if (!r.success) return;
+      }
+      toast.success('Recorded');
+      onDone();
     } finally { setSaving(false); }
   };
+  const label = 'text-[11px] font-black uppercase tracking-widest cp-muted';
   return (
     <CpPage title="Add record" subtitle={farmName} onBack={onBack}>
       <div className="cp-card p-4 sm:p-5 space-y-4">
-        <div className="grid grid-cols-3 gap-2">
-          {(['PRODUCED', 'SOLD', 'LOST'] as const).map((k) => (
-            <button key={k} type="button" onClick={() => setKind(k)} className={`py-2.5 rounded-xl text-[12px] font-bold border ${kind === k ? 'bg-pine text-white border-pine' : 'bg-white text-slate-600 border-slate-200'}`}>{KIND_LABEL[k]}</button>
-          ))}
-        </div>
         <div>
-          <p className="text-[11px] font-black uppercase tracking-widest cp-muted mb-1.5">What</p>
+          <p className={`${label} mb-1.5`}>What</p>
           <select value={itemId} onChange={(e) => setItemId(e.target.value)} className="cp-input w-full">
             {items.map((i) => <option key={i.id} value={i.id}>{i.name} ({trim(i.quantity)} {i.unit} in stock)</option>)}
           </select>
           <button type="button" onClick={onNewItem} className="text-[11px] font-bold cp-accent-text mt-1.5">+ New produce item</button>
         </div>
-        <div className="grid grid-cols-2 gap-3">
-          <label className="block"><span className="text-[11px] font-black uppercase tracking-widest cp-muted">How much ({item?.unit})</span>
-            <input value={qty} onChange={(e) => setQty(e.target.value)} inputMode="decimal" className="cp-input w-full mt-1.5" placeholder="0" /></label>
-          <label className="block"><span className="text-[11px] font-black uppercase tracking-widest cp-muted">Date</span>
-            <input type="date" value={date} max={dayKey(new Date())} onChange={(e) => setDate(e.target.value)} className="cp-input w-full mt-1.5" /></label>
+        {groups.length > 0 && (
+          <div className="grid grid-cols-2 gap-3">
+            <label className="block"><span className={label}>From which group</span>
+              <select value={groupId} onChange={(e) => { setGroupId(e.target.value); setPurpose(''); }} className="cp-input w-full mt-1.5">
+                <option value="">Whole farm</option>
+                {groups.map((g) => <option key={g.id} value={g.id}>{g.name}</option>)}
+              </select></label>
+            <label className="block"><span className={label}>Kept for</span>
+              <select value={purpose} onChange={(e) => setPurpose(e.target.value)} disabled={!purposes.length} className="cp-input w-full mt-1.5">
+                <option value="">{purposes.length ? 'Any' : '—'}</option>
+                {purposes.map((p) => <option key={p.key} value={p.key}>{p.label}</option>)}
+              </select></label>
+          </div>
+        )}
+        <div className="grid grid-cols-3 gap-3">
+          <label className="block"><span className={label}>Produced</span>
+            <input value={produced} onChange={(e) => setProduced(e.target.value)} inputMode="decimal" className="cp-input w-full mt-1.5" placeholder="0" /></label>
+          <label className="block"><span className={label}>Sold</span>
+            <input value={sold} onChange={(e) => setSold(e.target.value)} inputMode="decimal" className="cp-input w-full mt-1.5" placeholder="0" /></label>
+          <label className="block"><span className={label}>Lost</span>
+            <input value={lost} onChange={(e) => setLost(e.target.value)} inputMode="decimal" className="cp-input w-full mt-1.5" placeholder="0" /></label>
         </div>
-        {kind === 'SOLD' && (
+        <p className="text-[11px] cp-muted -mt-2">In {item?.unit}. Leave blank what did not happen.</p>
+        {num(sold) > 0 && (
           <>
             <div className="grid grid-cols-2 gap-3">
-              <label className="block"><span className="text-[11px] font-black uppercase tracking-widest cp-muted">Price per {item?.unit}</span>
+              <label className="block"><span className={label}>Price per {item?.unit}</span>
                 <input value={price} onChange={(e) => setPrice(e.target.value)} inputMode="decimal" className="cp-input w-full mt-1.5" placeholder={String(item?.unitPrice ?? 0)} /></label>
-              <label className="block"><span className="text-[11px] font-black uppercase tracking-widest cp-muted">Sold to</span>
+              <label className="block"><span className={label}>Sold to</span>
                 <input value={buyer} onChange={(e) => setBuyer(e.target.value)} className="cp-input w-full mt-1.5" placeholder="Optional" /></label>
             </div>
-            <div className="rounded-xl bg-amber-50 text-amber-900 px-3.5 py-2.5 text-[13px] font-black tabular-nums">Total {KES(total)}</div>
+            <div className="rounded-xl bg-amber-50 text-amber-900 px-3.5 py-2.5 text-[13px] font-black tabular-nums">Sold total {KES(total)}</div>
           </>
         )}
+        <div className="grid grid-cols-2 gap-3">
+          <label className="block"><span className={label}>Date</span>
+            <input type="date" value={date} max={dayKey(new Date())} onChange={(e) => setDate(e.target.value)} className="cp-input w-full mt-1.5" /></label>
+          <label className="block"><span className={label}>Note</span>
+            <input value={note} onChange={(e) => setNote(e.target.value)} className="cp-input w-full mt-1.5" placeholder="Optional" /></label>
+        </div>
         <button onClick={save} disabled={saving} className="cp-btn w-full">{saving ? 'Saving…' : 'Save record'}</button>
       </div>
     </CpPage>

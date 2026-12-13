@@ -1,7 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { Wheat, Plus } from 'lucide-react';
-import CpBand from '../CpBand';
+import { Plus, ChevronDown } from 'lucide-react';
 import CpPage from '../CpPage';
 import FarmRangeBar, { rangeFor, rangeLabel, type FarmRange } from './FarmRangeBar';
 import FeedFromStoreForm from './FeedFromStoreForm';
@@ -27,6 +26,7 @@ const ClientFarmFeeding: React.FC = () => {
   const [rows, setRows] = useState<PortalFeeding[]>([]);
   const [loading, setLoading] = useState(false);
   const [recording, setRecording] = useState(false);
+  const [openId, setOpenId] = useState<string | null>(null);
   // The Record buttons elsewhere land here with ?record=1: open the form straight away.
   useEffect(() => { if (sp.get('record')) { setRecording(true); setSp({}, { replace: true }); } }, [sp, setSp]);
   const load = useCallback(() => {
@@ -71,13 +71,7 @@ const ClientFarmFeeding: React.FC = () => {
 
   return (
     <div className="space-y-4">
-      <CpBand
-        icon={Wheat}
-        title="Feeding"
-        eyebrow={f.farm.name}
-        subtitle="What was fed, and what it cost."
-        actions={<button type="button" onClick={() => setRecording(true)} className="cp-btn !py-2 !px-3.5 text-[11px] inline-flex items-center gap-1.5"><Plus className="w-3.5 h-3.5" /> Add record</button>}
-      />
+      <h1 className="sr-only">Feeding</h1>
       {f.farms.length > 1 && (
         <div className="flex gap-2 overflow-x-auto pb-1">
           {f.farms.map((x) => (
@@ -95,7 +89,10 @@ const ClientFarmFeeding: React.FC = () => {
           <p className="text-[11px] font-black uppercase tracking-widest cp-muted">Spent on feed · {rangeLabel(range)}</p>
           <p className="text-xl font-black tabular-nums mt-0.5">KES {Math.round(spent).toLocaleString()}</p>
         </div>
-        <p className="text-[11px] cp-muted text-right">{shown.length} feeding{shown.length === 1 ? '' : 's'}</p>
+        <div className="flex items-center gap-3 shrink-0">
+          <p className="text-[11px] cp-muted text-right">{shown.length} feeding{shown.length === 1 ? '' : 's'}</p>
+          <button type="button" onClick={() => setRecording(true)} className="cp-btn !py-2 !px-3.5 text-[11px] inline-flex items-center gap-1.5"><Plus className="w-3.5 h-3.5" /> Add record</button>
+        </div>
       </div>
       {loading && shown.length === 0 ? <div className="py-8 text-center"><LoadingSpinner size="sm" /></div> : shown.length === 0 ? (
         <div className="cp-card py-8 text-center">
@@ -105,16 +102,29 @@ const ClientFarmFeeding: React.FC = () => {
       ) : (
         <div className="space-y-2">
           {shown.map((r) => (
-            <div key={r.id} className="cp-card p-3.5 flex items-center gap-3">
-              <div className="min-w-0 flex-1">
-                <p className="text-[11px] cp-muted">{new Date(r.occurredAt).toLocaleDateString(undefined, { day: 'numeric', month: 'short' })} · {hhmm(r.occurredAt)}</p>
-                <p className="text-[13px] font-black truncate mt-0.5">{r.itemName}</p>
-                <p className="text-[11px] cp-muted truncate">{r.whoName}{r.note ? ` · ${r.note}` : ''}</p>
+            <div key={r.id} className="cp-card">
+              <div className="p-3.5 flex items-center gap-3 cursor-pointer" onClick={() => setOpenId(openId === r.id ? null : r.id)}>
+                <div className="min-w-0 flex-1">
+                  <p className="text-[11px] cp-muted">{new Date(r.occurredAt).toLocaleDateString(undefined, { day: 'numeric', month: 'short' })} · {hhmm(r.occurredAt)}</p>
+                  <p className="text-[13px] font-black truncate mt-0.5">{r.itemName}</p>
+                  <p className="text-[11px] cp-muted truncate">{r.whoName}{r.note ? ` · ${r.note}` : ''}</p>
+                </div>
+                <div className="text-right shrink-0">
+                  <p className="text-[13px] font-black tabular-nums">{trim(r.enteredQty ?? r.quantity)} {(r.enteredUnit || r.baseUnit || '').toLowerCase().replace('_', ' ')}</p>
+                  {r.cost != null && <p className="text-[11px] cp-muted tabular-nums">KES {Math.round(r.cost).toLocaleString()}</p>}
+                </div>
+                <ChevronDown className={`w-4 h-4 text-slate-400 shrink-0 transition-transform ${openId === r.id ? 'rotate-180' : ''}`} />
               </div>
-              <div className="text-right shrink-0">
-                <p className="text-[13px] font-black tabular-nums">{trim(r.enteredQty ?? r.quantity)} {(r.enteredUnit || r.baseUnit || '').toLowerCase().replace('_', ' ')}</p>
-                {r.cost != null && <p className="text-[11px] cp-muted tabular-nums">KES {Math.round(r.cost).toLocaleString()}</p>}
-              </div>
+              {openId === r.id && (
+                <div className="px-3.5 pb-3.5 text-[12px] space-y-1 border-t" style={{ borderColor: 'var(--cp-border)' }}>
+                  <p className="pt-2.5"><span className="cp-muted">Fed</span> · {new Date(r.occurredAt).toLocaleString(undefined, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit' })}</p>
+                  <p><span className="cp-muted">To</span> · {r.whoName}</p>
+                  <p><span className="cp-muted">Amount</span> · {trim(r.enteredQty ?? r.quantity)} {(r.enteredUnit || r.baseUnit || '').toLowerCase().replace('_', ' ')}{r.enteredQty != null && r.quantity !== r.enteredQty ? ` (${trim(r.quantity)} ${(r.baseUnit || '').toLowerCase()})` : ''}</p>
+                  {r.cost != null && <p><span className="cp-muted">Cost</span> · KES {Math.round(r.cost).toLocaleString()}</p>}
+                  {r.note && <p><span className="cp-muted">Note</span> · {r.note}</p>}
+                  {(r as any).updatedAt && new Date((r as any).updatedAt).getTime() - new Date(r.occurredAt).getTime() > 60000 && <p><span className="cp-muted">Updated</span> · {new Date((r as any).updatedAt).toLocaleString()}</p>}
+                </div>
+              )}
             </div>
           ))}
         </div>

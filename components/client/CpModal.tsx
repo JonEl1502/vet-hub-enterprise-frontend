@@ -1,5 +1,6 @@
 import React, { ReactNode, useEffect, useState } from 'react';
 import { X } from 'lucide-react';
+import { useNoAutofill } from './useNoAutofill';
 
 /**
  * Portal-styled modal — a bottom SHEET on mobile, a centred dialog from `sm`.
@@ -38,6 +39,7 @@ const CpModal: React.FC<{
   children: ReactNode;
   maxWidth?: string;
 }> = ({ title, onClose, children, maxWidth = '32rem' }) => {
+  useNoAutofill();
   // A sheet over a scrollable page: without this the page behind scrolls under
   // the finger as soon as the sheet's own scroll hits its end.
   useEffect(() => {

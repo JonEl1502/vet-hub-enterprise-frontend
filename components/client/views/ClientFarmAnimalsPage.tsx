@@ -6,11 +6,8 @@
  * the farm nav was the point (user, 2026-08-29: the farm menu should carry farm
  * things only).
  */
-import QuickRecordButtons from '../QuickRecordButtons';
 import React, { useCallback, useEffect, useState } from 'react';
-import CpBand from '../CpBand';
 import { useNavigate } from 'react-router-dom';
-import { MapPin, Beef } from 'lucide-react';
 import {
   clientPortalAPI,
   type PortalFarm, type PortalAnimalGroup, type PortalHoldings,
@@ -65,14 +62,7 @@ const ClientFarmAnimalsPage: React.FC = () => {
 
   return (
     <div className="space-y-4">
-      <CpBand
-        icon={Beef}
-        eyebrow={active ? <span className="inline-flex items-center gap-1"><MapPin size={11} /> {active.name}{active.county ? ` · ${active.county}` : ''}</span> : undefined}
-        title="Animals"
-        subtitle="Your herds and flocks, and each animal in them."
-        actions={<QuickRecordButtons />}
-      />
-
+      <h1 className="sr-only">Animals</h1>
       {farms.length > 1 && (
         <div className="flex gap-2 overflow-x-auto pb-1">
           {farms.map((f) => (
