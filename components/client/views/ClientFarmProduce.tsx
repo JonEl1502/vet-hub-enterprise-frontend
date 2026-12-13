@@ -193,6 +193,7 @@ const MoveForm: React.FC<{ farmId: string; farmName: string; items: ProduceItem[
   const [groupId, setGroupId] = useState('');
   const [purpose, setPurpose] = useState('');
   const [date, setDate] = useState(dayKey(new Date()));
+  const [time, setTime] = useState('');
   const [saving, setSaving] = useState(false);
   const item = items.find((i) => i.id === itemId);
   const group = groups.find((g) => g.id === groupId);
@@ -211,6 +212,7 @@ const MoveForm: React.FC<{ farmId: string; farmName: string; items: ProduceItem[
     );
   }
   const num = (v: string) => (Number(v) > 0 ? Number(v) : 0);
+  const nowHHMM = () => { const d = new Date(); return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`; };
   const save = async () => {
     if (!item || !(num(produced) || num(sold) || num(lost))) return toast.error('Enter what was produced, sold or lost');
     setSaving(true);
@@ -219,7 +221,7 @@ const MoveForm: React.FC<{ farmId: string; farmName: string; items: ProduceItem[
       const calls: [string, number, object][] = [['PRODUCED', num(produced), {}], ['SOLD', num(sold), { unitPrice, buyer: buyer || undefined }], ['LOST', num(lost), {}]];
       for (const [kind, qty, extra] of calls) {
         if (!qty) continue;
-        const r = await clientPortalAPI.recordProduceMove(farmId, { itemId, kind, quantity: qty, date, notes: tag, ...extra });
+        const r = await clientPortalAPI.recordProduceMove(farmId, { itemId, kind, quantity: qty, date, time: time || nowHHMM(), notes: tag, ...extra });
         if (!r.success) return;
       }
       toast.success('Recorded');
@@ -274,6 +276,8 @@ const MoveForm: React.FC<{ farmId: string; farmName: string; items: ProduceItem[
         <div className="grid grid-cols-2 gap-3">
           <label className="block"><span className={label}>Date</span>
             <input type="date" value={date} max={dayKey(new Date())} onChange={(e) => setDate(e.target.value)} className="cp-input w-full mt-1.5" /></label>
+          <label className="block"><span className={label}>Time (now unless you change it)</span>
+            <input type="time" value={time || nowHHMM()} onChange={(e) => setTime(e.target.value)} className="cp-input w-full mt-1.5" /></label>
           <label className="block"><span className={label}>Note</span>
             <input value={note} onChange={(e) => setNote(e.target.value)} className="cp-input w-full mt-1.5" placeholder="Optional" /></label>
         </div>
