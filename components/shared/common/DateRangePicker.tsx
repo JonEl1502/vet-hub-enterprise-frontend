@@ -88,7 +88,9 @@ export const DateRangePicker = ({ value, onChange, className = '', buttonClassNa
     setViewMonth(startOfMonth(value?.start ?? new Date()));
     setMode('days');
     setYearCursor((value?.start ?? new Date()).getFullYear());
-  }, [isOpen, value]);
+  // Keyed on the dates, not the object: callers often build `value` inline, and a new object every render re-ran this and reset the popover forever.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isOpen, value?.start?.getTime(), value?.end?.getTime()]);
 
   // Place the popover: below the trigger, clamped inside the viewport, flipped
   // above when it would run off the bottom.
@@ -101,7 +103,8 @@ export const DateRangePicker = ({ value, onChange, className = '', buttonClassNa
     const left = Math.max(8, Math.min(t.left, vw - width - 8));
     let top = t.bottom + 6;
     if (top + h > vh - 8) top = t.top - h - 6 >= 8 ? t.top - h - 6 : Math.max(8, vh - h - 8);
-    setPos({ top, left, width });
+    // Only when it moved: `place` runs after every render, and a fresh object each time is an endless render loop (white screen).
+    setPos((p) => (p && p.top === top && p.left === left && p.width === width ? p : { top, left, width }));
   };
   useLayoutEffect(() => { if (isOpen) place(); });
   useEffect(() => {

@@ -236,9 +236,12 @@ interface Props {
   tier: 'NONE' | 'BASIC' | 'FULL';
   /** Herds this plan covers. 0 = unlimited. */
   groupLimit: number;
+  /** Render ONLY this record form (no home content behind it): used by the record pages. */
+  sheetOnly?: string;
+  onSheetClose?: () => void;
 }
 
-const ClientFarmRecords: React.FC<Props> = ({ farmId, groups, onGroupsChanged, tier, groupLimit }) => {
+const ClientFarmRecords: React.FC<Props> = ({ farmId, groups, onGroupsChanged, tier, groupLimit, sheetOnly, onSheetClose }) => {
   /**
    * The herd the farmer tapped. A card that shows six numbers and cannot be
    * opened is a dead end — and the numbers on it are the interesting part.
@@ -287,6 +290,8 @@ const ClientFarmRecords: React.FC<Props> = ({ farmId, groups, onGroupsChanged, t
    */
   const [showAll, setShowAll] = useState(false);
   const navigate = useNavigate();
+  /** Each record opens on its own page between the top and bottom bars, never inside the farm home. */
+  const recordRoute = (key: string) => (key === 'FEED' ? '/client/farm/feeding?record=1' : key === 'MILK_SALE' ? '/client/farm/produce?record=1' : `/client/farm/add/${key}`);
 
   const load = useCallback(() => {
     setLoading(true);
@@ -312,7 +317,8 @@ const ClientFarmRecords: React.FC<Props> = ({ farmId, groups, onGroupsChanged, t
   const wantedRecord = searchParams.get('record');
   useEffect(() => {
     if (!wantedRecord) return;
-    if ([...SHEETS, ...EXTRA_SHEETS].some((x) => x.key === wantedRecord)) openSheet(wantedRecord);
+    if (sheetOnly) return;
+    if ([...SHEETS, ...EXTRA_SHEETS].some((x) => x.key === wantedRecord)) { navigate(recordRoute(wantedRecord), { replace: true }); return; }
     setSearchParams((prev) => { const n = new URLSearchParams(prev); n.delete('record'); return n; }, { replace: true });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [wantedRecord]);
@@ -330,6 +336,10 @@ const ClientFarmRecords: React.FC<Props> = ({ farmId, groups, onGroupsChanged, t
     // last week — must not be forced to invent a clock time it does not know.
     setEntryTime(hhmm(new Date()));
   };
+
+  const closeSheet = () => { setSheet(null); onSheetClose?.(); };
+  // The record pages open their one form straight away.
+  useEffect(() => { if (sheetOnly) openSheet(sheetOnly); }, [sheetOnly]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const pickCategory = (key: string) => {
     setCategory(key);
@@ -357,7 +367,7 @@ const ClientFarmRecords: React.FC<Props> = ({ farmId, groups, onGroupsChanged, t
       });
       if (r.success) {
         toast.success('Recorded');
-        setSheet(null);
+        closeSheet();
         load();
       }
     } finally { setSaving(false); }
@@ -458,6 +468,8 @@ const ClientFarmRecords: React.FC<Props> = ({ farmId, groups, onGroupsChanged, t
     ? (isIncome(sheet) ? LEDGER_CATEGORIES.INCOME : LEDGER_CATEGORIES.EXPENSE)
     : [];
 
+  if (sheetOnly && !sheet) return null;
+
   /* Composition is a dozen number fields — a page, not a sheet. */
   if (editHerd) {
     return (
@@ -516,16 +528,16 @@ const ClientFarmRecords: React.FC<Props> = ({ farmId, groups, onGroupsChanged, t
      the rail and a lit tab, like every other page. */
   if (sheet === 'FEED' && sheetDef) {
     return (
-      <CpPage title="Fed them" onBack={() => setSheet(null)}>
+      <CpPage title="Fed them" onBack={closeSheet}>
         <FeedFromStoreForm farmId={farmId} groups={groups} animals={feedAnimals} isFull={tier === 'FULL'}
-          onDone={() => { setSheet(null); load(); }} />
+          onDone={() => { closeSheet(); load(); }} />
       </CpPage>
     );
   }
 
   if (sheet && sheetDef) {
     return (
-      <CpPage title={sheetDef.label} onBack={() => setSheet(null)}>
+      <CpPage title={sheetDef.label} onBack={closeSheet}>
         <div className="space-y-3">
           {/* The kind, as chips. A dropdown here reads as paperwork. */}
           <div className="flex flex-wrap gap-1.5">
@@ -861,7 +873,7 @@ const ClientFarmRecords: React.FC<Props> = ({ farmId, groups, onGroupsChanged, t
             return (
               <button
                 key={key}
-                onClick={() => openSheet(key)}
+                onClick={() => navigate(recordRoute(key))}
                 className={`rounded-2xl border p-3.5 text-left transition-transform active:scale-[0.98] flex flex-col gap-1.5 h-full ${TILE_WASH[tone]}`}
               >
                 <div className="flex items-start justify-between gap-2">

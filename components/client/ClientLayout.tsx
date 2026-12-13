@@ -34,6 +34,9 @@ import { FarmMoreSheet, FarmRecordSheet, type SheetTile } from './FarmSheets';
  */
 interface NavTab { to: string; label: string; icon: LucideIcon; end?: boolean }
 
+/** The plan as one word, whatever the product is called ("Farmer Plus" → plus). */
+const planTag = (n?: string | null) => { const m = (n ?? '').toLowerCase().match(/\b(free|plus|pro)\b/); return m ? m[1] : (n ?? '').split(' ').pop()?.toLowerCase() ?? ''; };
+
 const COMMUNITY_TAB: NavTab = { to: '/client/community', label: 'Community', icon: Users };
 
 // Nav follows the portal MODE, not the account type — one login covers pets
@@ -219,9 +222,9 @@ const ClientLayout: React.FC = () => {
   const recordTiles: SheetTile[] = [
     { key: 'FEED', label: 'Fed them', hint: 'Feed from your store', icon: Wheat, tone: ['#fdf1d6', '#a86a12'], onSelect: () => navigate('/client/farm/feeding?record=1') },
     { key: 'MILK_SALE', label: 'Milk & produce', hint: 'What came off the farm', icon: Milk, tone: ['#e0f0fb', '#1f6fa3'], onSelect: () => navigate('/client/farm/produce?record=1') },
-    { key: 'LIVESTOCK_SALE', label: 'Sold', hint: 'An animal or anything else', icon: Coins, tone: ['#e3f3d8', '#3c7d22'], onSelect: () => navigate('/client/farm?record=LIVESTOCK_SALE') },
-    { key: 'MEDICATION', label: 'Treatment', hint: 'Medicine, dewormer, spray', icon: Stethoscope, tone: ['#fde4e4', '#b23a3a'], onSelect: () => navigate('/client/farm?record=MEDICATION') },
-    { key: 'EXPENSE', label: 'Expense', hint: 'Anything you paid for', icon: Receipt, tone: ['#efe6fb', '#6b3fb0'], onSelect: () => navigate('/client/farm?record=EXPENSE') },
+    { key: 'LIVESTOCK_SALE', label: 'Sold', hint: 'An animal or anything else', icon: Coins, tone: ['#e3f3d8', '#3c7d22'], onSelect: () => navigate('/client/farm/add/LIVESTOCK_SALE') },
+    { key: 'MEDICATION', label: 'Treatment', hint: 'Medicine, dewormer, spray', icon: Stethoscope, tone: ['#fde4e4', '#b23a3a'], onSelect: () => navigate('/client/farm/add/MEDICATION') },
+    { key: 'EXPENSE', label: 'Expense', hint: 'Anything you paid for', icon: Receipt, tone: ['#efe6fb', '#6b3fb0'], onSelect: () => navigate('/client/farm/add/EXPENSE') },
   ];
   const MORE_TONES: [string, string][] = [['#e3f3d8', '#3c7d22'], ['#fdf1d6', '#a86a12'], ['#e0f0fb', '#1f6fa3'], ['#efe6fb', '#6b3fb0'], ['#fde4e4', '#b23a3a'], ['#e1f4ef', '#1f7a62']];
   const barLeft = FARM_NAV.filter((t) => FARM_BAR_LEFT.includes(t.to));
@@ -316,7 +319,7 @@ const ClientLayout: React.FC = () => {
             <BrandMark variant="v2" title="VetHubCore" />
           </span>
           <span className="min-w-0 leading-none">
-            <span className="block text-[15px] font-black truncate">VetHubCore{holdings?.planName && <sup className="ml-1 align-super text-[8px] font-black uppercase tracking-wider text-[#f2d58a]">{holdings.planName}</sup>}</span>
+            <span className="block text-[15px] font-black truncate">VetHubCore{holdings?.planName && <sup className="ml-1 align-super text-[8px] font-black uppercase tracking-wider text-[#f2d58a]">{planTag(holdings.planName)}</sup>}</span>
             <span className="mt-1 flex items-center gap-1 text-[11px] font-semibold text-[#f2d58a] truncate" aria-label="You are here">
               {crumbs.map((c, i) => (
                 <React.Fragment key={c}>

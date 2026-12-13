@@ -53,7 +53,7 @@ const ClientFarmExpenses: React.FC = () => {
         </div>
         <div className="flex items-center gap-3 shrink-0">
           <p className="text-[11px] cp-muted">{shown.length} expense{shown.length === 1 ? '' : 's'}</p>
-          <button type="button" onClick={() => navigate('/client/farm?record=EXPENSE')} className="cp-btn !py-2 !px-3.5 text-[11px] inline-flex items-center gap-1.5"><Plus className="w-3.5 h-3.5" /> Add expense</button>
+          <button type="button" onClick={() => navigate('/client/farm/add/EXPENSE')} className="cp-btn !py-2 !px-3.5 text-[11px] inline-flex items-center gap-1.5"><Plus className="w-3.5 h-3.5" /> Add expense</button>
         </div>
       </div>
       {loading && shown.length === 0 ? <div className="py-8 text-center"><LoadingSpinner size="sm" /></div> : shown.length === 0 ? (
