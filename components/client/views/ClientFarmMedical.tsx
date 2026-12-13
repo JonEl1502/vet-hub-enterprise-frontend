@@ -530,7 +530,7 @@ const ClientFarmMedical: React.FC = () => {
             {/* Phones and small screens: cards */}
             <div className="space-y-2 md:hidden">
               {shownRows.map((r) => (
-                <div key={r.key} className="cp-card p-3.5">
+                <div key={r.key} className="cp-card p-3.5 cursor-pointer" onClick={() => navigate(`/client/farm/record/treatment/${r.key}`)}>
                   <div className="flex items-start justify-between gap-3">
                     <div className="min-w-0">
                       <p className="text-[11px] cp-muted">{day(r.date)}{r.kind ? ` · ${r.kind}` : ''}</p>
@@ -540,7 +540,7 @@ const ClientFarmMedical: React.FC = () => {
                   </div>
                   <p className="text-[12px] mt-1.5 font-semibold">{r.who}{r.count ? ` · ${r.count} ${r.count === 1 ? 'head' : 'head'}` : ''}</p>
                   <p className="text-[11px] cp-muted truncate">{[r.dose, r.vendor, r.batch ? `batch ${r.batch}` : null].filter(Boolean).join(' · ') || ' '}</p>
-                  {r.clinicalId && <button className="mt-1 text-[10px] font-black uppercase tracking-widest text-slate-400" onClick={() => removeTreatment(r.clinicalId!)}>Remove</button>}
+                  {r.clinicalId && <button className="mt-1 text-[10px] font-black uppercase tracking-widest text-slate-400" onClick={(e) => { e.stopPropagation(); removeTreatment(r.clinicalId!); }}>Remove</button>}
                 </div>
               ))}
             </div>
@@ -552,7 +552,7 @@ const ClientFarmMedical: React.FC = () => {
                 </thead>
                 <tbody className="divide-y" style={{ borderColor: 'var(--cp-border)' }}>
                   {shownRows.map((r) => (
-                    <tr key={r.key}>
+                    <tr key={r.key} className="cursor-pointer hover:bg-slate-50 dark:hover:bg-zinc-800/40" onClick={() => navigate(`/client/farm/record/treatment/${r.key}`)}>
                       <td className="px-4 py-2.5 whitespace-nowrap cp-muted">{day(r.date)}</td>
                       <td className="font-bold">{r.product}{r.holding && <span className="ml-1.5 px-1.5 py-0.5 rounded-md bg-amber-100 text-amber-700 text-[9px] font-black uppercase">holding</span>}<span className="block text-[10px] font-medium cp-muted">{r.kind}</span></td>
                       <td>{r.who}</td>
@@ -560,7 +560,7 @@ const ClientFarmMedical: React.FC = () => {
                       <td className="cp-muted">{r.dose ?? '—'}</td>
                       <td className="cp-muted">{r.vendor ?? '—'}</td>
                       <td className="text-right font-black tabular-nums">{r.cost ? KES(r.cost) : '—'}</td>
-                      <td className="pr-3 text-right">{r.clinicalId && <button className="p-1 text-slate-300 hover:text-rose-500" onClick={() => removeTreatment(r.clinicalId!)} title="Remove this record"><Trash2 size={13} /></button>}</td>
+                      <td className="pr-3 text-right">{r.clinicalId && <button className="p-1 text-slate-300 hover:text-rose-500" onClick={(e) => { e.stopPropagation(); removeTreatment(r.clinicalId!); }} title="Remove this record"><Trash2 size={13} /></button>}</td>
                     </tr>
                   ))}
                 </tbody>

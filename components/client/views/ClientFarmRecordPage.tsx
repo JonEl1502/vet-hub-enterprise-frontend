@@ -3,7 +3,7 @@ import { useNavigate, useParams } from 'react-router-dom';
 import { Trash2 } from 'lucide-react';
 import CpPage from '../CpPage';
 import LoadingSpinner from '../../shared/common/LoadingSpinner';
-import { clientPortalAPI, LEDGER_CATEGORIES } from '../../../services/modules/clientPortal.api';
+import { clientPortalAPI, LEDGER_CATEGORIES, TREATMENT_KINDS, TREATMENT_ROUTES, ADMINISTERED_BY } from '../../../services/modules/clientPortal.api';
 import { toast } from '../../../services';
 import { useActiveFarm, dayKey, addDays } from '../useActiveFarm';
 import { trim } from './farmStock';
@@ -28,7 +28,7 @@ const ClientFarmRecordPage: React.FC = () => {
   const navigate = useNavigate();
   const [detail, setDetail] = useState<Detail | null>(null);
   const [state, setState] = useState<'loading' | 'ready' | 'missing'>('loading');
-  const back = () => navigate(`/client/farm/${kind === 'expense' ? 'expenses' : kind}`);
+  const back = () => navigate(`/client/farm/${kind === 'expense' ? 'expenses' : kind === 'treatment' ? 'medical' : kind}`);
 
   useEffect(() => {
     if (!f.farmId) return;
@@ -88,6 +88,49 @@ const ClientFarmRecordPage: React.FC = () => {
               ...(e.updatedAt ? [['Last updated', new Date(e.updatedAt).toLocaleString()] as Row] : []),
             ],
           });
+        } else if (kind === 'treatment') {
+          // id is "c<clinical id>" (a recorded treatment) or "l<ledger id>" (a purchase with no record).
+          const r = await clientPortalAPI.farmMedical(f.farmId);
+          const day = (v: string) => longDate(new Date(v.slice(0, 10) + 'T12:00:00'));
+          const c: any = id.startsWith('c') ? r.data?.clinical.find((y) => `c${y.id}` === id) : null;
+          if (c) {
+            setDetail({
+              title: `${TREATMENT_KINDS.find((k) => k.key === c.kind)?.label ?? 'Treatment'} · ${c.product}`,
+              rows: [
+                ['Date', day(c.treatedOn)],
+                ['Given to', c.scope === 'FARM' ? 'Whole farm' : c.scope === 'GROUP' ? (c.animalGroupName ?? 'A herd') : (c.farmAnimalName ?? 'One animal')],
+                ...(c.treatedCount ? [['Head', String(c.treatedCount)] as Row] : []),
+                ...(c.dose ? [['Dose', c.dose] as Row] : []),
+                ...(c.route ? [['Route', TREATMENT_ROUTES.find((x) => x.key === c.route)?.label ?? c.route] as Row] : []),
+                ...(c.batchNo ? [['Batch', c.batchNo] as Row] : []),
+                ...(c.reason ? [['Reason', c.reason] as Row] : []),
+                ['Given by', `${ADMINISTERED_BY.find((x) => x.key === c.administeredBy)?.label ?? c.administeredBy}${c.administeredName ? ` · ${c.administeredName}` : ''}`],
+                ...(c.withdrawalMeatDays ? [['Meat withdrawal', `${c.withdrawalMeatDays} days${c.meatSafeOn ? ` · safe from ${day(c.meatSafeOn)}` : ''}${c.meatHeld ? ' · HOLDING' : ''}`] as Row] : []),
+                ...(c.withdrawalMilkDays ? [['Milk withdrawal', `${c.withdrawalMilkDays} days${c.milkSafeOn ? ` · safe from ${day(c.milkSafeOn)}` : ''}${c.milkHeld ? ' · HOLDING' : ''}`] as Row] : []),
+                ...(c.amount ? [['Cost', KES(c.amount)] as Row] : []),
+                ...(c.notes ? [['Notes', c.notes] as Row] : []),
+              ],
+              onDelete: async () => {
+                if (!window.confirm('Remove this treatment record?')) return;
+                const d = await clientPortalAPI.deleteTreatment(f.farmId, c.id);
+                if (d.success) { toast.success('Removed'); back(); }
+              },
+            });
+          } else {
+            const e: any = r.data?.treatments.find((y) => `l${y.id}` === id);
+            if (!e) return setState('missing');
+            setDetail({
+              title: `Purchase · ${e.item}`,
+              rows: [
+                ['Date', day(e.entryDate)],
+                ['For', e.animalGroupName ?? 'Whole farm'],
+                ['Amount', KES(e.amount)],
+                ...(e.quantity != null ? [['Quantity', `${trim(e.quantity)} ${(e.unit || '').toLowerCase()}`] as Row] : []),
+                ...((e.vendorSupplierName || e.vendorName) ? [['Bought from', e.vendorSupplierName || e.vendorName] as Row] : []),
+                ...(e.notes ? [['Notes', e.notes] as Row] : []),
+              ],
+            });
+          }
         } else return setState('missing');
         setState('ready');
       } catch { setState('missing'); }
