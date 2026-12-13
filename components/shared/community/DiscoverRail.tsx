@@ -35,6 +35,7 @@ const DiscoverRail: React.FC<Props> = ({ onOpenTag, onOpenPost, reach }) => {
   const [topics, setTopics] = useState<Array<{ tag: string; posts: number }>>([]);
   const [meets, setMeets] = useState<CommunityPost[]>([]);
   const [suggested, setSuggested] = useState<CommunityPost[]>([]);
+  const [showAllSuggested, setShowAllSuggested] = useState(false);
   const [following, setFollowing] = useState<CommunityFollowing | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [active, setActive] = useState<{
@@ -50,7 +51,7 @@ const DiscoverRail: React.FC<Props> = ({ onOpenTag, onOpenPost, reach }) => {
       const [t, m, s, f, a] = await Promise.allSettled([
         communityAPI.topics(),
         communityAPI.feed({ kind: 'MEET', limit: 4 }),
-        communityAPI.feed({ limit: 12, sort: 'helpful' }),
+        communityAPI.feed({ limit: 60, sort: 'helpful' }),
         communityAPI.following(),
         communityAPI.activeRecently(),
       ]);
@@ -69,7 +70,7 @@ const DiscoverRail: React.FC<Props> = ({ onOpenTag, onOpenPost, reach }) => {
           seen.add(key);
           return true;
         });
-        setSuggested(rows.slice(0, 4));
+        setSuggested(rows.slice(0, 30));
       }
     })();
     return () => { live = false; };
@@ -199,7 +200,7 @@ const DiscoverRail: React.FC<Props> = ({ onOpenTag, onOpenPost, reach }) => {
 
       {suggested.length > 0 && (
         <Card title="Suggested to follow">
-          {suggested.map(p => {
+          {(showAllSuggested ? suggested : suggested.slice(0, 4)).map(p => {
             const s = subjectOf(p);
             const on = s ? followedIds.has(s.key) : false;
             return (
@@ -225,6 +226,11 @@ const DiscoverRail: React.FC<Props> = ({ onOpenTag, onOpenPost, reach }) => {
               </div>
             );
           })}
+          {suggested.length > 4 && (
+            <button onClick={() => setShowAllSuggested(v => !v)} className="mt-2 w-full text-center text-[10.5px] font-display font-extrabold uppercase tracking-widest text-seafoam">
+              {showAllSuggested ? 'Show less' : `View more (${suggested.length - 4})`}
+            </button>
+          )}
         </Card>
       )}
 

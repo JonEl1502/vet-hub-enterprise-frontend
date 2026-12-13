@@ -181,9 +181,9 @@ const CommunityApp: React.FC<Props> = ({
   const [profileOpen, setProfileOpen] = useState(false);
   const { mode: themeMode, setMode: setThemeMode } = useThemeMode();
   const toTop = () => {
-    feedRef.current?.scrollTo({ top: 0 });
-    window.scrollTo({ top: 0 });
-    document.getElementById('community-scroll')?.scrollTo({ top: 0 });
+    feedRef.current?.scrollTo({ top: 0, behavior: 'smooth' });
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+    document.getElementById('community-scroll')?.scrollTo({ top: 0, behavior: 'smooth' });
   };
   // A new menu item, a post opened, a tag picked: start at the top of what loads.
   useEffect(() => { toTop(); }, [view, screen.name]);

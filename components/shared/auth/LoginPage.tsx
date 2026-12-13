@@ -11,8 +11,8 @@ interface LoginPageProps {
 }
 
 const LoginPage: React.FC<LoginPageProps> = (props) => (
-  <AuthShell>
-    <AuthPages {...props} />
+  <AuthShell onBack={props.onBackToLanding}>
+    <AuthPages {...props} onBackToLanding={undefined} />
   </AuthShell>
 );
 

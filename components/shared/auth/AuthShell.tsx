@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
+import { ArrowLeft } from 'lucide-react';
 
 // Full-bleed pet photos sourced from Unsplash's CDN. Swap any URL for a
 // licensed asset by editing this list. Shared by every auth page so the
@@ -31,9 +32,11 @@ const SLIDE_MS = 6000;
 
 interface AuthShellProps {
   children: React.ReactNode;
+  /** Back to the landing page: a button pinned top-left. */
+  onBack?: () => void;
 }
 
-const AuthShell: React.FC<AuthShellProps> = ({ children }) => {
+const AuthShell: React.FC<AuthShellProps> = ({ children, onBack }) => {
   const [index, setIndex] = useState(0);
 
   // Preload all bg images so each crossfade swaps in instantly.
@@ -76,9 +79,19 @@ const AuthShell: React.FC<AuthShellProps> = ({ children }) => {
       <div className="absolute inset-0 bg-black/20 pointer-events-none" />
 
       {/* Auth card centered on top */}
-      <div className="relative h-full w-full flex items-center justify-center px-4 py-10 overflow-y-auto">
-        <div className="w-full max-w-[440px]">
-          {children}
+      {/* ⚠️ Scroll container and centring box are SEPARATE: `items-center` on the scrolling element itself clips the
+          top of a tall card (the logo was cut off on phones). Here the card centres when it fits and scrolls when it does not. */}
+      <div className="relative h-full w-full overflow-y-auto overscroll-contain">
+        {onBack && (
+          <button type="button" onClick={onBack} aria-label="Back to home"
+            className="absolute left-3 top-3 z-10 inline-flex items-center gap-1.5 rounded-full bg-white/90 px-3 py-2 text-xs font-bold text-[#144E35] shadow-md backdrop-blur">
+            <ArrowLeft size={14} /> Home
+          </button>
+        )}
+        <div className="min-h-full flex items-center justify-center px-4 pt-16 pb-10">
+          <div className="w-full max-w-[440px]">
+            {children}
+          </div>
         </div>
       </div>
     </div>

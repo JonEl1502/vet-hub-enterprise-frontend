@@ -42,7 +42,7 @@ const ClientAuthShell: React.FC<{ title: string; subtitle?: string; children: Re
   title, subtitle, children, footer,
 }) => (
   <div
-    className="client-portal min-h-screen flex flex-col items-center justify-center px-4 py-10"
+    className="client-portal min-h-[100dvh] flex flex-col items-center justify-center px-4 py-10 overflow-y-auto"
     /**
      * 🔴 300 — `background: transparent` IS LOAD-BEARING, AND INLINE ON PURPOSE.
      *

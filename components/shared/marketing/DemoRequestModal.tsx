@@ -170,9 +170,9 @@ const DemoRequestModal: React.FC<DemoRequestModalProps> = ({ onClose, audience =
   };
 
   return (
-    <div className="fixed inset-0 z-[300] flex items-center justify-center p-4">
-      <div className="absolute inset-0 bg-[#0d2a27]/70 backdrop-blur-sm" onClick={onClose} />
-      <div className="relative w-full max-w-md max-h-[90vh] flex flex-col bg-white rounded-2xl shadow-2xl overflow-hidden">
+    <div className="fixed inset-0 z-[300] overflow-y-auto overscroll-contain"><div className="min-h-full flex items-center justify-center p-4">
+      <div className="fixed inset-0 bg-[#0d2a27]/70 backdrop-blur-sm" onClick={onClose} />
+      <div className="relative w-full max-w-md max-h-[88dvh] flex flex-col bg-white rounded-2xl shadow-2xl overflow-hidden">
         <div className="flex items-start justify-between gap-4 p-6 pb-4">
           <div>
             <h3 className="text-xl font-black tracking-tight text-[#144E35]">{copy.heading}</h3>
@@ -305,7 +305,7 @@ const DemoRequestModal: React.FC<DemoRequestModalProps> = ({ onClose, audience =
           )
         )}
       </div>
-    </div>
+    </div></div>
   );
 };
 
