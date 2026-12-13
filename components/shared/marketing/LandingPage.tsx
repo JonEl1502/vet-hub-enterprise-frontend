@@ -215,7 +215,7 @@ const Nav: React.FC<{ onLogin: () => void; onRegister: () => void; onPricing: ()
           <div className="flex items-center gap-2">
             <button
               onClick={onLogin}
-              className={`hidden sm:inline-flex items-center h-10 px-5 rounded-full text-[13px] font-bold border transition-colors
+              className={`inline-flex items-center h-9 sm:h-10 px-4 sm:px-5 rounded-full text-[13px] font-bold border transition-colors shrink-0
                 ${onDark ? 'border-white text-white hover:bg-white/10' : 'border-[#144E35] text-[#144E35] hover:bg-[#f6f7f8]'}`}
             >
               Log in
