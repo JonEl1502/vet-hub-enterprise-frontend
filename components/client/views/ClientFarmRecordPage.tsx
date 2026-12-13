@@ -112,7 +112,7 @@ const ClientFarmRecordPage: React.FC = () => {
               ],
               onDelete: async () => {
                 if (!window.confirm('Remove this treatment record?')) return;
-                const d = await clientPortalAPI.deleteTreatment(f.farmId, c.id);
+                const d = await clientPortalAPI.deleteFarmTreatment(c.id);
                 if (d.success) { toast.success('Removed'); back(); }
               },
             });
