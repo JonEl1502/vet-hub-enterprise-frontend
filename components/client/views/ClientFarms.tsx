@@ -24,6 +24,7 @@ import {
 } from '../../../services/modules/clientPortal.api';
 import { toast } from '../../../services';
 import CpModal from '../CpModal';
+import FarmVisitRequestPage from '../FarmVisitRequestPage';
 import FarmRemindersCard from './FarmRemindersCard';
 import { FarmStoreCard } from './ClientFarmStore';
 import ClientFarmRecords from './ClientFarmRecords';
@@ -55,9 +56,6 @@ const ClientFarms: React.FC<{ view?: 'home' | 'visits' }> = ({ view = 'home' }) 
   const [recording, setRecording] = useState<PortalProduceSchedule | null>(null);
   const [visitRequests, setVisitRequests] = useState<PortalFarmVisitRequest[]>([]);
   const [requesting, setRequesting] = useState(false);
-  const [reqReason, setReqReason] = useState('');
-  const [reqUrgency, setReqUrgency] = useState('ROUTINE');
-  const [reqGroup, setReqGroup] = useState('');
   const [editHead, setEditHead] = useState<PortalAnimalGroup | null>(null);
   const [headVal, setHeadVal] = useState('');
   const [qty, setQty] = useState('');
@@ -188,21 +186,6 @@ const ClientFarms: React.FC<{ view?: 'home' | 'visits' }> = ({ view = 'home' }) 
     } finally { setSaving(false); }
   };
 
-  const submitVisitRequest = async () => {
-    if (!reqReason.trim()) { toast.error('Tell them what the visit is for'); return; }
-    setSaving(true);
-    try {
-      const res = await clientPortalAPI.requestFarmVisit(activeId, {
-        reason: reqReason.trim(), urgency: reqUrgency, animalGroupId: reqGroup || undefined,
-      });
-      if (res.success && res.data?.request) {
-        setVisitRequests((prev) => [res.data!.request, ...prev]);
-        toast.success('Visit requested — your clinic will confirm');
-        setRequesting(false); setReqReason(''); setReqUrgency('ROUTINE'); setReqGroup('');
-      }
-    } finally { setSaving(false); }
-  };
-
   const saveHeadCount = async () => {
     if (!editHead || headVal === '') return;
     setSaving(true);
@@ -278,6 +261,24 @@ const ClientFarms: React.FC<{ view?: 'home' | 'visits' }> = ({ view = 'home' }) 
         )}
       </>
     );
+  }
+
+  if (requesting && activeId) {
+    const farm = farms.find((f) => f.id === activeId);
+    if (farm) {
+      return (
+        <FarmVisitRequestPage
+          farm={farm}
+          groups={groups}
+          onBack={() => setRequesting(false)}
+          onSent={(request, clinic) => {
+            setVisitRequests((prev) => [request, ...prev]);
+            setFarms((prev) => prev.map((f) => (f.id === activeId ? { ...f, clinic } : f)));
+            setRequesting(false);
+          }}
+        />
+      );
+    }
   }
 
   if (planForm && activeId) {
@@ -631,40 +632,6 @@ const ClientFarms: React.FC<{ view?: 'home' | 'visits' }> = ({ view = 'home' }) 
             ))}
           </div>
         </section>
-      )}
-
-      {requesting && (
-        <CpModal title="Request a vet visit" onClose={() => setRequesting(false)}>
-          <div className="space-y-3">
-            <div>
-              <label className="field-label">What's the problem?</label>
-              <textarea className="field-textarea" rows={3} autoFocus value={reqReason}
-                onChange={(e) => setReqReason(e.target.value)}
-                placeholder="e.g. Three cows off feed since yesterday, one with swollen udder" />
-            </div>
-            {groups.length > 0 && (
-              <div>
-                <label className="field-label">Which herd? (optional)</label>
-                <select className="field-select" value={reqGroup} onChange={(e) => setReqGroup(e.target.value)}>
-                  <option value="">Whole farm</option>
-                  {groups.map((g) => <option key={g.id} value={g.id}>{g.name}</option>)}
-                </select>
-              </div>
-            )}
-            <div>
-              <label className="field-label">How urgent?</label>
-              <select className="field-select" value={reqUrgency} onChange={(e) => setReqUrgency(e.target.value)}>
-                <option value="ROUTINE">Routine — next time you're nearby</option>
-                <option value="SOON">Soon — within a few days</option>
-                <option value="URGENT">Urgent — today if possible</option>
-              </select>
-            </div>
-            <button onClick={submitVisitRequest} disabled={saving}
-              className="w-full py-3 rounded-xl bg-pine text-white text-xs font-black uppercase tracking-widest flex items-center justify-center gap-2 disabled:opacity-50">
-              {saving && <Loader2 size={13} className="animate-spin" />} Send request
-            </button>
-          </div>
-        </CpModal>
       )}
 
       {editHead && (
