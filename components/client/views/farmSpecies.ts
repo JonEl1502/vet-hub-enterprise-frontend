@@ -273,3 +273,31 @@ export const purposeLabel = (key?: string | null) => {
   }
   return key.charAt(0) + key.slice(1).toLowerCase();
 };
+
+/**
+ * The animal-type dropdown, for every account (user, 2026-12-13). Farmer words first, in the order a farm
+ * gate would say them; each carries its group word (herd, flock, school) so the list teaches it. `value` is
+ * the stored species key, which `speciesConfig` already understands.
+ */
+export const SPECIES_CHOICES: { value: string; label: string }[] = [
+  { value: 'Cattle', label: 'Cows (cattle) · herd' },
+  { value: 'Goat', label: 'Goats · herd' },
+  { value: 'Rabbit', label: 'Rabbits · colony' },
+  { value: 'Poultry', label: 'Chickens (poultry) · flock' },
+  { value: 'Sheep', label: 'Sheep · flock' },
+  { value: 'Pig', label: 'Pigs · herd' },
+  { value: 'Fish', label: 'Fish · school / pond' },
+  { value: 'Camel', label: 'Camels · herd' },
+  { value: 'Donkey', label: 'Donkeys · herd' },
+  { value: 'Bees', label: 'Bees · apiary' },
+  { value: 'Ducks', label: 'Ducks · flock' },
+  { value: 'Turkeys', label: 'Turkeys · flock' },
+  { value: 'Geese', label: 'Geese · flock' },
+  { value: 'Quails', label: 'Quails · flock' },
+  { value: 'Horses', label: 'Horses · herd' },
+];
+export const speciesChoiceLabel = (value: string) => SPECIES_CHOICES.find((c) => c.value.toLowerCase() === value.trim().toLowerCase())?.label ?? value;
+export const speciesChoiceValue = (label: string) => SPECIES_CHOICES.find((c) => c.label === label)?.value ?? label.trim();
+
+/** Units a farmer measures produce in, so a bag of maize and a tray of eggs are recorded as they are sold. */
+export const PRODUCE_UNITS = ['litres', 'ml', 'kg', 'g', 'tonnes', 'bags', 'sacks (90 kg)', 'debes', 'trays', 'crates', 'dozens', 'pieces', 'bunches', 'bales', 'buckets'];

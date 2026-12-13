@@ -10,11 +10,11 @@ import { Wheat, Milk } from 'lucide-react';
 const QuickRecordButtons: React.FC<{ className?: string }> = ({ className = '' }) => {
   const navigate = useNavigate();
   return (
-    <div className={`flex flex-wrap gap-2 ${className}`}>
-      <button type="button" onClick={() => navigate('/client/farm/feeding?record=1')} className="cp-btn !py-2 !px-3.5 text-[11px] inline-flex items-center gap-1.5">
+    <div className={`grid grid-cols-2 gap-2 ${className}`}>
+      <button type="button" onClick={() => navigate('/client/farm/feeding?record=1')} className="cp-btn !py-2.5 w-full text-[12px] inline-flex items-center justify-center gap-1.5">
         <Wheat className="w-3.5 h-3.5" /> Record feeding
       </button>
-      <button type="button" onClick={() => navigate('/client/farm/produce?record=1')} className="cp-btn !py-2 !px-3.5 text-[11px] inline-flex items-center gap-1.5">
+      <button type="button" onClick={() => navigate('/client/farm/produce?record=1')} className="cp-btn !py-2.5 w-full text-[12px] inline-flex items-center justify-center gap-1.5">
         <Milk className="w-3.5 h-3.5" /> Record produce
       </button>
     </div>

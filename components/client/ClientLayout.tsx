@@ -315,7 +315,7 @@ const ClientLayout: React.FC = () => {
             <BrandMark variant="v2" title="VetHubCore" />
           </span>
           <span className="min-w-0 leading-none">
-            <span className="block text-[15px] font-black truncate">VetHubCore</span>
+            <span className="block text-[15px] font-black truncate">VetHubCore{holdings?.planName && <sup className="ml-1 align-super text-[8px] font-black uppercase tracking-wider text-[#f2d58a]">{holdings.planName}</sup>}</span>
             <span className="mt-1 flex items-center gap-1 text-[11px] font-semibold text-[#f2d58a] truncate" aria-label="You are here">
               {crumbs.map((c, i) => (
                 <React.Fragment key={c}>

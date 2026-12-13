@@ -3,11 +3,11 @@ import { useNavigate, useSearchParams } from 'react-router-dom';
 import { Wheat, Plus } from 'lucide-react';
 import CpBand from '../CpBand';
 import CpPage from '../CpPage';
-import FarmDayStrip from './FarmDayStrip';
+import FarmRangeBar, { rangeFor, rangeLabel, type FarmRange } from './FarmRangeBar';
 import FeedFromStoreForm from './FeedFromStoreForm';
 import LoadingSpinner from '../../shared/common/LoadingSpinner';
-import { clientPortalAPI, type PortalFeeding, type PortalFeedingPlan } from '../../../services/modules/clientPortal.api';
-import { useActiveFarm, dayKey, addDays } from '../useActiveFarm';
+import { clientPortalAPI, type PortalFeeding } from '../../../services/modules/clientPortal.api';
+import { useActiveFarm, dayKey } from '../useActiveFarm';
 import { trim } from './farmStock';
 
 const hhmm = (iso: string) => new Date(iso).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
@@ -21,29 +21,22 @@ const ClientFarmFeeding: React.FC = () => {
   const navigate = useNavigate();
   const [sp, setSp] = useSearchParams();
   const today = dayKey(new Date());
-  const [date, setDate] = useState(today);
+  const [range, setRange] = useState<FarmRange>(rangeFor('month'));
+  const [q, setQ] = useState('');
+  const [who, setWho] = useState('ALL');
   const [rows, setRows] = useState<PortalFeeding[]>([]);
-  const [plans, setPlans] = useState<PortalFeedingPlan[]>([]);
   const [loading, setLoading] = useState(false);
   const [recording, setRecording] = useState(false);
   // The Record buttons elsewhere land here with ?record=1: open the form straight away.
   useEffect(() => { if (sp.get('record')) { setRecording(true); setSp({}, { replace: true }); } }, [sp, setSp]);
-  const tomorrow = addDays(today, 1);
-  // Forward only when a feeding plan exists for tomorrow.
-  const maxDate = f.isFull && plans.length > 0 ? tomorrow : today;
-
   const load = useCallback(() => {
     if (!f.farmId) return;
     setLoading(true);
-    clientPortalAPI.feedingHistory(f.farmId, addDays(today, -50), tomorrow)
+    clientPortalAPI.feedingHistory(f.farmId, range.from, range.to)
       .then((r) => { if (r.success && r.data) setRows(r.data.feedings); })
       .finally(() => setLoading(false));
-  }, [f.farmId, today, tomorrow]);
+  }, [f.farmId, range.from, range.to]);
   useEffect(() => { load(); }, [load]);
-  useEffect(() => {
-    if (!f.farmId || !f.isFull) { setPlans([]); return; }
-    clientPortalAPI.getFarmFeeding(f.farmId, { showError: false }).then((r) => { if (r.success && r.data) setPlans(r.data.plans); }).catch(() => {});
-  }, [f.farmId, f.isFull]);
 
   if (f.loading) return <div className="cp-card px-5 py-12 text-center"><LoadingSpinner size="sm" /></div>;
   if (!f.farm) {
@@ -63,15 +56,18 @@ const ClientFarmFeeding: React.FC = () => {
           groups={f.groups}
           animals={f.animals}
           isFull={f.isFull}
-          onDone={() => { setRecording(false); setDate(today); load(); }}
+          onDone={() => { setRecording(false); load(); }}
         />
       </CpPage>
     );
   }
 
-  const dayRows = rows.filter((r) => dayKey(new Date(r.occurredAt)) === date);
-  const totalCost = dayRows.reduce((n, r) => n + (r.cost ?? 0), 0);
-  const planned = date > today ? plans : [];
+  const needle = q.trim().toLowerCase();
+  const shown = rows
+    .filter((r) => { const d = dayKey(new Date(r.occurredAt)); return d >= range.from && d <= range.to; })
+    .filter((r) => who === 'ALL' || (r.who === 'ALL' ? who === 'FARM' : r.who === 'GROUP' ? who === 'GROUP' : who === 'ANIMAL'))
+    .filter((r) => !needle || `${r.itemName} ${r.whoName} ${r.note ?? ''}`.toLowerCase().includes(needle));
+  const spent = shown.reduce((n, r) => n + (r.cost ?? 0), 0);
 
   return (
     <div className="space-y-4">
@@ -79,8 +75,8 @@ const ClientFarmFeeding: React.FC = () => {
         icon={Wheat}
         title="Feeding"
         eyebrow={f.farm.name}
-        subtitle="What was fed, day by day."
-        actions={<button type="button" onClick={() => setRecording(true)} className="cp-btn !py-2 !px-3.5 text-[11px] inline-flex items-center gap-1.5"><Plus className="w-3.5 h-3.5" /> Record feeding</button>}
+        subtitle="What was fed, and what it cost."
+        actions={<button type="button" onClick={() => setRecording(true)} className="cp-btn !py-2 !px-3.5 text-[11px] inline-flex items-center gap-1.5"><Plus className="w-3.5 h-3.5" /> Add record</button>}
       />
       {f.farms.length > 1 && (
         <div className="flex gap-2 overflow-x-auto pb-1">
@@ -89,51 +85,38 @@ const ClientFarmFeeding: React.FC = () => {
           ))}
         </div>
       )}
-
-      <div className="cp-card p-3 sm:p-4">
-        <FarmDayStrip value={date} onChange={setDate} maxDate={maxDate} />
+      <FarmRangeBar
+        range={range} onRange={setRange} q={q} onQ={setQ} placeholder="Search feed or herd"
+        filters={[{ key: 'ALL', label: 'All' }, { key: 'FARM', label: 'Whole farm' }, { key: 'GROUP', label: 'Herds / flocks' }, ...(f.isFull ? [{ key: 'ANIMAL', label: 'Single animals' }] : [])]}
+        filter={who} onFilter={setWho}
+      />
+      <div className="cp-card p-4 flex items-center justify-between gap-3">
+        <div>
+          <p className="text-[11px] font-black uppercase tracking-widest cp-muted">Spent on feed · {rangeLabel(range)}</p>
+          <p className="text-xl font-black tabular-nums mt-0.5">KES {Math.round(spent).toLocaleString()}</p>
+        </div>
+        <p className="text-[11px] cp-muted text-right">{shown.length} feeding{shown.length === 1 ? '' : 's'}</p>
       </div>
-
-      {date <= today ? (
-        <div className="cp-card p-4 sm:p-5">
-          <div className="flex items-baseline justify-between gap-3">
-            <p className="text-sm font-black">{date === today ? 'Today' : new Date(`${date}T12:00:00`).toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' })}</p>
-            <p className="text-[11px] cp-muted">{dayRows.length} feeding{dayRows.length === 1 ? '' : 's'}{totalCost > 0 ? ` · KES ${Math.round(totalCost).toLocaleString()} of feed` : ''}</p>
-          </div>
-          {loading && dayRows.length === 0 ? <div className="py-8 text-center"><LoadingSpinner size="sm" /></div> : dayRows.length === 0 ? (
-            <div className="py-8 text-center">
-              <p className="text-sm cp-muted">Nothing recorded {date === today ? 'yet today' : 'on this day'}.</p>
-              <button type="button" onClick={() => setRecording(true)} className="cp-btn mt-3 !py-2 !px-4 text-[11px]">Record feeding</button>
-            </div>
-          ) : (
-            <div className="mt-3 divide-y" style={{ borderColor: 'var(--cp-border)' }}>
-              {dayRows.map((r) => (
-                <div key={r.id} className="py-3 flex items-center gap-3">
-                  <span className="w-11 text-[11px] font-bold tabular-nums cp-muted shrink-0">{hhmm(r.occurredAt)}</span>
-                  <span className="min-w-0 flex-1">
-                    <span className="block text-[13px] font-bold truncate">{r.itemName}</span>
-                    <span className="block text-[11px] cp-muted truncate">{r.whoName}{r.note ? ` · ${r.note}` : ''}</span>
-                  </span>
-                  <span className="text-right shrink-0">
-                    <span className="block text-[13px] font-black tabular-nums">{trim(r.enteredQty ?? r.quantity)} {(r.enteredUnit || r.baseUnit || '').toLowerCase().replace('_', ' ')}</span>
-                    {r.cost != null && <span className="block text-[11px] cp-muted tabular-nums">KES {Math.round(r.cost).toLocaleString()}</span>}
-                  </span>
-                </div>
-              ))}
-            </div>
-          )}
+      {loading && shown.length === 0 ? <div className="py-8 text-center"><LoadingSpinner size="sm" /></div> : shown.length === 0 ? (
+        <div className="cp-card py-8 text-center">
+          <p className="text-sm cp-muted">Nothing recorded in this period.</p>
+          <button type="button" onClick={() => setRecording(true)} className="cp-btn mt-3 !py-2 !px-4 text-[11px]">Add record</button>
         </div>
       ) : (
-        <div className="cp-card p-4 sm:p-5">
-          <p className="text-sm font-black">Planned for tomorrow</p>
-          <div className="mt-3 space-y-2">
-            {planned.map((p) => (
-              <div key={p.id} className="flex items-center justify-between gap-3 text-[13px]">
-                <span className="font-bold truncate">{p.name}</span>
-                <span className="cp-muted text-[11px] truncate">{p.farmAnimalName || p.animalGroupName || 'All animals'}{p.stockItemName ? ` · ${p.stockItemName}` : ''}</span>
+        <div className="space-y-2">
+          {shown.map((r) => (
+            <div key={r.id} className="cp-card p-3.5 flex items-center gap-3">
+              <div className="min-w-0 flex-1">
+                <p className="text-[11px] cp-muted">{new Date(r.occurredAt).toLocaleDateString(undefined, { day: 'numeric', month: 'short' })} · {hhmm(r.occurredAt)}</p>
+                <p className="text-[13px] font-black truncate mt-0.5">{r.itemName}</p>
+                <p className="text-[11px] cp-muted truncate">{r.whoName}{r.note ? ` · ${r.note}` : ''}</p>
               </div>
-            ))}
-          </div>
+              <div className="text-right shrink-0">
+                <p className="text-[13px] font-black tabular-nums">{trim(r.enteredQty ?? r.quantity)} {(r.enteredUnit || r.baseUnit || '').toLowerCase().replace('_', ' ')}</p>
+                {r.cost != null && <p className="text-[11px] cp-muted tabular-nums">KES {Math.round(r.cost).toLocaleString()}</p>}
+              </div>
+            </div>
+          ))}
         </div>
       )}
     </div>

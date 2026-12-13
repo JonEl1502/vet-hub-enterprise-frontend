@@ -375,6 +375,9 @@ export interface FarmStockMovement {
   cost?: number | null;
 }
 /** One feeding, as the Feeding page lists it. */
+export interface ProduceItem { id: string; name: string; kind: 'MILK' | 'EGGS' | 'OTHER'; unit: string; unitPrice: number; quantity: number; value: number }
+export interface ProduceMove { id: string; itemId: string; itemName: string; unit: string; kind: 'PRODUCED' | 'SOLD' | 'LOST' | 'ADJUST'; quantity: number; unitPrice: number; amount: number; date: string; buyer: string | null; notes: string | null }
+
 export interface PortalFeeding extends FarmStockMovement {
   itemName: string; category: string; baseUnit: string; whoName: string; who: 'ALL' | 'GROUP' | 'ANIMAL';
 }
@@ -845,7 +848,7 @@ export const clientPortalAPI = {
 
   getFarmLedger: (
     farmId: string,
-    params: { from?: string; direction?: string; animalGroupId?: string; limit?: number } = {},
+    params: { from?: string; to?: string; direction?: string; animalGroupId?: string; limit?: number } = {},
     options?: RequestOptions,
   ): Promise<ApiResponse<{ entries: PortalLedgerEntry[]; windowFrom: string | null; windowDays: number | null }>> => {
     const qs = new URLSearchParams(
@@ -879,8 +882,9 @@ export const clientPortalAPI = {
   deleteLedgerEntry: (entryId: string, options?: RequestOptions): Promise<ApiResponse<{ deleted: boolean }>> =>
     del(`/portal/me/farm-ledger/${entryId}`, { showError: true, ...options }),
 
-  getFarmSummary: (farmId: string, params: { from?: string } = {}, options?: RequestOptions): Promise<ApiResponse<PortalFarmSummary>> => {
-    const qs = params.from ? `?from=${encodeURIComponent(params.from)}` : '';
+  getFarmSummary: (farmId: string, params: { from?: string; to?: string } = {}, options?: RequestOptions): Promise<ApiResponse<PortalFarmSummary & { inventoryValue?: number }>> => {
+    const q = new URLSearchParams(Object.entries(params).filter(([, v]) => v) as [string, string][]).toString();
+    const qs = q ? `?${q}` : '';
     return get(`/portal/me/farms/${farmId}/summary${qs}`, { cache: false, ...options });
   },
 
@@ -933,6 +937,20 @@ export const clientPortalAPI = {
     post(`/portal/me/farm-stock/${itemId}/adjust`, data, { showError: true, ...options }),
   useFarmStock: (farmId: string, data: { itemId: string; quantity: number; unit: string; animalGroupId?: string; farmAnimalId?: string; fedAt?: string; notes?: string }, options?: RequestOptions): Promise<ApiResponse<{ item: FarmStockItem; ranShort: boolean; shortBy: number }>> =>
     post(`/portal/me/farms/${farmId}/stock/use`, data, { showError: true, ...options }),
+  // ── Produce inventory ──
+  getProduceStock: (farmId: string, options?: RequestOptions): Promise<ApiResponse<{ items: ProduceItem[]; inventoryValue: number }>> =>
+    get(`/portal/me/farms/${farmId}/produce-stock`, { cache: false, silent: true, ...options }),
+  saveProduceItem: (farmId: string, data: Partial<ProduceItem>, itemId?: string, options?: RequestOptions): Promise<ApiResponse<{ item: ProduceItem }>> =>
+    itemId ? patch(`/portal/me/farms/${farmId}/produce-stock/${itemId}`, data, { showError: true, ...options }) : post(`/portal/me/farms/${farmId}/produce-stock`, data, { showError: true, ...options }),
+  getProduceMoves: (farmId: string, params: { from?: string; to?: string; kind?: string } = {}, options?: RequestOptions): Promise<ApiResponse<{ moves: ProduceMove[] }>> => {
+    const q = new URLSearchParams(Object.entries(params).filter(([, v]) => v) as [string, string][]).toString();
+    return get(`/portal/me/farms/${farmId}/produce-moves${q ? `?${q}` : ''}`, { cache: false, silent: true, ...options });
+  },
+  recordProduceMove: (farmId: string, data: { itemId: string; kind: string; quantity: number; unitPrice?: number; amount?: number; date?: string; buyer?: string; notes?: string }, options?: RequestOptions): Promise<ApiResponse<{ move: ProduceMove }>> =>
+    post(`/portal/me/farms/${farmId}/produce-moves`, data, { showError: true, ...options }),
+  deleteProduceMove: (farmId: string, moveId: string, options?: RequestOptions): Promise<ApiResponse<{ ok: boolean }>> =>
+    del(`/portal/me/farms/${farmId}/produce-moves/${moveId}`, { showError: true, ...options }),
+
   /** Every feeding in a window (YYYY-MM-DD, inclusive): what, to whom, what it cost. */
   feedingHistory: (farmId: string, from: string, to: string, options?: RequestOptions): Promise<ApiResponse<{ feedings: PortalFeeding[] }>> =>
     get(`/portal/me/farms/${farmId}/feeding-history?from=${from}&to=${to}`, { cache: false, silent: true, ...options }),

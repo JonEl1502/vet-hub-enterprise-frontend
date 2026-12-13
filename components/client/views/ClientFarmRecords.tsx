@@ -31,7 +31,8 @@ import { toast } from '../../../services';
 import CpModal from '../CpModal';
 import CpPage from '../CpPage';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { speciesConfig, purposeLabel } from './farmSpecies';
+import { speciesConfig, purposeLabel, SPECIES_CHOICES, speciesChoiceLabel, speciesChoiceValue } from './farmSpecies';
+import SearchableDropdown from '../../shared/common/SearchableDropdown';
 import FeedFromStoreForm from './FeedFromStoreForm';
 
 const KES = (n: number) =>
@@ -1087,13 +1088,20 @@ const ClientFarmRecords: React.FC<Props> = ({ farmId, groups, onGroupsChanged, t
       {addHerd && (
         <CpModal onClose={() => setAddHerd(false)} title="Add animals">
           <div className="space-y-3">
-            <div>
-              <label className="cp-label">What are they?</label>
-              <input
-                className="cp-input w-full" placeholder="Cattle, goats, pigs, chickens…"
-                value={herdSpecies} onChange={(e) => setHerdSpecies(e.target.value)} autoFocus
-              />
-            </div>
+            <SearchableDropdown
+              label="What are they?"
+              options={SPECIES_CHOICES.map((c) => c.label)}
+              value={herdSpecies ? speciesChoiceLabel(herdSpecies) : ''}
+              onChange={(v) => setHerdSpecies(speciesChoiceValue(v))}
+              placeholder="Search: cows, goats, chickens, fish…"
+              allowCreate
+              createLabel="animal"
+            />
+            {herdSpecies && (
+              <p className="text-[11px] text-slate-500 -mt-1">
+                Kept as a {speciesConfig(herdSpecies).groupNoun}, counted in {speciesConfig(herdSpecies).headNoun}.
+              </p>
+            )}
             <div>
               <label className="cp-label">Call this group</label>
               <input

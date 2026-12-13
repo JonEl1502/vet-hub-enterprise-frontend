@@ -12,13 +12,14 @@
  * entries only the owner can make are the point of the screen.
  */
 import QuickRecordButtons from '../QuickRecordButtons';
+import { FarmDatePicker, rangeFor, type FarmRange } from './FarmRangeBar';
 import React, { useCallback, useEffect, useState } from 'react';
 import FeedingPlanForm from './FeedingPlanForm';
 import { useNavigate } from 'react-router-dom';
 import { Sprout, Milk, Wheat, Check, Loader2, CalendarClock, AlertTriangle, Plus, MapPin, Siren, Pencil, Building2, Search, X } from 'lucide-react';
 import {
   clientPortalAPI,
-  type PortalFarm, type PortalFeedingPlan, type PortalProduceSchedule,
+  type PortalFarm, type PortalFarmSummary, type PortalFeedingPlan, type PortalProduceSchedule,
   type PortalProduceRecord, type PortalAnimalGroup, type PortalCropPlot,
   type PortalFarmVisitRequest, type PortalHoldings, type PortalClinic,
 } from '../../../services/modules/clientPortal.api';
@@ -72,6 +73,23 @@ const ClientFarms: React.FC<{ view?: 'home' | 'visits' }> = ({ view = 'home' }) 
   const tier = holdings?.farmTier ?? 'BASIC';
   const isFull = tier === 'FULL';
   const [newFarmName, setNewFarmName] = useState('');
+  // The date picker in the hero drives every figure in it. Today is the default.
+  const [range, setRange] = useState<FarmRange>(rangeFor('today'));
+  const [sum, setSum] = useState<(PortalFarmSummary & { inventoryValue?: number }) | null>(null);
+  const [collapsed, setCollapsed] = useState(false);
+  const kes = (n: number) => `KES ${Math.round(n).toLocaleString()}`;
+  useEffect(() => {
+    if (!activeId) return;
+    clientPortalAPI.getFarmSummary(activeId, { from: range.from, to: range.to }, { showError: false })
+      .then((r) => { if (r.success && r.data) setSum(r.data); }).catch(() => {});
+  }, [activeId, range.from, range.to, records.length]);
+  useEffect(() => {
+    const el = document.getElementById('cp-main-scroll');
+    if (!el) return;
+    const on = () => setCollapsed(el.scrollTop > 90);
+    el.addEventListener('scroll', on, { passive: true });
+    return () => el.removeEventListener('scroll', on);
+  }, []);
   const navigate = useNavigate();
 
   const loadFarms = useCallback(() => {
@@ -295,62 +313,43 @@ const ClientFarms: React.FC<{ view?: 'home' | 'visits' }> = ({ view = 'home' }) 
       )}
 
       {showHome && active && (
-        <div className="cp-hero relative p-4 sm:p-6 text-white overflow-hidden">
-          {/* The farm's own field band (user, 2026-11-22: "look like a farm
-              product … very beautiful"): the welcome is the hero, not a card. */}
-          <div className="flex items-start justify-between gap-3 sm:pr-56">
-            <div className="min-w-0 flex items-start gap-3">
-              <span className="hidden sm:inline-flex w-11 h-11 rounded-2xl items-center justify-center shrink-0 text-[#3a2a05] shadow-md" style={{ background: 'linear-gradient(135deg,#f6cf62,#d99a1c)' }}><Sprout size={20} /></span>
+        <>
+          {/* Thin bar that takes the hero's place once you scroll: connect icon + head and kinds, nothing else. */}
+          <div className="sticky top-0 z-20 h-0 overflow-visible pointer-events-none">
+            <div className={`absolute left-0 right-0 transition-all duration-200 ${collapsed ? 'opacity-100 translate-y-0 pointer-events-auto' : 'opacity-0 -translate-y-3'}`}>
+              <div className="cp-hero !rounded-xl flex items-center justify-between gap-3 px-3 h-9 text-white">
+                <button type="button" onClick={() => navigate('/client/farm/medical')} aria-label={active.clinic ? `Cared for by ${active.clinic.name}` : 'Connect a clinic'} className="w-7 h-7 rounded-lg bg-white/10 grid place-items-center text-[#f2d58a]"><Building2 size={14} /></button>
+                <p className="text-[11px] font-black tabular-nums"><span>{active.headCount}</span> <span className="text-white/60 font-semibold">head</span> <span className="mx-1.5 text-white/30">·</span> <span>{active.animalGroupCount}</span> <span className="text-white/60 font-semibold">kinds</span></p>
+              </div>
+            </div>
+          </div>
+          <div className="cp-hero relative p-4 sm:p-6 text-white overflow-hidden">
+            <div className="flex items-start justify-between gap-3">
               <div className="min-w-0">
                 <p className="text-[11px] font-semibold text-[#f2d58a]">{greeting()}</p>
                 <h2 className="text-lg sm:text-xl font-black text-white truncate">{active.name}</h2>
-                {(active.county || active.location) && (
-                  <p className="text-[11px] text-white/70 flex items-center gap-1 mt-0.5">
-                    <MapPin size={11} /> {[active.county, active.location].filter(Boolean).join(' · ')}
-                  </p>
-                )}
               </div>
+              <button type="button" onClick={() => navigate('/client/farm/medical')} className="shrink-0 group inline-flex items-center gap-1.5 rounded-xl bg-white/10 border border-white/20 px-2.5 py-1.5" title={active.clinic ? 'Manage this in Medical' : 'Connect a clinic in Medical'}>
+                <Building2 size={13} className="text-[#f2d58a]" />
+                <span className="text-[10px] font-black uppercase tracking-widest text-[#f2d58a] max-w-[7rem] truncate">{active.clinic ? active.clinic.name : 'Connect a clinic'}</span>
+              </button>
             </div>
-            {/* The clinic link is now something the FARMER controls. It used to
-                be read-only text, which meant an owner-created farm — the whole
-                point of the free tier — could never reach a vet at all. */}
-            {/* ⚠️ The connect ACTION moved to Medical (2026-08-29). This stays
-                as the shortcut into it — two places to do one thing is how the
-                two start behaving differently. */}
-            <button
-              type="button"
-              onClick={() => navigate('/client/farm/medical')}
-              className="shrink-0 text-right group"
-              title={active.clinic ? 'Manage this in Medical' : 'Connect a clinic in Medical'}
-            >
-              {active.clinic ? (
-                <>
-                  <span className="block text-[10px] text-white/60">Cared for by</span>
-                  <span className="text-[11px] font-bold text-white group-hover:text-[#f2d58a] flex items-center gap-1 justify-end">
-                    {active.clinic.name} <Pencil size={9} className="opacity-50" />
-                  </span>
-                </>
-              ) : (
-                <span className="inline-flex items-center gap-1 text-[10px] font-black uppercase tracking-widest text-[#f2d58a]">
-                  <Building2 size={11} /> Connect a clinic
-                </span>
-              )}
-            </button>
+            <div className="mt-3"><FarmDatePicker value={range} onChange={setRange} dark /></div>
+            <div className="mt-3 grid grid-cols-2 sm:grid-cols-4 gap-2">
+              {[
+                ['Spent', sum ? kes(sum.expense) : '—'],
+                ['Sold', sum ? kes(sum.income) : '—'],
+                ['Inventory', sum ? kes(sum.inventoryValue ?? 0) : '—'],
+                ['Head · kinds', `${active.headCount} · ${active.animalGroupCount}`],
+              ].map(([l, v]) => (
+                <div key={l} className="rounded-xl bg-white/10 border border-white/15 px-3 py-2">
+                  <p className="text-[9px] uppercase tracking-widest text-white/60">{l}</p>
+                  <p className="text-[15px] font-black text-white tabular-nums leading-tight mt-0.5 truncate">{v}</p>
+                </div>
+              ))}
+            </div>
           </div>
-          {/* ⚠️ These used to be a full-width 3-up grid, which on a desktop put
-              a metre of empty space between "79 HEAD" and "0 PLOTS". They are
-              a strip that sits WITH the farm name from `sm` up, and only
-              spread out on a phone where there is nothing else on the row.
-              `cropPlotCount` is dropped on the free tier — a farmer with no
-              crops module does not need a permanent zero. */}
-          <div className="mt-3 sm:mt-0 sm:absolute sm:right-6 sm:top-6 flex items-center justify-around sm:justify-end gap-5 sm:gap-6">
-            <div className="text-center"><p className="text-2xl font-black text-white leading-none tabular-nums">{active.headCount}</p><p className="text-[9px] uppercase tracking-widest text-white/60 mt-1">Head</p></div>
-            <div className="text-center"><p className="text-2xl font-black text-white leading-none tabular-nums">{active.animalGroupCount}</p><p className="text-[9px] uppercase tracking-widest text-white/60 mt-1">Kinds</p></div>
-            {isFull && (
-              <div className="text-center"><p className="text-2xl font-black text-white leading-none tabular-nums">{active.cropPlotCount}</p><p className="text-[9px] uppercase tracking-widest text-white/60 mt-1">Plots</p></div>
-            )}
-          </div>
-        </div>
+        </>
       )}
 
       {showHome && active && <QuickRecordButtons />}

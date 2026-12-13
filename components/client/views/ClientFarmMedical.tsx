@@ -19,7 +19,7 @@ import CpBand from '../CpBand';
 import { useNavigate } from 'react-router-dom';
 import {
   Stethoscope, Building2, Phone, Mail, Search, Sparkles, X, MapPin, Siren, ShieldCheck,
-  Plus, AlertTriangle, Trash2 } from 'lucide-react';
+  Plus, AlertTriangle, Trash2, SlidersHorizontal } from 'lucide-react';
 import {
   clientPortalAPI, TREATMENT_KINDS, TREATMENT_ROUTES, ADMINISTERED_BY,
   type PortalFarm, type FarmMedical, type PortalClinic, type PortalHoldings,
@@ -28,6 +28,7 @@ import {
 import { toast } from '../../../services';
 import CpModal from '../CpModal';
 import CpPage from '../CpPage';
+import { FarmDatePicker, rangeFor, type FarmRange } from './FarmRangeBar';
 import { speciesConfig } from './farmSpecies';
 import { useFarmerPlan } from '../useFarmerPlan';
 import LoadingSpinner from '../../shared/common/LoadingSpinner';
@@ -58,6 +59,18 @@ const ClientFarmMedical: React.FC = () => {
 
   // Recording a treatment
   const [txOpen, setTxOpen] = useState(false);
+  const [rq, setRq] = useState('');
+  const [filtersOpen, setFiltersOpen] = useState(false);
+  const [scopeF, setScopeF] = useState('ALL');
+  const [range, setRange] = useState<FarmRange>(rangeFor('90d'));
+  const [collapsed, setCollapsed] = useState(false);
+  useEffect(() => {
+    const el = document.getElementById('cp-main-scroll');
+    if (!el) return;
+    const on = () => setCollapsed(el.scrollTop > 70);
+    el.addEventListener('scroll', on, { passive: true });
+    return () => el.removeEventListener('scroll', on);
+  }, []);
   const [groups, setGroups] = useState<PortalAnimalGroup[]>([]);
   const [animals, setAnimals] = useState<FarmAnimal[]>([]);
   const [tx, setTx] = useState<any>({
@@ -211,6 +224,30 @@ const ClientFarmMedical: React.FC = () => {
   }
 
   const active = farms.find((f) => f.id === activeId);
+  const linkedClinic = data?.linkedClinicId ? (data.contacts ?? []).find((c) => c.kind === 'CLINIC' && c.linked) : undefined;
+  // One list: the clinical records (who, how many, withholding, cost) plus bought-only cost lines that no record already covers.
+  const kindLabel = (k: string) => TREATMENT_KINDS.find((x) => x.key === k)?.label ?? '';
+  const rows = [
+    ...(data?.clinical ?? []).map((c) => ({
+      key: `c${c.id}`, clinicalId: c.id as string | null, date: c.treatedOn, product: c.product, kind: kindLabel(c.kind),
+      scope: c.scope as string, who: c.scope === 'FARM' ? 'Whole farm' : c.scope === 'GROUP' ? (c.animalGroupName ?? 'A herd') : (c.farmAnimalName ?? 'One animal'),
+      count: c.treatedCount, dose: c.dose, batch: c.batchNo, vendor: null as string | null, cost: c.amount ?? 0, holding: c.milkHeld || c.meatHeld,
+    })),
+    ...(data?.treatments ?? [])
+      .filter((e) => !(data?.clinical ?? []).some((c) => c.product.toLowerCase() === e.item.toLowerCase() && c.treatedOn.slice(0, 10) === e.entryDate.slice(0, 10) && Number(c.amount ?? 0) === Number(e.amount)))
+      .map((e) => ({
+        key: `l${e.id}`, clinicalId: null as string | null, date: e.entryDate, product: e.item, kind: 'Purchase', scope: e.animalGroupName ? 'GROUP' : 'FARM',
+        who: e.animalGroupName ?? 'Whole farm', count: null as number | null,
+        dose: e.quantity != null ? `${e.quantity}${e.unit ? ` ${e.unit.toLowerCase()}` : ''}` : null, batch: null as string | null,
+        vendor: (e.vendorSupplierName || e.vendorName || null) as string | null, cost: e.amount, holding: false,
+      })),
+  ].filter((r) => { const d = r.date.slice(0, 10); return d >= range.from && d <= range.to; })
+    .sort((x, y) => y.date.localeCompare(x.date));
+  const needle = rq.trim().toLowerCase();
+  const shownRows = rows
+    .filter((r) => scopeF === 'ALL' || (scopeF === 'HOLD' ? r.holding : r.scope === scopeF))
+    .filter((r) => !needle || `${r.product} ${r.who} ${r.vendor ?? ''} ${r.kind}`.toLowerCase().includes(needle));
+  const rowsCost = rows.reduce((n, r) => n + (r.cost || 0), 0);
   const clinics = (data?.contacts ?? []).filter((c) => c.kind === 'CLINIC');
   const agrovets = (data?.contacts ?? []).filter((c) => c.kind === 'AGROVET');
 
@@ -426,151 +463,111 @@ const ClientFarmMedical: React.FC = () => {
         </div>
       )}
 
-      <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_340px] lg:items-start">
-        {/* ── Your clinic ─────────────────────────────────────────────────── */}
-        <section className="min-w-0 lg:col-start-2">
-          <h3 className="text-xs font-black uppercase tracking-widest text-slate-500 mb-2">Your clinic</h3>
-          <div className="cp-card p-4">
-            {data?.linkedClinicId && clinics.find((c) => c.linked) ? (
-              <>
-                <p className="text-sm font-black text-slate-800 dark:text-zinc-100">
-                  {clinics.find((c) => c.linked)!.name}
-                </p>
-                <p className="text-[11px] text-slate-500 mt-0.5">Connected — they can see this farm.</p>
-                <div className="mt-3 flex gap-2">
-                  <button className="px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-zinc-700 text-[10px] font-black uppercase tracking-widest text-slate-500"
-                    onClick={openConnect}>Change</button>
-                  <button className="px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-zinc-700 text-[10px] font-black uppercase tracking-widest text-slate-500 hover:text-rose-600"
-                    onClick={() => connect(null)} disabled={saving}>Remove</button>
+      <div className="space-y-4">
+        {/* ONE card of figures with the clinic as its lower lip, and the search + Record button stuck under it.
+            Scrolling squeezes the card to a single line of numbers; the search bar stays. */}
+        <div className="sticky top-0 z-20 -mx-2 px-2 pb-2 pt-0.5" style={{ background: 'var(--cp-bg)' }}>
+          <div className="cp-card overflow-hidden">
+            <div className={`grid grid-cols-3 text-center transition-all ${collapsed ? 'py-1.5' : 'py-3'}`}>
+              {[['Treatments', String(rows.length)], ['Spent', KES(rowsCost)], ['Holding', String(data?.withholding.length ?? 0)]].map(([l, v]) => (
+                <div key={l}>
+                  <p className={`font-black tabular-nums leading-none ${collapsed ? 'text-[13px]' : 'text-xl'}`}>{v}</p>
+                  <p className={`uppercase tracking-widest cp-muted ${collapsed ? 'hidden' : 'text-[9px] mt-1'}`}>{l}</p>
                 </div>
-              </>
-            ) : (
-              <>
-                <Building2 size={18} className="cp-accent-text" />
-                <p className="mt-2 text-sm font-black text-slate-800 dark:text-zinc-100">No clinic connected</p>
-                <p className="mt-1 text-[11px] text-slate-500 leading-relaxed">
-                  A connected clinic can see this farm's animals and records, and come out when
-                  something needs a vet.
-                </p>
-                <button className="cp-btn mt-3 w-full" onClick={openConnect}>
-                  <Building2 size={14} /> Connect a clinic
-                </button>
-                {asked.length > 0 && (
-                  <p className="mt-2.5 text-[11px] text-amber-700 dark:text-amber-300 bg-amber-50 dark:bg-amber-500/10 border border-amber-200 dark:border-amber-500/25 rounded-xl px-3 py-2 leading-relaxed">
-                    Waiting on {asked.map((a) => a.clinicName).join(', ')} — we have asked
-                    {asked.length === 1 ? ' them' : ' them'} to join Farms. You will be able to connect as soon as they do.
-                  </p>
+              ))}
+            </div>
+            {!collapsed && (
+              <div className="border-t px-3.5 py-2.5 flex items-center gap-2.5" style={{ borderColor: 'var(--cp-border)', background: 'rgba(0,0,0,0.025)' }}>
+                <Building2 size={15} className="cp-accent-text shrink-0" />
+                {linkedClinic ? (
+                  <>
+                    <p className="min-w-0 flex-1 text-[12px] font-bold truncate">{linkedClinic.name} <span className="font-medium cp-muted">· connected</span></p>
+                    <button className="text-[10px] font-black uppercase tracking-widest cp-accent-text" onClick={openConnect}>Change</button>
+                    <button className="text-[10px] font-black uppercase tracking-widest text-slate-400" onClick={() => connect(null)} disabled={saving}>Remove</button>
+                  </>
+                ) : (
+                  <>
+                    <p className="min-w-0 flex-1 text-[12px] font-bold truncate">No clinic connected</p>
+                    <button className="text-[10px] font-black uppercase tracking-widest cp-accent-text" onClick={openConnect}>Connect</button>
+                  </>
                 )}
-              </>
+              </div>
             )}
           </div>
-
-          {isFull && (
-            <button className="cp-card p-3.5 mt-2 w-full text-left flex items-center gap-2.5 hover:bg-slate-50 dark:hover:bg-white/[0.03]"
-              onClick={() => navigate('/client/farm')}>
-              <Siren size={15} className="cp-accent-text shrink-0" />
-              <span className="text-xs font-bold text-slate-700 dark:text-zinc-200">Request a farm visit</span>
-            </button>
-          )}
-        </section>
-
-        {/* ── What was actually given ─────────────────────────────────────── */}
-        <section className="min-w-0 lg:col-start-1 lg:row-start-1">
-          <div className="flex items-center justify-between mb-2">
-            <h3 className="text-xs font-black uppercase tracking-widest text-slate-500 flex items-center gap-1.5">
-              <Stethoscope size={13} /> Treatment records
-            </h3>
-            <button className="text-[10px] font-black uppercase tracking-widest cp-accent-text flex items-center gap-1"
-              onClick={() => setTxOpen(true)}>
-              <Plus size={11} /> Record
-            </button>
-          </div>
-          {(data?.clinical.length ?? 0) === 0 ? (
-            <div className="cp-card px-5 py-8 text-center">
-              <p className="text-xs text-slate-500 leading-relaxed max-w-md mx-auto">
-                Record what you gave, to whom, and how long before the milk or meat is safe. Chickens
-                are treated as a flock; a cow can be treated on her own, with her herd, or with the
-                whole farm — you pick.
-              </p>
-              <button className="cp-btn mt-3" onClick={() => setTxOpen(true)}><Plus size={14} /> Record a treatment</button>
+          <div className="mt-2 flex items-center gap-2">
+            <div className="relative flex-1 min-w-0">
+              <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
+              <input value={rq} onChange={(e) => setRq(e.target.value)} placeholder="Search treatments" className="cp-input w-full !pl-9" />
             </div>
-          ) : (
-            <div className="cp-card overflow-hidden divide-y divide-slate-100 dark:divide-zinc-800">
-              {data!.clinical.map((c) => (
-                <div key={c.id} className="group flex items-baseline gap-3 px-3.5 sm:px-4 py-2">
-                  <span className="shrink-0 w-[76px] text-[10px] font-bold uppercase tracking-wider text-slate-400 tabular-nums">
-                    {new Date(c.treatedOn).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}
-                  </span>
-                  <div className="min-w-0 flex-1">
-                    <p className="text-[13px] font-bold text-slate-800 dark:text-zinc-100 truncate">
-                      {c.product}
-                      {(c.milkHeld || c.meatHeld) && (
-                        <span className="ml-1.5 px-1.5 py-0.5 rounded-md bg-amber-100 dark:bg-amber-400/15 text-amber-700 dark:text-amber-300 text-[9px] font-black uppercase tracking-wider">
-                          holding
-                        </span>
-                      )}
-                    </p>
-                    <p className="text-[10px] text-slate-400 truncate">
-                      {[
-                        c.scope === 'FARM' ? 'Whole farm'
-                          : c.scope === 'GROUP' ? c.animalGroupName
-                          : c.farmAnimalName,
-                        c.treatedCount ? `${c.treatedCount} head` : null,
-                        TREATMENT_KINDS.find((k) => k.key === c.kind)?.label,
-                        c.dose,
-                        c.batchNo ? `batch ${c.batchNo}` : null,
-                      ].filter(Boolean).join(' · ')}
-                    </p>
+            {!collapsed && (
+              <button type="button" onClick={() => setFiltersOpen((o) => !o)} aria-label="Filters" className={`shrink-0 w-10 h-10 rounded-xl border grid place-items-center ${filtersOpen ? 'bg-slate-800 text-white border-slate-800' : 'bg-white text-slate-500 border-slate-200'}`}><SlidersHorizontal size={15} /></button>
+            )}
+            <button type="button" onClick={() => setTxOpen(true)} className="cp-btn shrink-0 !py-2.5 !px-3.5 text-[12px] inline-flex items-center gap-1.5"><Plus size={14} /> Record</button>
+          </div>
+          {filtersOpen && !collapsed && (
+            <div className="cp-card p-3 mt-2 space-y-2.5">
+              <FarmDatePicker value={range} onChange={setRange} />
+              <div className="flex gap-1.5 overflow-x-auto no-scrollbar">
+                {[['ALL', 'All'], ['HOLD', 'Holding'], ['FARM', 'Whole farm'], ['GROUP', 'Herds / flocks'], ['ANIMAL', 'One animal']].map(([k, l]) => (
+                  <button key={k} type="button" onClick={() => setScopeF(k)} className={`px-3 py-1.5 rounded-lg text-[11px] font-bold whitespace-nowrap ${scopeF === k ? 'bg-slate-800 text-white' : 'bg-slate-100 text-slate-600'}`}>{l}</button>
+                ))}
+              </div>
+            </div>
+          )}
+        </div>
+
+        {shownRows.length === 0 ? (
+          <div className="cp-card px-5 py-8 text-center">
+            <p className="text-xs text-slate-500 leading-relaxed max-w-md mx-auto">
+              {rows.length === 0
+                ? 'Record what you gave, to whom, what it cost, and how long before the milk or meat is safe. A flock is treated as a flock; a cow can be treated on her own, with her herd, or with the whole farm.'
+                : 'Nothing matches that search or filter.'}
+            </p>
+            {rows.length === 0 && <button className="cp-btn mt-3" onClick={() => setTxOpen(true)}><Plus size={14} /> Record a treatment</button>}
+          </div>
+        ) : (
+          <>
+            {/* Phones and small screens: cards */}
+            <div className="space-y-2 md:hidden">
+              {shownRows.map((r) => (
+                <div key={r.key} className="cp-card p-3.5">
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="min-w-0">
+                      <p className="text-[11px] cp-muted">{day(r.date)}{r.kind ? ` · ${r.kind}` : ''}</p>
+                      <p className="text-[14px] font-black truncate mt-0.5">{r.product}{r.holding && <span className="ml-1.5 px-1.5 py-0.5 rounded-md bg-amber-100 text-amber-700 text-[9px] font-black uppercase tracking-wider align-middle">holding</span>}</p>
+                    </div>
+                    <p className="text-[14px] font-black tabular-nums shrink-0">{r.cost ? KES(r.cost) : '—'}</p>
                   </div>
-                  <button className="shrink-0 p-1 text-transparent group-hover:text-slate-300 hover:!text-rose-500"
-                    onClick={() => removeTreatment(c.id)} title="Remove this record">
-                    <Trash2 size={13} />
-                  </button>
+                  <p className="text-[12px] mt-1.5 font-semibold">{r.who}{r.count ? ` · ${r.count} ${r.count === 1 ? 'head' : 'head'}` : ''}</p>
+                  <p className="text-[11px] cp-muted truncate">{[r.dose, r.vendor, r.batch ? `batch ${r.batch}` : null].filter(Boolean).join(' · ') || ' '}</p>
+                  {r.clinicalId && <button className="mt-1 text-[10px] font-black uppercase tracking-widest text-slate-400" onClick={() => removeTreatment(r.clinicalId!)}>Remove</button>}
                 </div>
               ))}
             </div>
-          )}
-        </section>
-
-        {/* ── Treatments bought ───────────────────────────────────────────── */}
-        <section className="min-w-0 lg:col-start-1 lg:row-start-2">
-          <div className="flex items-center justify-between mb-2">
-            <h3 className="text-xs font-black uppercase tracking-widest text-slate-500">
-              What it cost
-            </h3>
-            {!!data?.spentOnHealth && (
-              <span className="text-[11px] font-black text-slate-600 dark:text-zinc-300">{KES(data.spentOnHealth)}</span>
-            )}
-          </div>
-          {(data?.treatments.length ?? 0) === 0 ? (
-            <div className="cp-card px-5 py-8 text-center">
-              <p className="text-xs text-slate-500">
-                Nothing recorded yet. Anything you log under <strong>Treatment</strong> on the farm
-                page — medicine, dewormer, spray — shows up here with where you bought it.
-              </p>
+            {/* Desktop: a table */}
+            <div className="cp-card overflow-hidden hidden md:block">
+              <table className="w-full text-left text-[12px]">
+                <thead className="text-[10px] uppercase tracking-widest cp-muted border-b" style={{ borderColor: 'var(--cp-border)' }}>
+                  <tr><th className="px-4 py-2.5">Date</th><th>Treatment</th><th>Given to</th><th>Head</th><th>Dose</th><th>Bought from</th><th className="text-right">Cost</th><th className="pr-3" /></tr>
+                </thead>
+                <tbody className="divide-y" style={{ borderColor: 'var(--cp-border)' }}>
+                  {shownRows.map((r) => (
+                    <tr key={r.key}>
+                      <td className="px-4 py-2.5 whitespace-nowrap cp-muted">{day(r.date)}</td>
+                      <td className="font-bold">{r.product}{r.holding && <span className="ml-1.5 px-1.5 py-0.5 rounded-md bg-amber-100 text-amber-700 text-[9px] font-black uppercase">holding</span>}<span className="block text-[10px] font-medium cp-muted">{r.kind}</span></td>
+                      <td>{r.who}</td>
+                      <td className="tabular-nums">{r.count ?? '—'}</td>
+                      <td className="cp-muted">{r.dose ?? '—'}</td>
+                      <td className="cp-muted">{r.vendor ?? '—'}</td>
+                      <td className="text-right font-black tabular-nums">{r.cost ? KES(r.cost) : '—'}</td>
+                      <td className="pr-3 text-right">{r.clinicalId && <button className="p-1 text-slate-300 hover:text-rose-500" onClick={() => removeTreatment(r.clinicalId!)} title="Remove this record"><Trash2 size={13} /></button>}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
             </div>
-          ) : (
-            <div className="cp-card overflow-hidden divide-y divide-slate-100 dark:divide-zinc-800">
-              {data!.treatments.map((e) => (
-                <div key={e.id} className="flex items-baseline gap-3 px-3.5 sm:px-4 py-2">
-                  <span className="shrink-0 w-[76px] text-[10px] font-bold uppercase tracking-wider text-slate-400 tabular-nums">
-                    {new Date(e.entryDate).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}
-                  </span>
-                  <div className="min-w-0 flex-1">
-                    <p className="text-[13px] font-bold text-slate-800 dark:text-zinc-100 truncate">{e.item}</p>
-                    <p className="text-[10px] text-slate-400 truncate">
-                      {[e.quantity != null ? `${e.quantity}${e.unit ? ` ${e.unit.toLowerCase()}` : ''}` : null,
-                        e.animalGroupName, e.vendorSupplierName || e.vendorName].filter(Boolean).join(' · ')}
-                    </p>
-                  </div>
-                  <span className="shrink-0 text-[13px] font-black text-slate-600 dark:text-zinc-300 tabular-nums">
-                    {KES(e.amount)}
-                  </span>
-                </div>
-              ))}
-            </div>
-          )}
-        </section>
+          </>
+        )}
 
         {/* ── Who you have dealt with ─────────────────────────────────────── */}
         <section className="min-w-0 lg:col-start-1 lg:row-start-3">

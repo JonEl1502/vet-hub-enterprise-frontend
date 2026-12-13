@@ -1,3 +1,4 @@
+import { useThemeMode, type ThemeMode } from '../../../hooks/useThemeMode';
 import React, { useRef, useEffect, useMemo, useState } from 'react';
 import {
   Home, Users, Tag, Calendar, Hash, Bookmark, PenLine, User as UserIcon,
@@ -177,9 +178,12 @@ const CommunityApp: React.FC<Props> = ({
 
   // The feed column is the one that scrolls to the top when the side menu is used.
   const feedRef = useRef<HTMLElement | null>(null);
+  const [profileOpen, setProfileOpen] = useState(false);
+  const { mode: themeMode, setMode: setThemeMode } = useThemeMode();
   const toTop = () => {
     feedRef.current?.scrollTo({ top: 0 });
     window.scrollTo({ top: 0 });
+    document.getElementById('community-scroll')?.scrollTo({ top: 0 });
   };
   // A new menu item, a post opened, a tag picked: start at the top of what loads.
   useEffect(() => { toTop(); }, [view, screen.name]);
@@ -210,7 +214,7 @@ const CommunityApp: React.FC<Props> = ({
     <CommunityAccessGateProvider hasAccess={hasCommunityAccess} onGetAccess={onGoToBilling}>
     {/* A warmer ground than the clinic app, on purpose: you should be able to
        feel which room you are in before reading a word. */}
-    <div className="min-h-screen bg-[#F4F1EA] dark:bg-[#12100C] text-slate-900 dark:text-zinc-100">
+    <div className="h-[100dvh] overflow-hidden bg-[#F4F1EA] dark:bg-[#12100C] text-slate-900 dark:text-zinc-100">
 
       {/* Preview countdown (2026-09-18) — floats over content rather than
           taking a row in the fixed rail's own layout, since it only exists
@@ -245,14 +249,14 @@ const CommunityApp: React.FC<Props> = ({
             own purple. Community is a platform brand, not the tenant's, and
             a logo that changes colour per customer is not a logo. Matches the
             committed SVGs in public/ exactly. */}
-        <button
+        {!hideBack && <button
           onClick={() => { setDrawerOpen(false); onBackToWork(); }}
-          className="md:hidden mb-2 flex items-center gap-2.5 rounded-xl bg-[#12312A] text-white px-3 py-2.5 text-[12.5px] font-bold"
+          className="mb-2 flex items-center gap-2.5 rounded-xl bg-[#12312A] text-white px-3 py-2.5 text-[12.5px] font-bold"
         >
-          <ArrowLeft size={16} className="shrink-0" /> Back to work{workspaceName ? <span className="ml-auto text-[10px] font-semibold text-white/60 truncate max-w-[90px]">{workspaceName}</span> : null}
-        </button>
+          <ArrowLeft size={16} className="shrink-0" /> Back to work{!!waitingCount && <span className="ml-auto shrink-0 rounded-full bg-amber px-1.5 py-0.5 text-[8.5px] font-extrabold text-[#3A2A05]">{waitingCount}</span>}
+        </button>}
         <div className="px-1.5 pt-1 pb-5">
-          <CommunityWordmark className="w-full max-w-[178px] h-auto text-[#12312A] dark:text-zinc-100" />
+          <CommunityWordmark className="w-full max-w-[148px] h-auto text-[#12312A] dark:text-zinc-100" />
         </div>
 
         <p className="px-3 pt-1 pb-1.5 text-[9px] font-display font-extrabold uppercase tracking-[0.14em] text-slate-400">Community</p>
@@ -315,9 +319,9 @@ const CommunityApp: React.FC<Props> = ({
         )}
       </aside>
 
-      <div className="md:ml-[214px] min-w-0 min-[1120px]:h-[100dvh] min-[1120px]:overflow-hidden">
+      <div className="md:ml-[214px] min-w-0 h-[100dvh] flex flex-col overflow-hidden">
         {/* ══ Community's own header ══ */}
-        <header className="sticky top-0 z-30 flex h-[60px] items-center gap-3 border-b border-slate-200 dark:border-zinc-800 bg-[#F4F1EA]/90 dark:bg-[#12100C]/90 px-4 sm:px-5 backdrop-blur">
+        <header className="shrink-0 z-30 flex h-[60px] items-center gap-3 border-b border-slate-200 dark:border-zinc-800 bg-[#F4F1EA]/90 dark:bg-[#12100C]/90 px-4 sm:px-5 backdrop-blur">
           <div className="hidden lg:flex flex-1 max-w-sm items-center gap-2 rounded-full border border-slate-200 dark:border-zinc-800 bg-white dark:bg-[#1A1814] px-3.5 py-2 text-[12.5px] font-semibold text-slate-400">
             <Search size={14} /> Search posts, people, topics
           </div>
@@ -326,7 +330,7 @@ const CommunityApp: React.FC<Props> = ({
             <Menu size={20} />
           </button>
           <div className="md:hidden shrink-0">
-            <CommunityWordmark className="w-[128px] h-auto text-[#12312A] dark:text-zinc-100" />
+            <CommunityWordmark className="w-[104px] h-auto text-[#12312A] dark:text-zinc-100" />
           </div>
           <span className="flex-1" />
 
@@ -335,34 +339,33 @@ const CommunityApp: React.FC<Props> = ({
             <span className="absolute right-1.5 top-1.5 h-[7px] w-[7px] rounded-full border-2 border-[#F4F1EA] dark:border-[#12100C] bg-amber" />
           </button>
 
-          {/* THE WAY OUT. A bordered pill, not a text link — it is the one
-              control that leaves, and it names where it returns to. */}
-          {!hideBack && <button
-            onClick={onBackToWork}
-            className="flex shrink-0 items-center gap-2.5 rounded-xl border border-slate-200 dark:border-zinc-800 bg-white dark:bg-[#1A1814] py-1.5 pl-2.5 pr-3 shadow-sm hover:border-seafoam group"
-          >
-            <ArrowLeft size={15} className="text-slate-400 group-hover:text-seafoam shrink-0" />
-            <span className="text-left leading-tight">
-              <span className="block text-[10px] font-display font-extrabold tracking-wide text-pine dark:text-zinc-100">Back to work</span>
-              {workspaceName && <span className="hidden sm:block text-[9.5px] font-semibold text-slate-400">{workspaceName}</span>}
-            </span>
-            {/* What is piling up while you browse. Community is the one screen
-                where twenty minutes disappear with a patient in the waiting room. */}
-            {!!waitingCount && (
-              <span className="shrink-0 rounded-full bg-amber px-1.5 py-0.5 text-[8.5px] font-display font-extrabold text-[#3A2A05]">
-                {waitingCount} waiting
-              </span>
-            )}
-          </button>}
-
           {/* Who you are posting AS. The clinic shell carries this and its
               absence here made Community read like a different login. */}
-          <span
-            title={user?.name || 'You'}
-            className="grid h-8 w-8 shrink-0 place-items-center rounded-[10px] bg-gradient-to-br from-pine to-seafoam font-display text-xs font-extrabold text-white"
-          >
-            {(user?.name || 'V').charAt(0).toUpperCase()}
-          </span>
+          <div className="relative">
+            <button
+              type="button" onClick={() => setProfileOpen((o) => !o)} aria-haspopup="menu" aria-expanded={profileOpen} title={user?.name || 'You'}
+              className="grid h-8 w-8 shrink-0 place-items-center rounded-[10px] bg-gradient-to-br from-pine to-seafoam font-display text-xs font-extrabold text-white"
+            >
+              {(user?.name || 'V').charAt(0).toUpperCase()}
+            </button>
+            {profileOpen && (
+              <>
+                <div className="fixed inset-0 z-40" onClick={() => setProfileOpen(false)} aria-hidden="true" />
+                <div role="menu" className="absolute right-0 mt-2 w-56 rounded-2xl border border-slate-200 dark:border-zinc-700 bg-white dark:bg-zinc-900 shadow-xl z-50 overflow-hidden">
+                  <p className="px-3.5 py-3 text-sm font-black truncate border-b border-slate-100 dark:border-zinc-800">{user?.name || 'You'}</p>
+                  <div className="p-2.5">
+                    <p className="text-[9px] font-extrabold uppercase tracking-widest text-slate-400 mb-1.5">Appearance</p>
+                    <div className="flex bg-slate-100 dark:bg-zinc-800 rounded-xl p-0.5">
+                      {([['light', 'Light'], ['dark', 'Dark'], ['system', 'Auto']] as const).map(([v, l]) => (
+                        <button key={v} type="button" onClick={() => setThemeMode(v as ThemeMode)} className={`flex-1 py-1.5 rounded-lg text-[11px] font-bold ${themeMode === v ? 'bg-white dark:bg-zinc-700 shadow text-pine dark:text-zinc-100' : 'text-slate-500 dark:text-zinc-400'}`}>{l}</button>
+                      ))}
+                    </div>
+                  </div>
+                  <button type="button" onClick={() => { setProfileOpen(false); go('profile'); }} className="w-full text-left px-3.5 py-2.5 text-sm font-bold border-t border-slate-100 dark:border-zinc-800 hover:bg-slate-50 dark:hover:bg-zinc-800">My community profile</button>
+                </div>
+              </>
+            )}
+          </div>
         </header>
 
         {/* Four columns counting the fixed rail: nav · feed · marketplace ·
@@ -370,7 +373,7 @@ const CommunityApp: React.FC<Props> = ({
             first, then the marketplace. The feed never goes. */}
         {/* From 1120px up each column scrolls on its own (the page itself does not); below that it is one
             column and the page scrolls as usual (user, 2026-12-12). */}
-        <div className="grid items-start gap-4 min-[1120px]:gap-[18px] px-4 sm:px-5 pt-5 pb-28 md:pb-20 min-[1120px]:pb-0 max-w-[1520px] min-[1120px]:h-[calc(100dvh-60px)] min-[1120px]:items-stretch
+        <div id="community-scroll" className="grid items-start gap-4 min-[1120px]:gap-[18px] px-4 sm:px-5 pt-5 pb-28 md:pb-20 min-[1120px]:pb-0 max-w-[1520px] flex-1 min-h-0 overflow-y-auto overscroll-contain min-[1120px]:overflow-visible min-[1120px]:items-stretch
                         grid-cols-1
                         min-[1120px]:grid-cols-[minmax(0,1fr)_288px]
                         min-[1400px]:grid-cols-[minmax(0,1fr)_288px_268px]">
