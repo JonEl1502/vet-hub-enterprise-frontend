@@ -12,6 +12,7 @@
  * about one at a time. So this screen never nags a free account to name
  * anything it should not.
  */
+import { AnimalsTopStats, AnimalBio, AnimalCharts } from './AnimalStatsPanels';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   Plus, Search, Scale, Sparkles, ChevronRight, Loader2, Baby, Milk, X, Tag, Pencil, Utensils, Droplet, Lock,
@@ -564,6 +565,8 @@ const ClientFarmAnimals: React.FC<Props> = ({ farmId, groups, tier, onChanged, o
             );
           })()}
 
+          <AnimalBio animal={detail} age={ageOf(detail.dob, detail.dobIsApprox)} />
+          {summary && <AnimalCharts animal={detail} summary={summary} />}
           {summary && (
             <div className="grid grid-cols-3 gap-2" data-testid="animal-totals">
               <div className="cp-card p-3 text-center">
@@ -875,8 +878,9 @@ const ClientFarmAnimals: React.FC<Props> = ({ farmId, groups, tier, onChanged, o
 
   return (
     <div className="space-y-3">
+      <AnimalsTopStats farmId={farmId} groups={groups} animals={animals} />
       <div className="flex flex-wrap items-center gap-2">
-        <div className="relative flex-1 min-w-[180px]">
+        <div className="relative w-full sm:w-auto sm:flex-1 sm:min-w-[180px]">
           <Search size={13} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
           <input
             className="cp-input w-full !pl-8"

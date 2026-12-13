@@ -65,6 +65,7 @@ const FARM_NAV: NavTab[] = [
   { to: '/client/farm/animals', label: 'Animals', icon: Beef },
   { to: '/client/farm/feeding', label: 'Feeding', icon: Wheat },
   { to: '/client/farm/produce', label: 'Produce', icon: Milk },
+  { to: '/client/farm/expenses', label: 'Expenses', icon: Receipt },
   { to: '/client/farm/store', label: 'Store', icon: Package },
   { to: '/client/farm/visits', label: 'Vet visits', icon: CalendarCheck },
   { to: '/client/farm/medical', label: 'Medical', icon: Stethoscope },
@@ -87,7 +88,7 @@ const FARM_NAV: NavTab[] = [
  */
 const FARM_BAR_LEFT = ['/client/farm', '/client/farm/animals'];
 const FARM_BAR_RIGHT = ['/client/farm/medical'];
-const FARM_MORE = ['/client/farm/feeding', '/client/farm/produce', '/client/farm/visits', '/client/farm/store', '/client/market', '/client/messages', '/client/community', '/client/settings'];
+const FARM_MORE = ['/client/farm/feeding', '/client/farm/produce', '/client/farm/expenses', '/client/farm/visits', '/client/farm/store', '/client/market', '/client/messages', '/client/community', '/client/settings'];
 
 const ClientLayout: React.FC = () => {
   const { user, logout } = useAuth();

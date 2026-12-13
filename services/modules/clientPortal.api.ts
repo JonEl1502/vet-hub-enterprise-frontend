@@ -413,7 +413,12 @@ export interface AnimalRepro {
   daysInMilk: number | null; lactatingSince: string | null; driedOffOn: string | null;
   breedingMethod: 'NATURAL' | 'AI' | 'UNKNOWN' | null;
 }
+export interface AnimalSeries { qty30d: number; value30d: number; series: { d: string; v: number }[] }
 export interface AnimalSummary {
+  money?: {
+    spent30d: number; earned30d: number; net30d: number; feedCost30d: number;
+    milk: AnimalSeries; eggs: AnimalSeries; other: AnimalSeries; feedSeries: { d: string; v: number }[];
+  };
   feed: { kg30d: number; byItem: { name: string; kg: number }[] };
   milk: { litres30d: number; litres7d: number; perDay7d: number };
 }

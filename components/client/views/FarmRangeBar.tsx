@@ -1,4 +1,5 @@
-import React, { useState } from 'react';
+import React from 'react';
+import { DateRangePicker } from '../../shared/common/DateRangePicker';
 import { Search, X } from 'lucide-react';
 import { addDays, dayKey } from '../useActiveFarm';
 
@@ -16,30 +17,21 @@ export const rangeLabel = (r: FarmRange) =>
   r.preset === 'today' ? 'Today' : r.preset === '7d' ? 'Last 7 days' : r.preset === 'month' ? 'This month' : r.preset === '90d' ? 'Last 90 days'
     : `${new Date(`${r.from}T12:00:00`).toLocaleDateString(undefined, { day: 'numeric', month: 'short' })} – ${new Date(`${r.to}T12:00:00`).toLocaleDateString(undefined, { day: 'numeric', month: 'short' })}`;
 
-const PRESETS = [['today', 'Today'], ['7d', '7 days'], ['month', 'This month'], ['90d', '90 days'], ['custom', 'Pick dates']] as const;
+const toKey = (d: Date) => dayKey(d);
+const fromKey = (k: string) => new Date(`${k}T12:00:00`);
 
-/** The date picker every farm page shares: presets plus a custom range. `dark` styles it for the green hero. */
-export const FarmDatePicker: React.FC<{ value: FarmRange; onChange: (r: FarmRange) => void; dark?: boolean }> = ({ value, onChange, dark }) => {
-  const [open, setOpen] = useState(value.preset === 'custom');
-  const chip = (on: boolean) => dark
-    ? `px-2.5 py-1 rounded-full text-[10px] font-black whitespace-nowrap ${on ? 'bg-white text-[#1b3520]' : 'bg-white/10 text-white/80 border border-white/20'}`
-    : `px-3 py-1.5 rounded-full text-[11px] font-bold whitespace-nowrap border ${on ? 'bg-pine text-white border-pine' : 'bg-white text-slate-600 border-slate-200'}`;
-  return (
-    <div>
-      <div className="flex gap-1.5 overflow-x-auto no-scrollbar">
-        {PRESETS.map(([k, l]) => (
-          <button key={k} type="button" className={chip(value.preset === k)} onClick={() => { if (k === 'custom') { setOpen(true); onChange(rangeFor('custom', value)); } else { setOpen(false); onChange(rangeFor(k)); } }}>{l}</button>
-        ))}
-      </div>
-      {open && (
-        <div className="mt-2 grid grid-cols-2 gap-2">
-          <input type="date" value={value.from} max={value.to} onChange={(e) => e.target.value && onChange({ ...value, preset: 'custom', from: e.target.value })} className="cp-input w-full" />
-          <input type="date" value={value.to} min={value.from} max={today()} onChange={(e) => e.target.value && onChange({ ...value, preset: 'custom', to: e.target.value })} className="cp-input w-full" />
-        </div>
-      )}
-    </div>
-  );
-};
+/** The farm pages use the app's one shared date range picker (same as the clinic and supplier sides). `dark` styles its button for the green hero. */
+export const FarmDatePicker: React.FC<{ value: FarmRange; onChange: (r: FarmRange) => void; dark?: boolean }> = ({ value, onChange, dark }) => (
+  <DateRangePicker
+    value={{ start: fromKey(value.from), end: fromKey(value.to) }}
+    onChange={(r) => {
+      if (!r?.start || !r?.end) return onChange(rangeFor('today'));
+      const from = toKey(r.start); const to = toKey(r.end > new Date() ? new Date() : r.end);
+      onChange({ from, to, preset: 'custom' });
+    }}
+    buttonClassName={dark ? '!bg-white/10 !border-white/25 !text-white' : undefined}
+  />
+);
 
 /** Search + date range + filter chips: the top of every record page. */
 const FarmRangeBar: React.FC<{
