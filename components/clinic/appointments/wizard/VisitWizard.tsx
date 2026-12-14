@@ -788,7 +788,7 @@ const VisitWizardInner: React.FC<Props> = ({ visit, pet, client, staff, activeCl
           {billOpen && (
             <div className="px-2.5 pb-3 space-y-3 overflow-y-auto custom-scrollbar max-h-[72vh]">
               {/* Running bill — real line-items from the visit. */}
-              <div className="bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800 rounded-xl p-3 space-y-2">
+              <div className="bg-gradient-to-b from-seafoam/15 to-seafoam/5 dark:from-seafoam/20 dark:to-zinc-900 border border-seafoam/40 rounded-xl p-3 space-y-2">
                 {/* Header row — the rail is a SUMMARY; the full document lives
                     on the Bill & Invoice tab, so give it a way through instead
                     of making people hunt for the tab (user, 2026-08-04). */}
@@ -880,6 +880,13 @@ const VisitWizardInner: React.FC<Props> = ({ visit, pet, client, staff, activeCl
                 <span className={`inline-block px-2 py-0.5 rounded text-[8px] font-black uppercase tracking-widest ${visit.isPaid ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-400' : 'bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-400'}`}>
                   {visit.isPaid ? `Paid · ${visit.paymentMethod}` : 'Unbilled'}
                 </span>
+                {/* One tap to the Bill & Invoice tab to raise and settle the bill. */}
+                {goBilling && (
+                  <button type="button" onClick={goBilling}
+                    className="w-full flex items-center justify-center gap-1.5 py-2 rounded-lg bg-pine text-white text-[10px] font-black uppercase tracking-widest hover:bg-pine/90 transition-all">
+                    <Receipt size={12} /> {visit.isPaid ? 'View bill' : 'Bill now'}
+                  </button>
+                )}
                 {/* Inline add — the search opens right above the buttons (user,
                     2026-08-01), same control as the Diagnostics step. Falls
                     back to the Add Services panel when no inject context. */}
