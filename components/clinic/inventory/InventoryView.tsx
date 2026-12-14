@@ -305,6 +305,7 @@ const InventoryView: React.FC<InventoryViewProps> = ({ inventory, clinic, onUpda
     // ERP reorder controls (P2b).
     maxLevel: number | undefined;
     reorderQty: number | undefined;
+    minSellQty: number | null;
     barcode: string;
     sellUnit: string;
     costUnit: string;
@@ -325,7 +326,7 @@ const InventoryView: React.FC<InventoryViewProps> = ({ inventory, clinic, onUpda
     name: '', category: 'Antibiotics', sku: '', batchNumber: '', quantity: 0, minThreshold: 5, unit: 'Tablet', form: 'TABLET', packSize: undefined, billable: true, manufacturer: '', imageUrl: '', countryOfOrigin: '', storageConditions: '', prescriptionOnly: false, price: 0, costPrice: 0,
     expiryDate: new Date(new Date().setFullYear(new Date().getFullYear() + 1)).toISOString().split('T')[0],
     supplierId: suppliers[0]?.id ? Number(suppliers[0].id) : undefined,
-    mainCategory: 'MEDICINE', subcategories: [], species: [], maxLevel: undefined, reorderQty: undefined, barcode: '', sellUnit: '', costUnit: '', sellQty: 1, packOf: undefined, injectionUnitMl: 10,
+    mainCategory: 'MEDICINE', subcategories: [], species: [], maxLevel: undefined, reorderQty: undefined, minSellQty: null, barcode: '', sellUnit: '', costUnit: '', sellQty: 1, packOf: undefined, injectionUnitMl: 10,
     feeService: undefined, feeAdmin: undefined, feeInjection: undefined, feePrescription: undefined,
   });
   /**
@@ -531,6 +532,7 @@ const InventoryView: React.FC<InventoryViewProps> = ({ inventory, clinic, onUpda
       species: Array.isArray(item.species) ? item.species : [],
       maxLevel: item.maxLevel ?? undefined,
       reorderQty: item.reorderQty ?? undefined,
+      minSellQty: (item as any).minSellQty ?? null,
       barcode: item.barcode ?? '',
       sellUnit: meta.sellUnit ?? '',
       costUnit: meta.costUnit ?? '',
@@ -803,7 +805,7 @@ const InventoryView: React.FC<InventoryViewProps> = ({ inventory, clinic, onUpda
       costPrice: 0,
       expiryDate: new Date(new Date().setFullYear(new Date().getFullYear() + 1)).toISOString().split('T')[0],
       supplierId: suppliers[0]?.id ? Number(suppliers[0].id) : undefined,
-      mainCategory: 'MEDICINE', subcategories: [], species: [], maxLevel: undefined, reorderQty: undefined, barcode: '', sellUnit: '', costUnit: '', sellQty: 1, packOf: undefined, injectionUnitMl: 10,
+      mainCategory: 'MEDICINE', subcategories: [], species: [], maxLevel: undefined, reorderQty: undefined, minSellQty: null, barcode: '', sellUnit: '', costUnit: '', sellQty: 1, packOf: undefined, injectionUnitMl: 10,
       // Inherit the clinic's DEFAULT service charges (Clinic Management →
       // Billables) so the same four numbers aren't retyped per product. Only
       // applied to a NEW item — `startEdit` reads the item's own saved fees, so
@@ -1912,6 +1914,15 @@ const InventoryView: React.FC<InventoryViewProps> = ({ inventory, clinic, onUpda
                   <input type="number" min="0" placeholder="Auto"
                     className="w-full bg-slate-50 dark:bg-zinc-800 border border-slate-200 dark:border-zinc-700 rounded-lg px-2.5 py-2 text-pine dark:text-zinc-100 font-black outline-none focus:ring-2 focus:ring-seafoam/20 text-sm"
                     value={itemForm.reorderQty ?? ''} onChange={e => setItemForm({ ...itemForm, reorderQty: e.target.value === '' ? undefined : Number(e.target.value) })} />
+                </div>
+                <div className="space-y-1">
+                  <label className="text-[9px] font-black text-seafoam uppercase tracking-widest px-1">Dispense in decimals?</label>
+                  <div className="flex gap-1">
+                    {([[null, 'Yes (0.5, 1.5)'], [1, 'Whole only']] as const).map(([v, l]) => (
+                      <button key={l} type="button" onClick={() => setItemForm({ ...itemForm, minSellQty: v })}
+                        className={`flex-1 rounded-lg border px-2 py-2 text-[10px] font-black uppercase tracking-wider ${((itemForm.minSellQty ?? 0) >= 1) === (v === 1) ? 'bg-seafoam text-white border-seafoam' : 'bg-slate-50 dark:bg-zinc-800 border-slate-200 dark:border-zinc-700 text-slate-500'}`}>{l}</button>
+                    ))}
+                  </div>
                 </div>
                 <div className="space-y-1">
                   <label className="text-[9px] font-black text-seafoam uppercase tracking-widest px-1">Barcode</label>

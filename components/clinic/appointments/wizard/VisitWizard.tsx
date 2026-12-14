@@ -1,11 +1,12 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
-  ChevronLeft, ChevronRight, ChevronUp, CheckCircle2, Clock, Receipt,
+  ChevronLeft, ChevronRight, ChevronUp, Trash2, CheckCircle2, Clock, Receipt,
   PanelRightClose, PanelRightOpen, RefreshCw,
   ExternalLink, AlertTriangle, Loader2, Siren,
   Workflow, Lock,
 } from 'lucide-react';
 import { Visit, Pet, Client, Clinic } from '../../../../types';
+import { consumablesAPI } from '../../../../services/modules/consumables.api';
 import { STEP_DEFS } from './entryPoints';
 import TemplateStep from './steps/TemplateStep';
 import { workflowTemplatesAPI, procedureTemplatesAPI, ProcedureTemplate, toast } from '../../../../services';
@@ -825,18 +826,20 @@ const VisitWizardInner: React.FC<Props> = ({ visit, pet, client, staff, activeCl
                       ) : (
                         <>
                           <input
-                            type="number" min={0} step={1} defaultValue={(t as any).quantity ?? 1}
+                            type="number" min={0} step="any" defaultValue={(t as any).quantity ?? 1}
                             key={`q-${t.id}-${(t as any).quantity ?? 1}`}
-                            title="Quantity"
+                            title="Quantity (decimals allowed)"
                             onBlur={e => {
                               const q = Number(e.target.value);
-                              if (q > 0 && q !== ((t as any).quantity ?? 1)) onUpdateTask(Number(t.id), { quantity: q });
+                              const oldQ = Number((t as any).quantity ?? 1) || 1;
+                              // The stored price is the LINE total, so a new quantity reprices the line at the same unit price.
+                              if (q > 0 && q !== oldQ) onUpdateTask(Number(t.id), { quantity: q, price: Math.round((Number(t.price ?? 0) / oldQ) * q * 100) / 100 });
                             }}
                             onKeyDown={e => { if (e.key === 'Enter') (e.target as HTMLInputElement).blur(); }}
                             className="w-9 shrink-0 px-1 py-0.5 bg-slate-50 dark:bg-zinc-950 border border-slate-200 dark:border-zinc-800 rounded text-[9px] font-black font-mono text-center text-pine dark:text-zinc-100 focus:outline-none focus:ring-1 focus:ring-seafoam"
                           />
                           <input
-                            type="number" min={0} step={1} defaultValue={t.price ?? 0}
+                            type="number" min={0} step="any" defaultValue={t.price ?? 0}
                             key={`p-${t.id}-${t.price}`}
                             title="Amount"
                             onBlur={e => {
@@ -847,6 +850,10 @@ const VisitWizardInner: React.FC<Props> = ({ visit, pet, client, staff, activeCl
                             className="w-16 shrink-0 px-1 py-0.5 bg-slate-50 dark:bg-zinc-950 border border-slate-200 dark:border-zinc-800 rounded text-[10px] font-black font-mono text-right text-pine dark:text-zinc-100 focus:outline-none focus:ring-1 focus:ring-seafoam"
                           />
                         </>
+                      )}
+                      {!locked && onDeleteTask && (
+                        <button type="button" onClick={() => { if (window.confirm(`Remove "${t.name}" from the bill?`)) onDeleteTask(Number(t.id)); }}
+                          aria-label={`Remove ${t.name}`} title="Remove" className="shrink-0 p-0.5 text-slate-300 hover:text-rose-500"><Trash2 size={11} /></button>
                       )}
                     </div>
                   ))}
@@ -867,9 +874,19 @@ const VisitWizardInner: React.FC<Props> = ({ visit, pet, client, staff, activeCl
                         {m.inventoryItem?.name || m.name || 'Item'}
                         {Number(m.quantity) > 1 && <span className="text-slate-400"> × {Number(m.quantity)}</span>}
                       </span>
+                      {!locked && (
+                        <input type="number" min={0} step="any" defaultValue={Number(m.quantity) || 1} key={`mq-${m.id}-${m.quantity}`} title="Quantity (decimals allowed)"
+                          onBlur={async e => { const q = Number(e.target.value); if (q > 0 && q !== Number(m.quantity)) { const r = await consumablesAPI.update(m.id, { quantity: q }); if (r.success) onRefreshVisit?.(); } }}
+                          onKeyDown={e => { if (e.key === 'Enter') (e.target as HTMLInputElement).blur(); }}
+                          className="w-11 shrink-0 px-1 py-0.5 bg-slate-50 dark:bg-zinc-950 border border-slate-200 dark:border-zinc-800 rounded text-[9px] font-black font-mono text-center text-pine dark:text-zinc-100 focus:outline-none focus:ring-1 focus:ring-seafoam" />
+                      )}
                       <span className="text-[10px] font-black text-pine dark:text-zinc-100 font-mono shrink-0">
                         {Number(m.lineTotal ?? (Number(m.unitPrice) || 0) * (Number(m.quantity) || 0)).toLocaleString()}
                       </span>
+                      {!locked && (
+                        <button type="button" aria-label="Remove item" title="Remove" className="shrink-0 p-0.5 text-slate-300 hover:text-rose-500"
+                          onClick={async () => { if (!window.confirm(`Remove "${m.inventoryItem?.name || m.name || 'this item'}" from the bill?`)) return; const r = await consumablesAPI.remove(m.id); if (r.success) onRefreshVisit?.(); }}><Trash2 size={11} /></button>
+                      )}
                     </div>
                   ))}
                 </div>

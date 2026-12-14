@@ -95,7 +95,9 @@ const QtyUnitControl: React.FC<Props> = ({ item, value, onChange, className = ''
   const pack = Number(item?.packSize ?? 0);
   const split = isSplitUnit(item) && !!stock && Number.isFinite(pack) && pack > 1;
 
-  const clamp = (n: number) => Math.min(MAX_SELL_QTY, Math.max(0, n));
+  // An item marked "whole only" (minSellQty >= 1) never takes a fraction.
+  const whole = Number(item?.minSellQty ?? 0) >= 1;
+  const clamp = (n: number) => Math.min(MAX_SELL_QTY, Math.max(0, whole ? Math.ceil(n) : n));
   const [inStock, setInStock] = React.useState(false);
   const useStock = allowStockUnit && split && inStock;
   const shown = useStock ? value / pack : value;
@@ -107,7 +109,7 @@ const QtyUnitControl: React.FC<Props> = ({ item, value, onChange, className = ''
   return (
     <span className={`inline-flex items-center gap-1.5 ${className}`}>
       <input
-        type="number" min={0} max={MAX_SELL_QTY} step="any" disabled={disabled}
+        type="number" min={0} max={MAX_SELL_QTY} step={whole ? 1 : 'any'} disabled={disabled}
         /**
          * ⚠️ Show EXACTLY what will be billed. The box rounded to 2dp while the
          * stored value kept 3, so a typed 0.254 sat in the field as "0.25" and

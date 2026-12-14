@@ -507,6 +507,8 @@ export interface TaskAttachment {
 }
 
 export interface ApptTask {
+  /** How many were given; `price` is the line total. Fractions allowed. */
+  quantity?: number;
   id: number;
   name: string;
   category: string;
