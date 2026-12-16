@@ -14,17 +14,19 @@
   <!-- This app is now served directly at the apex (vethubcore.com, since
        2026-09-17) and is the indexable home of the brand — no noindex. -->
   <meta name="theme-color" content="#144E35">
-  <style>.app-route #seo-home{display:none}</style>
+  <style>.js #seo-home{display:none}</style>
   <!-- Boot loader (2026-11-14): the centred C-paw while the app's code
        downloads. Before this, every app page was blank for several seconds on
-       a cold load. Shown on app routes only ("/" keeps its crawler text),
-       faded in after 150ms so a fast load never flashes it, and replaced by
+       a cold load. Shown on every route, "/" included: the crawler text below
+       was painting as an unstyled page before the app mounted (2026-12-16).
+       Without JS there is no `js` class, so crawlers still get the text.
+       Faded in after 150ms so a fast load never flashes it, and replaced by
        createRoot() on mount like the rest of #root. Same tile as
        components/shared/common/LoadingSpinner.tsx. -->
   <style>
     #boot-loader{display:none}
-    .app-route #boot-loader{display:flex;position:fixed;inset:0;align-items:center;justify-content:center;background:#f8fafc;opacity:0;animation:bl-in .25s ease-out .15s forwards}
-    @media (prefers-color-scheme:dark){.app-route #boot-loader{background:#09090b}}
+    .js #boot-loader{display:flex;position:fixed;inset:0;align-items:center;justify-content:center;background:#f8fafc;opacity:0;animation:bl-in .25s ease-out .15s forwards}
+    @media (prefers-color-scheme:dark){.js #boot-loader{background:#09090b}}
     #boot-loader .bl-tile{width:64px;height:64px;border-radius:16px;background:#144E35;padding:12px;box-sizing:border-box;box-shadow:0 20px 25px -5px rgba(20,78,53,.2)}
     #boot-loader .bm-arc{stroke-dasharray:220;animation:bm-draw 1.8s ease-in-out infinite}
     #boot-loader .bm-paw1,#boot-loader .bm-paw2{transform-box:fill-box;transform-origin:center;animation:bm-paw 1.8s ease-in-out infinite}
@@ -34,7 +36,13 @@
     @keyframes bm-paw{0%,100%{opacity:.45;transform:scale(.88)}50%{opacity:1;transform:scale(1)}}
     @media (prefers-reduced-motion:reduce){#boot-loader .bm-arc,#boot-loader .bm-paw1,#boot-loader .bm-paw2{animation:none}}
   </style>
-  <script>if (location.pathname !== '/') document.documentElement.classList.add('app-route');</script>
+  <script>
+    document.documentElement.classList.add('js');
+    // If the app's code never arrives, give the homepage its text back instead of spinning forever.
+    if (location.pathname === '/') setTimeout(function () {
+      if (document.getElementById('seo-home')) document.documentElement.classList.remove('js');
+    }, 20000);
+  </script>
   <link rel="canonical" href="https://vethubcore.com/">
   <link rel="icon" type="image/svg+xml" href="/vethubcore-favicon.svg">
   <link rel="icon" type="image/png" sizes="64x64" href="/favicon-64.png">
@@ -186,8 +194,8 @@
     <!-- Crawler-visible homepage (2026-10-28). Plain HTML, NOT <noscript>:
          SEO checkers and non-JS crawlers ignore <noscript>, so the page read
          as 0 words, no H1, no internal links. createRoot() replaces all of
-         this on mount. Hidden off "/" (see the head script) so app routes
-         don't flash marketing copy before React loads. -->
+         this on mount. Hidden whenever JS runs (see the head script), so
+         nobody sees it flash before React loads. -->
     <div id="seo-home" style="max-width:960px;margin:0 auto;padding:24px 16px;font-family:system-ui,sans-serif;line-height:1.55">
       <header>
         <a href="/" style="font-weight:700;font-size:20px;color:#144E35;text-decoration:none">VetHub<span style="color:#F2A41C">Core</span></a>
