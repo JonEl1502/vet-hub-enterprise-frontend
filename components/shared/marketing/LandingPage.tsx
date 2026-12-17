@@ -194,10 +194,10 @@ const Nav: React.FC<{ onLogin: () => void; onRegister: () => void; onPricing: ()
             ? 'bg-white shadow-[0_0.75rem_1.5rem_rgba(24,28,37,0.1)]'
             : 'bg-white/12 backdrop-blur-xl border border-white/15 shadow-[0_0.5rem_1rem_rgba(0,0,0,0.2)]'}`}
       >
-        <div className="px-3 md:px-4 h-14 flex items-center justify-between gap-2">
-          <a href="#" className="flex items-center gap-2 shrink-0 pl-2">
-            <div className="w-7 h-7 rounded-md bg-[#1C7A5B] flex items-center justify-center p-1"><img src="/vethubcore-mark-white.svg" alt="VetHubCore" className="w-full h-full object-contain" /></div>
-            <span className={`font-black text-[15px] tracking-tight transition-colors ${onDark ? 'text-white' : 'text-[#144E35]'}`}>
+        <div className="px-3 md:px-4 h-16 flex items-center justify-between gap-2">
+          <a href="#" className="flex items-center gap-2 md:gap-2.5 shrink-0 pl-1 md:pl-1.5">
+            <div className="w-9 h-9 md:w-10 md:h-10 rounded-xl bg-[#1C7A5B] flex items-center justify-center p-1.5"><img src="/vethubcore-mark-white.svg" alt="VetHubCore" className="w-full h-full object-contain" /></div>
+            <span className={`font-black text-[19px] md:text-[24px] tracking-tight leading-none transition-colors ${onDark ? 'text-white' : 'text-[#144E35]'}`}>
               VetHub<span className="text-[#F2A41C]">Core</span>
             </span>
           </a>
